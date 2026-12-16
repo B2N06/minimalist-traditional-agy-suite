@@ -32,6 +32,8 @@
   .acts { display: flex; gap: 6px; margin-top: auto; padding-top: 6px; border-top: 1px solid var(--line); }
   .btn { border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 2px 7px; border-radius: 2px; cursor: pointer; font-size: 11px; }
   .empty { padding: 24px; border: 1px dashed var(--line); color: var(--muted); text-align: center; }
+  .notice { display: none; margin-bottom: 10px; padding: 8px 10px; border: 1px solid var(--line); border-left: 3px solid var(--burgundy); background: var(--card); font-size: 12px; white-space: pre-wrap; word-break: break-all; }
+  .notice.show { display: block; }
 </style>
 </head>
 <body>
@@ -39,6 +41,7 @@
     <h1>创作资产溯源匣（.meta.json）</h1>
     <span id="vault-meta" style="font-size:11px;color:var(--muted)">0 项资产</span>
   </div>
+  <div class="notice" id="notice-bar"></div>
   <div class="filters" id="filters"></div>
   <div class="cards" id="cards"></div>
 <script>
@@ -48,8 +51,21 @@
   const filtersEl = document.getElementById('filters');
   const cardsEl = document.getElementById('cards');
   const metaEl = document.getElementById('vault-meta');
+  const noticeEl = document.getElementById('notice-bar');
   let allAssets = [];
   let activeType = 'all';
+  let currentWorkspacePath = '';
+
+  function showNotice(text, isError) {
+    if (!text) {
+      noticeEl.className = 'notice';
+      noticeEl.textContent = '';
+      return;
+    }
+    noticeEl.className = 'notice show';
+    noticeEl.style.borderLeftColor = isError ? 'var(--burgundy)' : 'var(--zhuqing)';
+    noticeEl.textContent = String(text);
+  }
 
   function el(tag, cls, text) {
     const n = document.createElement(tag);
@@ -59,7 +75,8 @@
   }
 
   function postTool(name, args) {
-    window.parent?.postMessage({ jsonrpc: '2.0', id: Date.now(), method: 'tools/call', params: { name, arguments: args } }, '*');
+    const payload = currentWorkspacePath && !args.workspacePath ? { ...args, workspacePath: currentWorkspacePath } : args;
+    window.parent?.postMessage({ jsonrpc: '2.0', id: Date.now(), method: 'tools/call', params: { name, arguments: payload } }, '*');
   }
 
   function render() {
@@ -107,10 +124,26 @@
   }
 
   window.addEventListener('message', (ev) => {
+    if (ev.source !== window.parent) return;
     const msg = ev.data;
     if (!msg || typeof msg !== 'object') return;
+    if (msg.error && typeof msg.error === 'object') {
+      showNotice('操作失败：' + (msg.error.message || 'unknown_error'), true);
+      return;
+    }
     const sc = msg.params?.structuredContent || msg.result?.structuredContent || msg.structuredContent;
-    if (sc && Array.isArray(sc.assets)) {
+    if (!sc || typeof sc !== 'object') return;
+    if (typeof sc.workspacePath === 'string' && sc.workspacePath) currentWorkspacePath = sc.workspacePath;
+    if (sc.ok === false) {
+      showNotice('操作未完成：' + (sc.reason || 'unknown_error'), true);
+      return;
+    }
+    if (Array.isArray(sc.argv) && sc.argv.length > 0) {
+      showNotice('已生成后续命令：' + sc.argv.join(' '), false);
+    } else if (sc.action === 'reuse_prompt' && typeof sc.prompt === 'string') {
+      showNotice('可复用提示词：' + sc.prompt, false);
+    }
+    if (Array.isArray(sc.assets)) {
       allAssets = sc.assets;
       render();
     }

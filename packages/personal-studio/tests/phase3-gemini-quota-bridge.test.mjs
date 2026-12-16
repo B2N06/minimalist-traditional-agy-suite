@@ -50,6 +50,8 @@ test('1. Open-source quota bridge parses n2ns/antigravity-panel GetUserStatus + 
           { bucketId: 'gemini-5h', window: '5h', remainingFraction: 0.64, resetTime: '2026-12-16T15:00:00Z' },
           { bucketId: 'gemini-weekly', window: 'weekly', remainingFraction: 0.81, resetTime: '2026-12-21T00:00:00Z' },
           { bucketId: 'amount-only', window: '5h', remainingAmount: 50 },
+          { bucketId: 'empty-bucket', window: '5h' },
+          { bucketId: 'disabled-bucket', window: '5h', disabled: true, remainingFraction: 0.5 },
         ],
       },
     ],
@@ -62,6 +64,13 @@ test('1. Open-source quota bridge parses n2ns/antigravity-panel GetUserStatus + 
   assert.equal(norm.pools['gemini-5h'].remainingPercent, 64);
   assert.equal(norm.pools['gemini-weekly'].remainingPercent, 81);
   assert.equal(norm.pools['amount-only'], undefined);
+  assert.equal(norm.pools['empty-bucket'], undefined);
+  assert.equal(norm.pools['disabled-bucket'], undefined);
+
+  // Boolean credits must never coerce to 1 or 0
+  const boolNorm = normalizeAntigravityPanelStatus({ userStatus: { planStatus: { availableFlowCredits: true, availablePromptCredits: false } } }, null);
+  assert.equal(boolNorm.flowCredits.available, null);
+  assert.equal(boolNorm.promptCredits.available, null);
 
   // When gflow-cli is unauthenticated, unified bridge seamlessly surfaces planStatus.availableFlowCredits
   const snap = await readUnifiedQuotaSnapshot({

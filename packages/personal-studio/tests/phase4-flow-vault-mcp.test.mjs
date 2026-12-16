@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { handleJsonRpcMessage } from '../src/mcp-server.mjs';
+import { handleJsonRpcMessage, parseGflowJsonOutput, readLocalGflowCreditsWire } from '../src/mcp-server.mjs';
 import { buildAssetFollowupAction, listVaultAssets, recordVaultAsset } from '../src/media-vault/asset-vault.mjs';
 import { routeMediaRequest } from '../src/media-vault/media-router.mjs';
 
@@ -77,10 +77,24 @@ test('2. Asset provenance vault records redacted .meta.json, computes SHA-256, r
     assert.equal(Array.isArray(i2v.argv), true);
     assert.equal(i2v.argv[0], 'gflow');
     assert.equal(i2v.argv[1], 'video');
+    assert.equal(i2v.argv[2], 'generate');
+    assert.equal(i2v.argv[4], '--initial-frame');
+    assert.equal(i2v.argv[5], listed.assets[0].filePath);
+    assert.equal(i2v.argv.includes('--image'), false);
 
     const up = buildAssetFollowupAction(listed.assets[0], 'flow_upscale');
     assert.equal(up.ok, true);
-    assert.deepEqual(up.argv, ['gflow', 'media', 'upscale', 'media_abc123']);
+    assert.deepEqual(up.argv, ['gflow', 'image', 'upscale', 'media_abc123']);
+
+    // Reject empty path / missing target for follow-ups & boolean creditsSpent
+    const missingI2v = buildAssetFollowupAction({ id: 'a1', mediaType: 'image', filePath: '' }, 'flow_i2v');
+    assert.equal(missingI2v.ok, false);
+    assert.equal(missingI2v.reason, 'missing_source_image_path');
+    const missingUp = buildAssetFollowupAction({ id: 'a1', mediaType: 'video', filePath: '', flowMediaId: null }, 'flow_upscale');
+    assert.equal(missingUp.ok, false);
+    assert.equal(missingUp.reason, 'missing_media_target');
+    const boolCredits = recordVaultAsset(ws, { mediaType: 'image', creditsSpent: true, prompt: 'bool check' });
+    assert.equal(boolCredits.meta.creditsSpent, 0);
 
     // Security P0/P1 hardening: traversal id, outside-root sourceFilePath, UNC, params secret redaction, unsupported mode
     assert.throws(() => recordVaultAsset(ws, { id: '../../../../evil', mediaType: 'image', content: 'x' }), /invalid_asset_id/);
@@ -171,4 +185,57 @@ test('3. MCP Server JSON-RPC 2.0 protocol, ui:// MCP App resources & real stdio 
   assert.equal(lines[1].id, 11);
   assert.equal(lines[1].result.structuredContent.needsUserChoice, true);
   assert.equal(lines[1].result.structuredContent.mediaType, 'ppt');
+
+  // Verify direct proxy-aware Flow credits wire fix (never invokes invalid `gflow credits --json`)
+  const mcpSrc = fs.readFileSync(path.join(PKG_ROOT, 'src', 'mcp-server.mjs'), 'utf8');
+  assert.equal(mcpSrc.includes("['credits', '--json']"), false, 'Must not invoke invalid `gflow credits --json`');
+  assert.ok(mcpSrc.includes("['credits', 'user', '--json']"), 'CLI fallback must use `gflow credits user --json`');
+  assert.ok(mcpSrc.includes('_wire_with_proxy') && mcpSrc.includes('getproxies_registry'), 'Must include proxy-aware zero-browser flow_wire probe with Windows registry fallback');
+
+  // Verify pretty-printed multi-line JSON parsing (P0-2) & sync spawn error TDZ safety (P0-1)
+  const prettyOut = '{\n  "status": "ok",\n  "profile": "default",\n  "credits": 1050\n}\n';
+  assert.equal(parseGflowJsonOutput(prettyOut)?.credits, 1050);
+  const prefixedOut = 'warning line\n{\n  "ok": true,\n  "credits": 880\n}';
+  assert.equal(parseGflowJsonOutput(prefixedOut)?.credits, 880);
+
+  const syncFailRes = await readLocalGflowCreditsWire(process.execPath, {
+    pythonPath: null,
+    spawn: () => { throw new Error('EACCES_SYNC'); },
+  });
+  assert.equal(syncFailRes.ok, false);
+  assert.equal(syncFailRes.reason, 'spawn_failed');
+
+  // Verify missing projectId / assetId return explicit errors instead of silent fallthrough
+  const lockErr = await handleJsonRpcMessage({
+    jsonrpc: '2.0',
+    id: 101,
+    method: 'tools/call',
+    params: { name: 'personal_studio_allocator_matrix', arguments: { action: 'lock' } },
+  });
+  assert.ok(lockErr.error && lockErr.error.message.includes('missing_project_id'));
+
+  const followErr = await handleJsonRpcMessage(
+    { jsonrpc: '2.0', id: 102, method: 'tools/call', params: { name: 'personal_studio_asset_vault', arguments: { operation: 'followup' } } },
+    { defaultWorkspace: PKG_ROOT, allowedWorkspaces: [PKG_ROOT] }
+  );
+  assert.ok(followErr.error && followErr.error.message.includes('missing_asset_id'));
+
+  // Verify route_media exposes availableCredits and GFLOW_MCP_NO_SPEND=true
+  const prevNoSpend = process.env.GFLOW_MCP_NO_SPEND;
+  try {
+    process.env.GFLOW_MCP_NO_SPEND = 'true';
+    const blockedEnv = routeMediaRequest({ mediaType: 'video', mode: 'flow' }, { gflowBin: process.execPath });
+    assert.equal(blockedEnv.ok, false);
+    assert.equal(blockedEnv.reason, 'no_spend_guard_active');
+    delete process.env.GFLOW_MCP_NO_SPEND;
+    const lowCred = await handleJsonRpcMessage(
+      { jsonrpc: '2.0', id: 103, method: 'tools/call', params: { name: 'personal_studio_route_media', arguments: { mediaType: 'video', mode: 'flow', availableCredits: 5 } } },
+      { mediaOpts: { gflowBin: process.execPath } }
+    );
+    assert.equal(lowCred.result.structuredContent.ok, false);
+    assert.equal(lowCred.result.structuredContent.reason, 'insufficient_flow_credits');
+  } finally {
+    if (prevNoSpend === undefined) delete process.env.GFLOW_MCP_NO_SPEND;
+    else process.env.GFLOW_MCP_NO_SPEND = prevNoSpend;
+  }
 });

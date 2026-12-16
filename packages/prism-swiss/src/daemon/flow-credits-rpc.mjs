@@ -57,6 +57,7 @@ const READONLY_WIRE_PROBE_PY = [
   '        return',
   '',
   '    try:',
+  '        import urllib.request',
   '        from http.cookiejar import CookieJar, DefaultCookiePolicy',
   '        import httpx',
   '        from gflow_cli.api import flow_wire',
@@ -70,6 +71,20 @@ const READONLY_WIRE_PROBE_PY = [
   '',
   '    settings = get_settings()',
   '    profile_dir = meta.profile_dir',
+  '',
+  '    def _resolve_proxy():',
+  '        if getattr(settings, "browser_proxy", None):',
+  '            return settings.browser_proxy',
+  '        proxies = urllib.request.getproxies() or {}',
+  '        for k in ("https", "all", "http"):',
+  '            if proxies.get(k):',
+  '                return proxies[k]',
+  '        if sys.platform == "win32" and hasattr(urllib.request, "getproxies_registry"):',
+  '            reg = urllib.request.getproxies_registry() or {}',
+  '            for k in ("https", "all", "http"):',
+  '                if reg.get(k):',
+  '                    return reg[k]',
+  '        return None',
   '',
   '    async def _wire_with_proxy():',
   '        ua = flow_wire.user_agent(profile_dir)',
@@ -86,26 +101,32 @@ const READONLY_WIRE_PROBE_PY = [
   '            "accept-language": "en-US,en;q=0.9",',
   '            "cookie": "; ".join(f"{n}={v}" for n, v in cookies),',
   '        }',
+  '        resolved_proxy = _resolve_proxy()',
   '        try:',
-  '            async with httpx.AsyncClient(',
-  '                follow_redirects=False,',
-  '                trust_env=True,',
-  '                proxy=settings.browser_proxy or None,',
-  '                timeout=httpx.Timeout(2.5, connect=1.5),',
-  '                cookies=CookieJar(policy=DefaultCookiePolicy(allowed_domains=[])),',
-  '            ) as client:',
-  '                tokens = await flow_wire.shell_tokens(client, profile_dir, headers, "nzlxg")',
-  '                req = flow_wire.build_rpc_request("nzlxg", tokens, headers)',
-  '                resp = await client.send(req)',
+  '            async with asyncio.timeout(12.5):',
+  '                async with httpx.AsyncClient(',
+  '                    follow_redirects=False,',
+  '                    trust_env=True,',
+  '                    proxy=resolved_proxy,',
+  '                    timeout=httpx.Timeout(6.0, connect=3.5),',
+  '                    cookies=CookieJar(policy=DefaultCookiePolicy(allowed_domains=[])),',
+  '                ) as client:',
+  '                    tokens = await flow_wire.shell_tokens(client, profile_dir, headers, "nzlxg")',
+  '                    req = flow_wire.build_rpc_request("nzlxg", tokens, headers)',
+  '                    resp = await client.send(req)',
   '        except (httpx.RequestError, TimeoutError):',
   '            raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.NETWORK) from None',
   '        st = resp.status_code',
   '        if 300 <= st < 400:',
   '            raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.REDIRECT)',
+  '        if st == 400:',
+  '            raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.HTTP_400)',
   '        if st == 401:',
   '            raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.HTTP_401)',
   '        if st == 429:',
   '            raise RuntimeError("rate_limited")',
+  '        if st == 503:',
+  '            raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.NETWORK)',
   '        if st != 200:',
   '            raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.HTTP_ERROR)',
   '        frames = [p for rid, p in parse_frames(resp.text) if rid == "nzlxg"]',
@@ -449,7 +470,7 @@ export function createFlowCreditsController(opts = {}) {
 
 let defaultController = null;
 export function getDefaultFlowCreditsController() {
-  if (!defaultController) defaultController = createFlowCreditsController();
+  if (!defaultController) defaultController = createFlowCreditsController({ timeoutMs: 15_000 });
   return defaultController;
 }
 
@@ -461,7 +482,7 @@ export function mergeHostPlanFlowCredits(flowSnap, hostMetrics = null) {
   if (flowSnap?.ok && Number.isFinite(flowSnap.credits)) return flowSnap;
   const plan = hostMetrics?.userStatus?.planStatus || hostMetrics?.planStatus || null;
   const raw = plan?.availableFlowCredits ?? plan?.availableCredits;
-  if (raw === null || raw === undefined || raw === '') return flowSnap;
+  if (raw === null || raw === undefined || raw === '' || typeof raw === 'boolean') return flowSnap;
   const n = Number(raw);
   if (!Number.isFinite(n)) return flowSnap;
   return {
@@ -472,7 +493,7 @@ export function mergeHostPlanFlowCredits(flowSnap, hostMetrics = null) {
     reason: 'antigravity_panel_plan_fallback',
     authenticated: Boolean(flowSnap?.authenticated),
     credits: Math.max(0, Math.round(n)),
-    sku: String(plan?.planInfo?.planName || plan?.tier || flowSnap?.sku || 'google-one-ai'),
+    sku: sanitizeSku(plan?.planInfo?.planName || plan?.tier || flowSnap?.sku) || 'google-one-ai',
     fetchedAt: flowSnap?.fetchedAt || Date.now(),
   };
 }

@@ -11,6 +11,7 @@ import {
   FLOW_CREDITS_MISSING_TTL_MS,
   FLOW_CREDITS_TIMEOUT_MS,
   createFlowCreditsController,
+  mergeHostPlanFlowCredits,
   normalizeFlowCreditsSnapshot,
   resolveFlowPythonEnv,
 } from '../src/daemon/flow-credits-rpc.mjs';
@@ -513,11 +514,14 @@ test('4. Non-blocking 0ms getSnapshot() background refresh + metrics-delta signa
   });
   const fakeEntry = {
     sidebarDocument: 1,
+    mainFrameId: 'f1',
+    contextFrames: new Map([[1, { frameId: 'f1', isDefault: true }]]),
     session: { closed: false, send: async (_m, params) => { sentExprs.push(params.expression); } },
   };
   await dispatcher.handleBindingCall(fakeEntry, {
     name: METRICS_BINDING,
     payload: JSON.stringify({ id: 1, input: {} }),
+    executionContextId: 1,
   });
   assert.equal(forceCalls, 0);
   assert.ok(sentExprs[0].includes('"status":"warming"'));
@@ -525,9 +529,18 @@ test('4. Non-blocking 0ms getSnapshot() background refresh + metrics-delta signa
   await dispatcher.handleBindingCall(fakeEntry, {
     name: METRICS_BINDING,
     payload: JSON.stringify({ id: 2, input: { flowRefresh: true } }),
+    executionContextId: 1,
   });
   assert.equal(forceCalls, 1);
   assert.ok(sentExprs[1].includes('"credits":910') && sentExprs[1].includes('"sku":"ultra"'));
+
+  // mergeHostPlanFlowCredits rejects booleans and sanitizes unsafe SKU strings
+  const baseUnauth = { ok: false, status: 'unauthenticated', credits: null, sku: null };
+  assert.deepEqual(mergeHostPlanFlowCredits(baseUnauth, { planStatus: { availableFlowCredits: true } }), baseUnauth);
+  const merged = mergeHostPlanFlowCredits(baseUnauth, { planStatus: { availableFlowCredits: 640, tier: 'SID=secret@leak.com' } });
+  assert.equal(merged.ok, true);
+  assert.equal(merged.credits, 640);
+  assert.equal(merged.sku, 'google-one-ai');
 });
 
 test('5. Ch1 + Ch13 Swiss theme integration: bar default (0 vial/rAF), 0 backdrop-filter, 3-source rendering, 9-locale i18n & budgets', async () => {

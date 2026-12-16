@@ -174,10 +174,13 @@ export function recordVaultAsset(projectRoot, entry = {}, opts = {}) {
     model: String(entry.model || 'unknown'),
     prompt: redactSecrets(String(entry.prompt || '')),
     params: entry.params && typeof entry.params === 'object' ? redactRecursive(entry.params) : {},
-    creditsSpent: Number.isFinite(Number(entry.creditsSpent)) ? Math.max(0, Number(entry.creditsSpent)) : 0,
+    creditsSpent:
+      typeof entry.creditsSpent !== 'boolean' && entry.creditsSpent !== null && entry.creditsSpent !== undefined && entry.creditsSpent !== '' && Number.isFinite(Number(entry.creditsSpent))
+        ? Math.max(0, Number(entry.creditsSpent))
+        : 0,
     flowMediaId,
     sourceAssetId: entry.sourceAssetId && SAFE_ID_RE.test(String(entry.sourceAssetId).trim()) ? String(entry.sourceAssetId).trim() : null,
-    filePath: storedFilePath || (entry.externalPath ? String(entry.externalPath) : ''),
+    filePath: storedFilePath || (!isBadPath(entry.externalPath) ? redactSecrets(String(entry.externalPath).trim()) : ''),
     sizeBytes,
     sha256: sha256 || null,
   };
@@ -205,7 +208,7 @@ export function listVaultAssets(projectRoot, filter = {}, opts = {}) {
   const rootReal = resolveValidatedProjectRoot(projectRoot, fsApi);
   const vaultRoot = assertNoSymlinkChain(rootReal, VAULT_REL_SEGS, fsApi);
   if (!fsApi.existsSync(vaultRoot)) {
-    return { ok: true, project: path.basename(rootReal), vaultRoot, total: 0, assets: [] };
+    return { ok: true, project: path.basename(rootReal), workspacePath: rootReal, vaultRoot, total: 0, assets: [] };
   }
   const st = fsApi.lstatSync(vaultRoot);
   if (st.isSymbolicLink() || !st.isDirectory()) throw new Error('vault_root_symlink');
@@ -241,7 +244,7 @@ export function listVaultAssets(projectRoot, filter = {}, opts = {}) {
   }
 
   assets.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-  return { ok: true, project: path.basename(rootReal), vaultRoot, total: assets.length, assets };
+  return { ok: true, project: path.basename(rootReal), workspacePath: rootReal, vaultRoot, total: assets.length, assets };
 }
 
 export function buildAssetFollowupAction(meta, action) {
@@ -249,13 +252,16 @@ export function buildAssetFollowupAction(meta, action) {
   const act = String(action || '').trim().toLowerCase();
   const safePrompt = redactSecrets(String(meta.prompt || '')).replace(/[\0\r\n]+/g, ' ').trim();
   const safeMediaId = meta.flowMediaId && SAFE_MEDIA_ID_RE.test(String(meta.flowMediaId)) ? String(meta.flowMediaId) : null;
-  const safePath = !isBadPath(meta.filePath) ? String(meta.filePath) : '';
+  const safePath = !isBadPath(meta.filePath) ? String(meta.filePath).trim() : '';
+  const targetSubcmd = String(meta.mediaType || '').toLowerCase() === 'video' ? 'video' : 'image';
 
   if (act === 'reuse_prompt') {
     return { ok: true, action: act, prompt: safePrompt, sourceAssetId: meta.id };
   }
   if (act === 'flow_upscale') {
-    const argv = safeMediaId ? ['gflow', 'media', 'upscale', safeMediaId] : ['gflow', 'image', 'upscale', safePath];
+    const target = safeMediaId || safePath;
+    if (!target) return { ok: false, action: act, reason: 'missing_media_target', sourceAssetId: meta.id };
+    const argv = ['gflow', targetSubcmd, 'upscale', target];
     return {
       ok: true,
       action: act,
@@ -268,7 +274,9 @@ export function buildAssetFollowupAction(meta, action) {
     };
   }
   if (act === 'flow_i2v') {
-    const argv = ['gflow', 'video', 'generate', '--image', safePath, '--prompt', safePrompt.slice(0, 240)];
+    if (!safePath) return { ok: false, action: act, reason: 'missing_source_image_path', sourceAssetId: meta.id };
+    const promptArg = safePrompt.slice(0, 240) || 'Animate this frame smoothly';
+    const argv = ['gflow', 'video', 'generate', promptArg, '--initial-frame', safePath];
     return {
       ok: true,
       action: act,

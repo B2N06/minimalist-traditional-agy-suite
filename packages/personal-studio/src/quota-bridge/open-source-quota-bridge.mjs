@@ -51,7 +51,7 @@ function clamp01(n) {
 }
 
 function toFiniteNum(v) {
-  if (v === null || v === undefined || v === '') return null;
+  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 }
@@ -104,8 +104,8 @@ export function normalizeAntigravityPanelStatus(rawUserStatus = null, rawQuotaSu
   for (const g of groups) {
     const buckets = Array.isArray(g?.buckets) ? g.buckets : [];
     for (const b of buckets) {
-      if (!b || b.remainingAmount !== undefined && b.remainingFraction === undefined) continue;
-      const frac = b.remainingFraction === undefined ? 0 : toFiniteNum(b.remainingFraction);
+      if (!b || b.disabled === true || b.remainingFraction === undefined) continue;
+      const frac = toFiniteNum(b.remainingFraction);
       if (frac === null) continue;
       const key = String(b.bucketId || `${g.id || 'pool'}-${b.window || '5h'}`);
       pools[key] = {

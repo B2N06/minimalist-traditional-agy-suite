@@ -71,51 +71,208 @@ function resolveAllowedWorkspace(requestedPath, ctx = {}) {
   return abs;
 }
 
-function readLocalGflowCreditsWire(gflowBin) {
+const GFLOW_DIRECT_WIRE_PY = [
+  'import asyncio, json, sys, urllib.request',
+  'def _emit(o):',
+  '    sys.stdout.write(json.dumps(o, ensure_ascii=True) + "\\n")',
+  '    sys.stdout.flush()',
+  'try:',
+  '    from gflow_cli import profile_store',
+  '    from http.cookiejar import CookieJar, DefaultCookiePolicy',
+  '    import httpx',
+  '    from gflow_cli.api import flow_wire',
+  '    from gflow_cli.api.dto import CreditsInfo',
+  '    from gflow_cli.api.transports.batchexecute import parse_frames',
+  '    from gflow_cli.auth.cookies import CookieStoreUnreadable, read_cookies_for',
+  '    from gflow_cli.config import get_settings',
+  'except Exception:',
+  '    _emit({"ok": False, "status": "missing", "reason": "gflow_not_found", "credits": None})',
+  '    raise SystemExit(0)',
+  'async def _run():',
+  '    profiles = profile_store.list_profiles()',
+  '    default_name = profile_store.get_default_profile() or "default"',
+  '    meta = next((p for p in profiles if p.name == default_name), None)',
+  '    if meta is None and profiles:',
+  '        meta = next((p for p in profiles if p.is_default), profiles[0])',
+  '    if meta is None or not bool(getattr(meta, "cookies_present", False)):',
+  '        _emit({"ok": False, "status": "unauthenticated", "reason": "no_profile_cookies", "profile": meta.name if meta else default_name, "credits": None})',
+  '        return',
+  '    settings = get_settings()',
+  '    profile_dir = meta.profile_dir',
+  '    def _resolve_proxy():',
+  '        if getattr(settings, "browser_proxy", None): return settings.browser_proxy',
+  '        p = urllib.request.getproxies() or {}',
+  '        for k in ("https", "all", "http"):',
+  '            if p.get(k): return p[k]',
+  '        if sys.platform == "win32" and hasattr(urllib.request, "getproxies_registry"):',
+  '            r = urllib.request.getproxies_registry() or {}',
+  '            for k in ("https", "all", "http"):',
+  '                if r.get(k): return r[k]',
+  '        return None',
+  '    async def _wire_with_proxy():',
+  '        ua = flow_wire.user_agent(profile_dir)',
+  '        if not ua:',
+  '            raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.NO_CHROME_VERSION)',
+  '        try:',
+  '            cookies = read_cookies_for(profile_dir)',
+  '        except CookieStoreUnreadable:',
+  '            raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.STORE_UNREADABLE) from None',
+  '        if not cookies:',
+  '            raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.STORE_UNREADABLE)',
+  '        headers = {"user-agent": ua, "accept-language": "en-US,en;q=0.9", "cookie": "; ".join(f"{n}={v}" for n, v in cookies)}',
+  '        try:',
+  '            async with asyncio.timeout(12.5):',
+  '                async with httpx.AsyncClient(follow_redirects=False, trust_env=True, proxy=_resolve_proxy(), timeout=httpx.Timeout(6.0, connect=3.5), cookies=CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))) as client:',
+  '                    tokens = await flow_wire.shell_tokens(client, profile_dir, headers, "nzlxg")',
+  '                    req = flow_wire.build_rpc_request("nzlxg", tokens, headers)',
+  '                    resp = await client.send(req)',
+  '        except (httpx.RequestError, TimeoutError):',
+  '            raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.NETWORK) from None',
+  '        if 300 <= resp.status_code < 400: raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.REDIRECT)',
+  '        if resp.status_code == 400: raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.HTTP_400)',
+  '        if resp.status_code == 401: raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.HTTP_401)',
+  '        if resp.status_code == 429: raise RuntimeError("rate_limited")',
+  '        if resp.status_code == 503: raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.NETWORK)',
+  '        if resp.status_code != 200: raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.HTTP_ERROR)',
+  '        frames = [p for rid, p in parse_frames(resp.text) if rid == "nzlxg"]',
+  '        try:',
+  '            return CreditsInfo.from_nzlxg(frames[0] if frames else None)',
+  '        except ValueError:',
+  '            raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.UNPARSEABLE) from None',
+  '    try:',
+  '        try:',
+  '            info = await flow_wire.read_credits(profile_dir, settings=settings)',
+  '        except flow_wire.WireReadUnavailable as exc:',
+  '            if exc.reason == flow_wire.WireFallbackReason.PROXY_CONFIGURED:',
+  '                info = await _wire_with_proxy()',
+  '            else:',
+  '                raise',
+  '        _emit({"ok": True, "status": "ok", "reason": "gflow_wire_ok", "profile": meta.name, "credits": int(info.credits), "sku": info.sku or info.user_paygate_tier or info.service_tier or None})',
+  '    except flow_wire.WireReadUnavailable as exc:',
+  '        st = "unauthenticated" if exc.reason in flow_wire.AUTH_REASONS else "unavailable"',
+  '        _emit({"ok": False, "status": st, "reason": str(exc.reason.value), "profile": meta.name, "credits": None})',
+  '    except Exception as exc:',
+  '        ename = type(exc).__name__',
+  '        r = "rate_limited" if (ename == "RateLimitError" or str(exc) == "rate_limited") else "network" if ename == "NetworkError" else "wire_error"',
+  '        _emit({"ok": False, "status": "unavailable", "reason": r, "profile": meta.name, "credits": None})',
+  'asyncio.run(_run())',
+].join('\n');
+
+export function resolveSiblingPythonForGflow(gflowBin, fsApi = fs) {
+  const fromEnv = process.env.GFLOW_PYTHON_PATH;
+  if (fromEnv && fsApi.existsSync(fromEnv)) return fromEnv;
+  if (!gflowBin) return null;
+  const exeName = process.platform === 'win32' ? 'python.exe' : 'python3';
+  const cand = path.join(path.dirname(gflowBin), exeName);
+  return fsApi.existsSync(cand) ? cand : null;
+}
+
+export function parseGflowJsonOutput(rawText) {
+  const trimmed = String(rawText || '').trim();
+  if (!trimmed) return null;
+  try {
+    const whole = JSON.parse(trimmed);
+    if (whole && typeof whole === 'object' && !Array.isArray(whole)) return whole;
+  } catch {}
+  const lastBrace = trimmed.lastIndexOf('}');
+  if (lastBrace > 0) {
+    let idx = trimmed.indexOf('{');
+    while (idx !== -1 && idx < lastBrace) {
+      try {
+        const cand = JSON.parse(trimmed.slice(idx, lastBrace + 1));
+        if (cand && typeof cand === 'object' && !Array.isArray(cand)) return cand;
+      } catch {}
+      idx = trimmed.indexOf('{', idx + 1);
+    }
+  }
+  const lines = trimmed.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (!lines[i].startsWith('{')) continue;
+    try {
+      const parsed = JSON.parse(lines[i]);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+    } catch {}
+  }
+  return null;
+}
+
+export function readLocalGflowCreditsWire(gflowBin, opts = {}) {
+  const fsApi = opts.fs || fs;
+  const spawnFn = typeof opts.spawn === 'function' ? opts.spawn : spawn;
+  const timeoutMs = Number.isFinite(opts.timeoutMs) && opts.timeoutMs > 0 ? opts.timeoutMs : 15000;
   return new Promise((resolve) => {
-    if (!gflowBin || !fs.existsSync(gflowBin)) {
+    if (!gflowBin || !fsApi.existsSync(gflowBin)) {
       resolve({ ok: false, status: 'missing', reason: 'gflow_not_found', credits: null });
       return;
     }
+    const pythonBin = opts.pythonPath !== undefined ? opts.pythonPath : resolveSiblingPythonForGflow(gflowBin, fsApi);
+    const useDirectWire = Boolean(pythonBin && fsApi.existsSync(pythonBin));
     let settled = false;
+    let timer = null;
     let out = '';
     const finish = (v) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
       resolve(v);
     };
     let child;
     try {
-      child = spawn(gflowBin, ['credits', '--json'], {
-        stdio: ['ignore', 'pipe', 'ignore'],
-        windowsHide: true,
-        env: { ...process.env, GFLOW_CLI_WIRE_READS: '1' },
-      });
+      child = useDirectWire
+        ? spawnFn(pythonBin, ['-'], {
+            stdio: ['pipe', 'pipe', 'ignore'],
+            windowsHide: true,
+            env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1', GFLOW_CLI_WIRE_READS: '1' },
+          })
+        : spawnFn(gflowBin, ['credits', 'user', '--json'], {
+            stdio: ['ignore', 'pipe', 'ignore'],
+            windowsHide: true,
+            env: { ...process.env, GFLOW_CLI_WIRE_READS: '1' },
+          });
     } catch {
       finish({ ok: false, status: 'unavailable', reason: 'spawn_failed', credits: null });
       return;
     }
-    const timer = setTimeout(() => {
+    timer = setTimeout(() => {
       try { child.kill(); } catch {}
+      try { child.stdin?.destroy?.(); } catch {}
+      try { child.stdout?.destroy?.(); } catch {}
       finish({ ok: false, status: 'timeout', reason: 'gflow_credits_timeout', credits: null });
-    }, 3500);
+    }, timeoutMs);
     timer?.unref?.();
+    child.stdout?.setEncoding?.('utf8');
     child.stdout?.on('data', (chunk) => {
       if (out.length < 16384) out += String(chunk);
     });
     child.on('error', () => finish({ ok: false, status: 'unavailable', reason: 'spawn_error', credits: null }));
     child.on('close', () => {
-      try {
-        const j = JSON.parse(out.trim());
+      const j = parseGflowJsonOutput(out);
+      if (j) {
         const c = toStrictNum(j?.credits ?? j?.balance ?? j?.availableCredits);
-        if (c !== null) {
-          finish({ ok: true, status: 'ok', credits: c, sku: j?.sku || null, reason: 'gflow_cli_ok' });
+        if (j?.ok === true && c !== null) {
+          finish({ ok: true, status: 'ok', credits: c, sku: j?.sku || null, profile: j?.profile || null, reason: j?.reason || 'gflow_wire_ok' });
           return;
         }
-      } catch {}
+        if (c !== null && j?.ok !== false) {
+          finish({ ok: true, status: 'ok', credits: c, sku: j?.sku || null, profile: j?.profile || null, reason: 'gflow_cli_ok' });
+          return;
+        }
+        if (j?.ok === false && typeof j?.status === 'string') {
+          finish({ ok: false, status: j.status, reason: String(j.reason || 'unavailable'), profile: j.profile || null, credits: null });
+          return;
+        }
+      }
       finish({ ok: false, status: 'unauthenticated', reason: 'no_profile_cookies_or_non_json', credits: null });
     });
+    if (useDirectWire) {
+      try {
+        child.stdin?.on('error', () => {});
+        child.stdin?.end(GFLOW_DIRECT_WIRE_PY, 'utf8');
+      } catch {
+        try { child.kill(); } catch {}
+        finish({ ok: false, status: 'unavailable', reason: 'stdin_failed', credits: null });
+      }
+    }
   });
 }
 
@@ -203,6 +360,7 @@ export const STUDIO_TOOLS = Object.freeze([
     inputSchema: {
       type: 'object',
       properties: {},
+      additionalProperties: false,
     },
   },
   {
@@ -243,6 +401,7 @@ export const STUDIO_TOOLS = Object.freeze([
         mode: { type: 'string', enum: ['ask', 'flow', 'builtin', 'hybrid'], default: 'ask' },
         prompt: { type: 'string' },
         maxCredits: { type: 'number' },
+        availableCredits: { type: 'number' },
         noSpend: { type: 'boolean', default: false },
       },
       required: ['mediaType'],
@@ -291,7 +450,10 @@ export async function dispatchToolCall(name, args = {}, ctx = {}) {
       const res = rollbackLibraryAllocation(allocOpts);
       return { structuredContent: res, text: JSON.stringify(res, null, 2) };
     }
-    if (act === 'lock' && typeof safeArgs.projectId === 'string' && safeArgs.projectId.trim()) {
+    if (act === 'lock') {
+      if (typeof safeArgs.projectId !== 'string' || !safeArgs.projectId.trim()) {
+        throw new Error('missing_project_id');
+      }
       const pid = safeArgs.projectId.trim();
       if (FORBIDDEN_KEYS.has(pid)) throw new Error('invalid_project_id');
       const locks = loadAllocatorLocks(unifiedStateDir);
@@ -361,6 +523,7 @@ export async function dispatchToolCall(name, args = {}, ctx = {}) {
         mode: safeArgs.mode,
         prompt: safeArgs.prompt,
         maxCredits: safeArgs.maxCredits,
+        availableCredits: safeArgs.availableCredits,
         noSpend: safeArgs.noSpend,
       },
       ctx.mediaOpts || {}
@@ -389,10 +552,16 @@ export async function dispatchToolCall(name, args = {}, ctx = {}) {
       return { structuredContent: res, text: JSON.stringify(res, null, 2) };
     }
     const listed = listVaultAssets(ws, { mediaType: safeArgs.mediaType, engine: safeArgs.engine }, ctx.vaultOpts || {});
-    if (op === 'followup' && safeArgs.assetId) {
-      const found = listed.assets.find((a) => a.id === safeArgs.assetId);
+    if (op === 'followup') {
+      if (typeof safeArgs.assetId !== 'string' || !safeArgs.assetId.trim()) {
+        throw new Error('missing_asset_id');
+      }
+      const found = listed.assets.find((a) => a.id === safeArgs.assetId.trim());
       const actRes = buildAssetFollowupAction(found, safeArgs.followupAction);
-      return { structuredContent: { ...actRes, assets: listed.assets }, text: JSON.stringify(actRes, null, 2) };
+      return {
+        structuredContent: { ...actRes, workspacePath: listed.workspacePath, assets: listed.assets },
+        text: JSON.stringify(actRes, null, 2),
+      };
     }
     return { structuredContent: listed, text: `Asset Vault (${listed.project}): ${listed.total} archived items.` };
   }
@@ -478,23 +647,46 @@ function writeOutSafe(obj) {
   } catch {}
 }
 
+const FAST_CONCURRENT_METHODS = new Set(['initialize', 'ping', 'tools/list', 'resources/list', 'resources/read']);
+
 function startStdioServer() {
   process.stdout.on('error', () => {});
   const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
   let chain = Promise.resolve();
+  let inflightFast = new Set();
+
+  const dispatchParsed = async (parsed) => {
+    try {
+      const resp = await handleJsonRpcMessage(parsed);
+      if (resp) writeOutSafe(resp);
+    } catch (err) {
+      if (parsed && parsed.id !== undefined) {
+        writeOutSafe({ jsonrpc: '2.0', id: parsed.id, error: { code: -32603, message: String(err?.message || err) } });
+      }
+    }
+  };
+
   rl.on('line', (line) => {
     const trimmed = line.trim();
     if (!trimmed) return;
-    chain = chain.then(async () => {
-      let parsed;
-      try {
-        parsed = JSON.parse(trimmed);
-      } catch {
-        writeOutSafe({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
-        return;
-      }
-      const resp = await handleJsonRpcMessage(parsed);
-      if (resp) writeOutSafe(resp);
+    let parsed;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      writeOutSafe({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
+      return;
+    }
+    if (parsed && typeof parsed.method === 'string' && FAST_CONCURRENT_METHODS.has(parsed.method)) {
+      const p = dispatchParsed(parsed).finally(() => inflightFast.delete(p));
+      inflightFast.add(p);
+      return;
+    }
+    chain = chain.then(() => dispatchParsed(parsed)).catch(() => {});
+  });
+
+  rl.on('close', () => {
+    Promise.allSettled([chain, ...inflightFast]).finally(() => {
+      process.exitCode = 0;
     });
   });
 }

@@ -36,6 +36,8 @@
   .foot { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); }
   .btn { border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 4px 10px; border-radius: 2px; cursor: pointer; font-size: 12px; }
   .btn.primary { background: var(--burgundy); color: #FAF8F3; border-color: var(--burgundy); }
+  .notice { display: none; margin-bottom: 10px; padding: 8px 10px; border: 1px solid var(--line); border-left: 3px solid var(--burgundy); background: var(--card); font-size: 12px; }
+  .notice.show { display: block; }
 </style>
 </head>
 <body>
@@ -43,6 +45,7 @@
     <h1>瑞士插件零拷贝分配矩阵 · 缓存瘦身台</h1>
     <span class="tag" id="mode-tag">DRY-RUN SAFE VIEW</span>
   </div>
+  <div class="notice" id="notice-bar"></div>
   <div class="kpi" id="kpi-bar"></div>
   <div class="grid" id="matrix-grid"></div>
   <div class="foot">
@@ -58,6 +61,17 @@
   const grid = document.getElementById('matrix-grid');
   const hyg = document.getElementById('hygiene-summary');
   const modeTag = document.getElementById('mode-tag');
+  const noticeEl = document.getElementById('notice-bar');
+
+  function showNotice(text) {
+    if (!text) {
+      noticeEl.className = 'notice';
+      noticeEl.textContent = '';
+      return;
+    }
+    noticeEl.className = 'notice show';
+    noticeEl.textContent = String(text);
+  }
 
   function el(tag, cls, text) {
     const n = document.createElement(tag);
@@ -102,11 +116,24 @@
       grid.appendChild(r);
     }
     hyg.textContent = 'IndexedDB 环回目录总计 ' + (scan.totalLoopbackDirs ?? 0) + ' 个 · 活跃受保护 ' + (scan.skippedActiveCount ?? 0) + ' 个 · 24h 内受保护 ' + (scan.skippedRecentCount ?? 0) + ' 个';
+    const conflicts = Array.isArray(plan.conflicts) ? plan.conflicts : [];
+    if (data.ok === false || data.allocator?.error) {
+      showNotice('执行异常：' + (data.allocator?.error || data.reason || 'apply_failed'));
+    } else if (conflicts.length > 0) {
+      showNotice('检测到 ' + conflicts.length + ' 项插件冲突：' + conflicts.map((c) => (typeof c === 'string' ? c : (c.plugin || c.id || JSON.stringify(c)))).join(', '));
+    } else {
+      showNotice('');
+    }
   }
 
   window.addEventListener('message', (ev) => {
+    if (ev.source !== window.parent) return;
     const msg = ev.data;
     if (!msg || typeof msg !== 'object') return;
+    if (msg.error && typeof msg.error === 'object') {
+      showNotice('请求失败：' + (msg.error.message || 'unknown_error'));
+      return;
+    }
     const sc = msg.params?.structuredContent || msg.result?.structuredContent || msg.structuredContent;
     if (sc) render(sc);
   });

@@ -50,6 +50,11 @@ function toStrictNum(v) {
   return Number.isFinite(n) ? n : null;
 }
 
+function isTruthyEnvFlag(v) {
+  const s = String(v ?? '').trim().toLowerCase();
+  return s === '1' || s === 'true' || s === 'yes' || s === 'on';
+}
+
 export function routeMediaRequest(input = {}, opts = {}) {
   const fsApi = opts.fs || fs;
   const mediaType = String(input.mediaType || '').trim().toLowerCase();
@@ -61,7 +66,7 @@ export function routeMediaRequest(input = {}, opts = {}) {
   const prompt = redactSecrets(String(input.prompt || '').trim());
   const gflowBin = opts.gflowBin || process.env.GFLOW_BIN_PATH || 'D:\\视频\\.venv\\Scripts\\gflow.exe';
   const gflowInstalled = Boolean(gflowBin && fsApi.existsSync(gflowBin));
-  const noSpend = input.noSpend === true || process.env.GFLOW_MCP_NO_SPEND === '1';
+  const noSpend = input.noSpend === true || isTruthyEnvFlag(process.env.GFLOW_MCP_NO_SPEND);
   const parsedMax = toStrictNum(input.maxCredits);
   const maxCredits = parsedMax !== null ? Math.max(0, parsedMax) : null;
   const availableCredits = toStrictNum(input.availableCredits);
