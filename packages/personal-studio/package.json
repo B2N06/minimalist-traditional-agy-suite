@@ -1,0 +1,14 @@
+{
+  "name": "personal-studio",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "description": "极简传统色 Studio — Antigravity 独立个人调度与工具桥接插件",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>极简传统色 Studio · 插件分配矩阵与瘦身台</title>
+<style>
+  :root {
+    --bg: #F7F4ED; --panel: #EFEAE0; --card: #FAF8F3; --line: #D5CEC0;
+    --ink: #1E1D1B; --muted: #5E584F; --burgundy: #7A2432;
+    --zhuqing: #3B5E4B; --zheshi: #87562B; --huaqing: #35566B;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141312; --panel: #1C1A18; --card: #1F1D1B; --line: #2E2A26;
+      --ink: #E8E3D9; --muted: #A9A195; --burgundy: #CE6A7B;
+      --zhuqing: #78A68C; --zheshi: #D49B6A; --huaqing: #6B9AB8;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--ink); font: 13px/1.45 "Segoe UI", "PingFang SC", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  .hdr { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--burgundy); padding-bottom: 8px; margin-bottom: 14px; }
+  .hdr h1 { margin: 0; font-size: 16px; letter-spacing: .04em; font-weight: 600; }
+  .tag { font-size: 11px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 2px; color: var(--muted); }
+  .kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .cell { background: var(--card); border: 1px solid var(--line); border-radius: 2px; padding: 10px; position: relative; }
+  .cell::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--accent, var(--burgundy)); }
+  .cell .k { font-size: 11px; color: var(--muted); }
+  .cell .v { font-size: 20px; font-weight: 600; margin-top: 2px; }
+  .grid { border: 1px solid var(--line); background: var(--card); margin-bottom: 14px; }
+  .row { display: grid; grid-template-columns: 160px 110px 1fr; border-top: 1px solid var(--line); padding: 8px 10px; gap: 10px; align-items: center; }
+  .row.head { border-top: 0; background: var(--panel); font-weight: 600; font-size: 11px; color: var(--muted); }
+  .pill { display: inline-block; font-size: 11px; padding: 1px 6px; margin: 2px 4px 2px 0; border: 1px solid var(--line); border-radius: 2px; background: var(--panel); }
+  .pill.core { border-color: var(--zhuqing); color: var(--zhuqing); }
+  .pill.lib { border-color: var(--huaqing); color: var(--huaqing); }
+  .foot { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); }
+  .btn { border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 4px 10px; border-radius: 2px; cursor: pointer; font-size: 12px; }
+  .btn.primary { background: var(--burgundy); color: #FAF8F3; border-color: var(--burgundy); }
+</style>
+</head>
+<body>
+  <div class="hdr">
+    <h1>瑞士插件零拷贝分配矩阵 · 缓存瘦身台</h1>
+    <span class="tag" id="mode-tag">DRY-RUN SAFE VIEW</span>
+  </div>
+  <div class="kpi" id="kpi-bar"></div>
+  <div class="grid" id="matrix-grid"></div>
+  <div class="foot">
+    <span id="hygiene-summary">等待主机传入分配矩阵数据…</span>
+    <div>
+      <button class="btn" id="btn-refresh" type="button">刷新干跑视图</button>
+    </div>
+  </div>
+<script>
+(function () {
+  'use strict';
+  const kpi = document.getElementById('kpi-bar');
+  const grid = document.getElementById('matrix-grid');
+  const hyg = document.getElementById('hygiene-summary');
+  const modeTag = document.getElementById('mode-tag');
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = String(text);
+    return n;
+  }
+
+  function render(data) {
+    if (!data || typeof data !== 'object') return;
+    const plan = data.plan || data.allocator?.plan || data;
+    const scan = data.hygiene?.scan || data.hygiene || {};
+    const s = plan.summary || {};
+    modeTag.textContent = (data.mode || 'dry-run').toUpperCase();
+
+    kpi.replaceChildren();
+    const metrics = [
+      ['主会话常驻核心', s.keptInGlobalCount ?? 0, 'var(--zhuqing)'],
+      ['中央库零拷贝插件', (s.moveToLibraryCount ?? 0) + (s.alreadyInLibraryCount ?? 0), 'var(--huaqing)'],
+      ['已纳管注册项目', s.projectsScanned ?? 0, 'var(--burgundy)'],
+      ['孤儿缓存可回收', (scan.reclaimableMB ?? 0) + ' MB (' + (scan.reclaimableCount ?? 0) + ')', 'var(--zheshi)'],
+    ];
+    for (const [label, val, accent] of metrics) {
+      const c = el('div', 'cell');
+      c.style.setProperty('--accent', accent);
+      c.append(el('div', 'k', label), el('div', 'v', val));
+      kpi.appendChild(c);
+    }
+
+    grid.replaceChildren();
+    const hdr = el('div', 'row head');
+    hdr.append(el('div', '', '项目名称'), el('div', '', '识别画像'), el('div', '', '按需挂载插件 (.agents/plugins.json)'));
+    grid.appendChild(hdr);
+    for (const proj of plan.projectPlans || []) {
+      const r = el('div', 'row');
+      r.append(el('div', '', proj.name || ''), el('div', '', proj.archetype || 'general'));
+      const col = el('div');
+      const list = proj.mountedFromLibrary || [];
+      if (list.length === 0) col.appendChild(el('span', 'pill core', '仅核心集'));
+      else for (const p of list) col.appendChild(el('span', 'pill lib', p));
+      r.appendChild(col);
+      grid.appendChild(r);
+    }
+    hyg.textContent = 'IndexedDB 环回目录总计 ' + (scan.totalLoopbackDirs ?? 0) + ' 个 · 活跃受保护 ' + (scan.skippedActiveCount ?? 0) + ' 个 · 24h 内受保护 ' + (scan.skippedRecentCount ?? 0) + ' 个';
+  }
+
+  window.addEventListener('message', (ev) => {
+    const msg = ev.data;
+    if (!msg || typeof msg !== 'object') return;
+    const sc = msg.params?.structuredContent || msg.result?.structuredContent || msg.structuredContent;
+    if (sc) render(sc);
+  });
+
+  document.getElementById('btn-refresh').addEventListener('click', () => {
+    window.parent?.postMessage({ jsonrpc: '2.0', id: Date.now(), method: 'tools/call', params: { name: 'personal_studio_allocator_matrix', arguments: { dryRun: true } } }, '*');
+  });
+})();
+</script>
+</body>
+</html>

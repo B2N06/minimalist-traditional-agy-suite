@@ -1,0 +1,467 @@
+{
+  "schemaVersion": "1.0.0",
+  "name": "minimalist-traditional-agy-suite",
+  "description": "三层中国传统色瑞士国际主义网格 Design Tokens 单一真相源（玄墨夜卷 / 宣纸典籍 / 宋瓷月白）",
+  "specRef": "spec/SPEC-v1.md §2.2 & §5.1",
+  "primitive": {
+    "color": {
+      "xuanzhi50": {
+        "cssVar": "--p-color-xuanzhi-50",
+        "value": "#F7F4ED",
+        "zhName": "宣纸鱼肚白",
+        "source": "中国传统色·纸本宣纸（日间默认主画布）",
+        "role": "surface"
+      },
+      "sujuan100": {
+        "cssVar": "--p-color-sujuan-100",
+        "value": "#EFEAE0",
+        "zhName": "素绢",
+        "source": "中国传统色·素绢（日间默认侧栏与次级分栏）",
+        "role": "surface"
+      },
+      "shuxuan50": {
+        "cssVar": "--p-color-shuxuan-50",
+        "value": "#FAF8F3",
+        "zhName": "熟宣",
+        "source": "中国传统色·熟宣（日间卡片与浮层哑光纸面）",
+        "role": "surface"
+      },
+      "shahui300": {
+        "cssVar": "--p-color-shahui-300",
+        "value": "#D5CEC0",
+        "zhName": "砂色",
+        "source": "中国传统色·砂色/素灰（日间 1px 瑞士网格分割线）",
+        "role": "border"
+      },
+      "songyan900": {
+        "cssVar": "--p-color-songyan-900",
+        "value": "#1E1D1B",
+        "zhName": "松烟墨",
+        "source": "中国传统色·松烟墨（宣纸日间高对比主正文，对比度 15.33:1）",
+        "role": "text"
+      },
+      "canghui600": {
+        "cssVar": "--p-color-canghui-600",
+        "value": "#5E584F",
+        "zhName": "苍灰",
+        "source": "中国传统色·苍灰/淡墨（宣纸日间辅助说明与元数据）",
+        "role": "text"
+      },
+      "xuanmo950": {
+        "cssVar": "--p-color-xuanmo-950",
+        "value": "#141312",
+        "zhName": "玄墨",
+        "source": "中国传统色·玄墨（夜间默认主画布，禁用纯黑 #000000）",
+        "role": "surface"
+      },
+      "jiaocha950": {
+        "cssVar": "--p-color-jiaocha-950",
+        "value": "#161412",
+        "zhName": "焦茶",
+        "source": "中国传统色·焦茶（palette=warm 夜间暖玄墨微调基底）",
+        "role": "surface"
+      },
+      "wujin900": {
+        "cssVar": "--p-color-wujin-900",
+        "value": "#1C1A18",
+        "zhName": "乌金",
+        "source": "中国传统色·乌金/栗墨（夜间侧栏与卡片表面）",
+        "role": "surface"
+      },
+      "moxian800": {
+        "cssVar": "--p-color-moxian-800",
+        "value": "#2C2926",
+        "zhName": "墨线",
+        "source": "中国传统色·墨线（夜间 1px 瑞士网格分割线）",
+        "role": "border"
+      },
+      "yuebai100": {
+        "cssVar": "--p-color-yuebai-100",
+        "value": "#E8E3D9",
+        "zhName": "月白",
+        "source": "中国传统色·月白（夜间主正文，玄墨底 14.51:1 / 乌金底 13.57:1）",
+        "role": "text"
+      },
+      "suhui400": {
+        "cssVar": "--p-color-suhui-400",
+        "value": "#A39C90",
+        "zhName": "素灰",
+        "source": "中国传统色·素灰（夜间辅助说明与次级文字）",
+        "role": "text"
+      },
+      "ruyao50": {
+        "cssVar": "--p-color-ruyao-50",
+        "value": "#EEF2F1",
+        "zhName": "宋瓷天青白",
+        "source": "中国传统色·汝窑天青白（宋瓷月白备选主画布）",
+        "role": "surface"
+      },
+      "yingqing100": {
+        "cssVar": "--p-color-yingqing-100",
+        "value": "#E3E9E7",
+        "zhName": "影青",
+        "source": "中国传统色·景德镇影青（宋瓷月白侧边栏底色）",
+        "role": "surface"
+      },
+      "rubai50": {
+        "cssVar": "--p-color-rubai-50",
+        "value": "#F6F9F8",
+        "zhName": "汝白",
+        "source": "中国传统色·汝白（宋瓷月白卡片与浮层表面）",
+        "role": "surface"
+      },
+      "qinghui300": {
+        "cssVar": "--p-color-qinghui-300",
+        "value": "#C5D0CE",
+        "zhName": "青灰",
+        "source": "中国传统色·青灰（宋瓷月白 1px 瑞士网格分割线）",
+        "role": "border"
+      },
+      "daimo900": {
+        "cssVar": "--p-color-daimo-900",
+        "value": "#1A2024",
+        "zhName": "黛墨",
+        "source": "中国传统色·黛墨（宋瓷月白主正文，天青白底 14.58:1）",
+        "role": "text"
+      },
+      "cangqing600": {
+        "cssVar": "--p-color-cangqing-600",
+        "value": "#4D595E",
+        "zhName": "苍青灰",
+        "source": "中国传统色·苍青灰（宋瓷月白辅助说明文字）",
+        "role": "text"
+      },
+      "burgundy700": {
+        "cssVar": "--p-color-burgundy-700",
+        "value": "#7A2432",
+        "zhName": "柔和勃艮第红",
+        "source": "中国传统色·胭脂茜红阶梯（日间主强调文字与动态线条色）",
+        "role": "accent"
+      },
+      "burgundy400": {
+        "cssVar": "--p-color-burgundy-400",
+        "value": "#B24C5D",
+        "zhName": "霁红",
+        "source": "中国传统色·霁红/浅茜红（夜间动态图形线条色，满足 WCAG 1.4.11 >= 3:1）",
+        "role": "accent"
+      },
+      "burgundy300": {
+        "cssVar": "--p-color-burgundy-300",
+        "value": "#CE6A7B",
+        "zhName": "浅霁红",
+        "source": "中国传统色·玫瑰茜（夜间高可读强调文字色，乌金底 >= 4.5:1 AA）",
+        "role": "accent"
+      },
+      "zhuqing700": {
+        "cssVar": "--p-color-zhuqing-700",
+        "value": "#3B5E4B",
+        "zhName": "深竹青",
+        "source": "中国传统色·深竹青（日间健康/充足状态文字色）",
+        "role": "status"
+      },
+      "zhuqing600": {
+        "cssVar": "--p-color-zhuqing-600",
+        "value": "#4E725E",
+        "zhName": "竹青",
+        "source": "中国传统色·竹青（日间健康/充足状态图形刻度线条色）",
+        "role": "status"
+      },
+      "zhuqing400": {
+        "cssVar": "--p-color-zhuqing-400",
+        "value": "#78A68C",
+        "zhName": "浅竹青",
+        "source": "中国传统色·浅竹青（夜间健康状态文字与刻度色）",
+        "role": "status"
+      },
+      "zheshi700": {
+        "cssVar": "--p-color-zheshi-700",
+        "value": "#87562B",
+        "zhName": "深赭石",
+        "source": "中国传统色·赭褐（日间预警状态文字色）",
+        "role": "status"
+      },
+      "zheshi600": {
+        "cssVar": "--p-color-zheshi-600",
+        "value": "#A86F3E",
+        "zhName": "赭石",
+        "source": "中国传统色·赭石/秋香（日间预警图形刻度线条色）",
+        "role": "status"
+      },
+      "zheshi400": {
+        "cssVar": "--p-color-zheshi-400",
+        "value": "#D49B6A",
+        "zhName": "浅赭石",
+        "source": "中国传统色·浅赭石（夜间预警文字与刻度色）",
+        "role": "status"
+      },
+      "huaqing600": {
+        "cssVar": "--p-color-huaqing-600",
+        "value": "#35566B",
+        "zhName": "花青",
+        "source": "中国传统色·花青/霁青（日间引用链接、导读与 Flow 标记色）",
+        "role": "status"
+      },
+      "huaqing400": {
+        "cssVar": "--p-color-huaqing-400",
+        "value": "#6B9AB8",
+        "zhName": "浅花青",
+        "source": "中国传统色·浅花青（夜间引用链接、导读与 Flow 标记色）",
+        "role": "status"
+      },
+      "yanzhi700": {
+        "cssVar": "--p-color-yanzhi-700",
+        "value": "#9E2A2B",
+        "zhName": "朱砂胭脂",
+        "source": "中国传统色·朱砂胭脂（日间超限阻断与错误状态色）",
+        "role": "status"
+      },
+      "yanzhi400": {
+        "cssVar": "--p-color-yanzhi-400",
+        "value": "#DC6868",
+        "zhName": "浅朱砂",
+        "source": "中国传统色·浅朱砂（夜间超限阻断与错误状态色）",
+        "role": "status"
+      },
+      "onAccentLight": {
+        "cssVar": "--p-color-on-accent-light",
+        "value": "#FAF8F3",
+        "zhName": "熟宣反白",
+        "source": "日间勃艮第红填充色上的高对比文字色",
+        "role": "on-accent"
+      },
+      "onAccentDark": {
+        "cssVar": "--p-color-on-accent-dark",
+        "value": "#141312",
+        "zhName": "玄墨反色",
+        "source": "夜间浅霁红填充色上的高对比文字色",
+        "role": "on-accent"
+      }
+    },
+    "geometry": {
+      "radiusSharp": {
+        "cssVar": "--p-radius-sharp",
+        "value": "2px",
+        "zhName": "瑞士锐角",
+        "role": "geometry"
+      },
+      "radiusCard": {
+        "cssVar": "--p-radius-card",
+        "value": "4px",
+        "zhName": "纸本微圆角",
+        "role": "geometry"
+      },
+      "borderHairline": {
+        "cssVar": "--p-border-hairline",
+        "value": "1px",
+        "zhName": "瑞士 1px 网格细线",
+        "role": "geometry"
+      }
+    },
+    "typography": {
+      "monoTabular": {
+        "cssVar": "--p-font-mono-tabular",
+        "value": "'JetBrains Mono', 'Cascadia Code', ui-monospace, monospace",
+        "zhName": "等宽数字字体栈",
+        "role": "typography"
+      }
+    },
+    "motion": {
+      "easeKinetic": {
+        "cssVar": "--p-ease-kinetic",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "zhName": "瑞士轴线延伸非线性缓动",
+        "role": "motion"
+      },
+      "easeSnap": {
+        "cssVar": "--p-ease-snap",
+        "value": "cubic-bezier(0.34, 1.28, 0.64, 1)",
+        "zhName": "印章刻度微过冲回弹缓动",
+        "role": "motion"
+      },
+      "easeSweep": {
+        "cssVar": "--p-ease-sweep",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "zhName": "流式双色游标扫线缓动",
+        "role": "motion"
+      }
+    }
+  },
+  "semantic": {
+    "shared": {
+      "backdropBlur": {
+        "cssVar": "--s-backdrop-blur",
+        "value": "none",
+        "role": "effect"
+      },
+      "radiusSharp": {
+        "cssVar": "--s-radius-sharp",
+        "ref": "primitive.geometry.radiusSharp",
+        "role": "geometry"
+      },
+      "radiusCard": {
+        "cssVar": "--s-radius-card",
+        "ref": "primitive.geometry.radiusCard",
+        "role": "geometry"
+      },
+      "fontTabular": {
+        "cssVar": "--s-font-tabular",
+        "ref": "primitive.typography.monoTabular",
+        "role": "typography"
+      },
+      "easeKinetic": {
+        "cssVar": "--s-ease-kinetic",
+        "ref": "primitive.motion.easeKinetic",
+        "role": "motion"
+      },
+      "easeSnap": {
+        "cssVar": "--s-ease-snap",
+        "ref": "primitive.motion.easeSnap",
+        "role": "motion"
+      },
+      "easeSweep": {
+        "cssVar": "--s-ease-sweep",
+        "ref": "primitive.motion.easeSweep",
+        "role": "motion"
+      },
+      "gridHairline": {
+        "cssVar": "--s-grid-hairline",
+        "template": "{primitive.geometry.borderHairline} solid {semantic.preset.borderHairline}",
+        "role": "border"
+      }
+    },
+    "presets": {
+      "xuanmoDark": {
+        "zhName": "玄墨夜卷",
+        "mode": "dark",
+        "selectorSlot": "default-dark",
+        "warmCanvasRef": "primitive.color.jiaocha950",
+        "tokens": {
+          "surfaceCanvas": { "cssVar": "--s-surface-canvas", "ref": "primitive.color.xuanmo950", "role": "surface" },
+          "surfaceSidebar": { "cssVar": "--s-surface-sidebar", "ref": "primitive.color.wujin900", "role": "surface" },
+          "surfaceCard": { "cssVar": "--s-surface-card", "ref": "primitive.color.wujin900", "role": "surface" },
+          "borderHairline": { "cssVar": "--s-border-hairline", "ref": "primitive.color.moxian800", "role": "border" },
+          "textPrimary": { "cssVar": "--s-text-primary", "ref": "primitive.color.yuebai100", "role": "text-primary" },
+          "textSecondary": { "cssVar": "--s-text-secondary", "ref": "primitive.color.suhui400", "role": "text" },
+          "textMuted": { "cssVar": "--s-text-muted", "ref": "primitive.color.suhui400", "role": "text" },
+          "accentText": { "cssVar": "--s-accent-text", "ref": "primitive.color.burgundy300", "role": "text" },
+          "accentLine": { "cssVar": "--s-accent-line", "ref": "primitive.color.burgundy400", "role": "line" },
+          "accentOnFill": { "cssVar": "--s-accent-on-fill", "ref": "primitive.color.onAccentDark", "role": "on-accent" },
+          "statusOkText": { "cssVar": "--s-status-ok-text", "ref": "primitive.color.zhuqing400", "role": "text" },
+          "statusOkLine": { "cssVar": "--s-status-ok-line", "ref": "primitive.color.zhuqing400", "role": "line" },
+          "statusWarnText": { "cssVar": "--s-status-warn-text", "ref": "primitive.color.zheshi400", "role": "text" },
+          "statusWarnLine": { "cssVar": "--s-status-warn-line", "ref": "primitive.color.zheshi400", "role": "line" },
+          "statusInfoText": { "cssVar": "--s-status-info-text", "ref": "primitive.color.huaqing400", "role": "text" },
+          "statusInfoLine": { "cssVar": "--s-status-info-line", "ref": "primitive.color.huaqing400", "role": "line" },
+          "statusDangerText": { "cssVar": "--s-status-danger-text", "ref": "primitive.color.yanzhi400", "role": "text" },
+          "statusDangerLine": { "cssVar": "--s-status-danger-line", "ref": "primitive.color.yanzhi400", "role": "line" }
+        }
+      },
+      "xuanzhiLight": {
+        "zhName": "宣纸典籍",
+        "mode": "light",
+        "selectorSlot": "light-crystal-default",
+        "tokens": {
+          "surfaceCanvas": { "cssVar": "--s-surface-canvas", "ref": "primitive.color.xuanzhi50", "role": "surface" },
+          "surfaceSidebar": { "cssVar": "--s-surface-sidebar", "ref": "primitive.color.sujuan100", "role": "surface" },
+          "surfaceCard": { "cssVar": "--s-surface-card", "ref": "primitive.color.shuxuan50", "role": "surface" },
+          "borderHairline": { "cssVar": "--s-border-hairline", "ref": "primitive.color.shahui300", "role": "border" },
+          "textPrimary": { "cssVar": "--s-text-primary", "ref": "primitive.color.songyan900", "role": "text-primary" },
+          "textSecondary": { "cssVar": "--s-text-secondary", "ref": "primitive.color.canghui600", "role": "text" },
+          "textMuted": { "cssVar": "--s-text-muted", "ref": "primitive.color.canghui600", "role": "text" },
+          "accentText": { "cssVar": "--s-accent-text", "ref": "primitive.color.burgundy700", "role": "text" },
+          "accentLine": { "cssVar": "--s-accent-line", "ref": "primitive.color.burgundy700", "role": "line" },
+          "accentOnFill": { "cssVar": "--s-accent-on-fill", "ref": "primitive.color.onAccentLight", "role": "on-accent" },
+          "statusOkText": { "cssVar": "--s-status-ok-text", "ref": "primitive.color.zhuqing700", "role": "text" },
+          "statusOkLine": { "cssVar": "--s-status-ok-line", "ref": "primitive.color.zhuqing600", "role": "line" },
+          "statusWarnText": { "cssVar": "--s-status-warn-text", "ref": "primitive.color.zheshi700", "role": "text" },
+          "statusWarnLine": { "cssVar": "--s-status-warn-line", "ref": "primitive.color.zheshi600", "role": "line" },
+          "statusInfoText": { "cssVar": "--s-status-info-text", "ref": "primitive.color.huaqing600", "role": "text" },
+          "statusInfoLine": { "cssVar": "--s-status-info-line", "ref": "primitive.color.huaqing600", "role": "line" },
+          "statusDangerText": { "cssVar": "--s-status-danger-text", "ref": "primitive.color.yanzhi700", "role": "text" },
+          "statusDangerLine": { "cssVar": "--s-status-danger-line", "ref": "primitive.color.yanzhi700", "role": "line" }
+        }
+      },
+      "songciLight": {
+        "zhName": "宋瓷月白",
+        "mode": "light",
+        "selectorSlot": "light-alabaster",
+        "tokens": {
+          "surfaceCanvas": { "cssVar": "--s-surface-canvas", "ref": "primitive.color.ruyao50", "role": "surface" },
+          "surfaceSidebar": { "cssVar": "--s-surface-sidebar", "ref": "primitive.color.yingqing100", "role": "surface" },
+          "surfaceCard": { "cssVar": "--s-surface-card", "ref": "primitive.color.rubai50", "role": "surface" },
+          "borderHairline": { "cssVar": "--s-border-hairline", "ref": "primitive.color.qinghui300", "role": "border" },
+          "textPrimary": { "cssVar": "--s-text-primary", "ref": "primitive.color.daimo900", "role": "text-primary" },
+          "textSecondary": { "cssVar": "--s-text-secondary", "ref": "primitive.color.cangqing600", "role": "text" },
+          "textMuted": { "cssVar": "--s-text-muted", "ref": "primitive.color.cangqing600", "role": "text" },
+          "accentText": { "cssVar": "--s-accent-text", "ref": "primitive.color.burgundy700", "role": "text" },
+          "accentLine": { "cssVar": "--s-accent-line", "ref": "primitive.color.burgundy700", "role": "line" },
+          "accentOnFill": { "cssVar": "--s-accent-on-fill", "ref": "primitive.color.onAccentLight", "role": "on-accent" },
+          "statusOkText": { "cssVar": "--s-status-ok-text", "ref": "primitive.color.zhuqing700", "role": "text" },
+          "statusOkLine": { "cssVar": "--s-status-ok-line", "ref": "primitive.color.zhuqing600", "role": "line" },
+          "statusWarnText": { "cssVar": "--s-status-warn-text", "ref": "primitive.color.zheshi700", "role": "text" },
+          "statusWarnLine": { "cssVar": "--s-status-warn-line", "ref": "primitive.color.zheshi600", "role": "line" },
+          "statusInfoText": { "cssVar": "--s-status-info-text", "ref": "primitive.color.huaqing600", "role": "text" },
+          "statusInfoLine": { "cssVar": "--s-status-info-line", "ref": "primitive.color.huaqing600", "role": "line" },
+          "statusDangerText": { "cssVar": "--s-status-danger-text", "ref": "primitive.color.yanzhi700", "role": "text" },
+          "statusDangerLine": { "cssVar": "--s-status-danger-line", "ref": "primitive.color.yanzhi700", "role": "line" }
+        }
+      }
+    }
+  },
+  "component": {
+    "accentLine": {
+      "cssVar": "--c-accent-line",
+      "ref": "semantic.preset.accentLine",
+      "zhName": "主强调动态线条",
+      "role": "line"
+    },
+    "telemetryBarTrack": {
+      "cssVar": "--c-telemetry-bar-track",
+      "ref": "semantic.preset.borderHairline",
+      "zhName": "瑞士三源刻度栏底轨",
+      "role": "border"
+    },
+    "telemetryTickCtx": {
+      "cssVar": "--c-telemetry-tick-ctx",
+      "ref": "semantic.preset.accentLine",
+      "zhName": "上下文占比刻度（勃艮第红）",
+      "role": "line"
+    },
+    "telemetryTickQuota": {
+      "cssVar": "--c-telemetry-tick-quota",
+      "ref": "semantic.preset.statusOkLine",
+      "zhName": "额度健康刻度（竹青）",
+      "role": "line"
+    },
+    "telemetryTickFlow": {
+      "cssVar": "--c-telemetry-tick-flow",
+      "ref": "semantic.preset.statusInfoLine",
+      "zhName": "Flow 积分刻度（花青）",
+      "role": "line"
+    },
+    "handoffAlertLine": {
+      "cssVar": "--c-handoff-alert-line",
+      "ref": "semantic.preset.accentLine",
+      "zhName": "半自动交接告警 2px 顶线",
+      "role": "line"
+    },
+    "btnTraceStroke": {
+      "cssVar": "--c-btn-trace-stroke",
+      "ref": "semantic.preset.accentLine",
+      "zhName": "按钮悬停聚焦闭合描边线",
+      "role": "line"
+    },
+    "stampPillBorder": {
+      "cssVar": "--c-stamp-pill-border",
+      "ref": "semantic.preset.borderHairline",
+      "zhName": "瑞士印章胶囊 1px 边框",
+      "role": "border"
+    },
+    "stampPillActiveLine": {
+      "cssVar": "--c-stamp-pill-active-line",
+      "ref": "semantic.preset.accentLine",
+      "zhName": "瑞士印章激活强调细线",
+      "role": "line"
+    }
+  }
+}

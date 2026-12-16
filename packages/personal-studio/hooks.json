@@ -1,0 +1,11 @@
+{
+  "session-handoff-resume": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "\"%APPDATA%\\Antigravity\\bin\\agy-node.cmd\" src/hooks/session-handoff-detect.mjs",
+        "timeout": 5
+      }
+    ]
+  }
+}

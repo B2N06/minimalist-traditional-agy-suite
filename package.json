@@ -1,0 +1,24 @@
+{
+  "name": "minimalist-traditional-agy-suite",
+  "version": "0.1.0",
+  "private": true,
+  "description": "极简传统色 agy suite — 双包 Antigravity 个人定制套件（packages/prism-swiss + packages/personal-studio）",
+  "workspaces": [
+    "packages/prism-swiss",
+    "packages/personal-studio"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test:gates": "node packages/prism-swiss/scripts/run-tests.mjs --gates",
+    "test:prism:fast": "node packages/prism-swiss/scripts/run-tests.mjs --fast",
+    "test:prism": "node packages/prism-swiss/scripts/run-tests.mjs --all",
+    "test:studio": "node --test packages/personal-studio/tests/*.test.mjs",
+    "test:sync": "node --test tests/sync-live.test.mjs",
+    "test": "node packages/prism-swiss/scripts/run-tests.mjs --gates && node --test packages/personal-studio/tests/*.test.mjs tests/sync-live.test.mjs",
+    "sync:dry-run": "node scripts/sync-live.mjs --dry-run",
+    "sync:apply": "node scripts/sync-live.mjs --apply",
+    "sync:rollback": "node scripts/sync-live.mjs --rollback"
+  }
+}

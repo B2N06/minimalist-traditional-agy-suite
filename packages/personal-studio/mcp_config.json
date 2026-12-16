@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "personal-studio": {
+      "command": "cmd.exe",
+      "args": ["/c", "bin\\run-mcp.cmd"]
+    },
+    "gflow": {
+      "command": "D:\\视频\\.venv\\Scripts\\gflow.exe",
+      "args": ["mcp", "run"],
+      "env": {
+        "GFLOW_CLI_WIRE_READS": "1"
+      }
+    }
+  }
+}
