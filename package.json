@@ -2,7 +2,7 @@
   "name": "minimalist-traditional-agy-suite",
   "version": "0.1.0",
   "private": true,
-  "description": "极简传统色 agy suite — 双包 Antigravity 个人定制套件（packages/prism-swiss + packages/personal-studio）",
+  "description": "极简传统色antigravity一键插件 — 瑞士国际主义 × 中国传统色双包 Antigravity 个人定制套件（packages/prism-swiss + packages/personal-studio）",
   "workspaces": [
     "packages/prism-swiss",
     "packages/personal-studio"
