@@ -1,7 +1,7 @@
 // Minimalist Traditional-Color agy suite — Phase 4 Four-Media Dual-Entry Router (Google Flow gflow-cli vs Built-in).
 import fs from 'node:fs';
-import path from 'node:path';
 import { redactSecrets } from '../hooks/session-handoff-detect.mjs';
+import { isRegularFileSafe, resolveGflowBin, toStrictNum } from '../utils/fs-safety.mjs';
 
 export const MEDIA_TYPES = Object.freeze(['image', 'video', 'ppt', 'music']);
 export const ROUTE_MODES = Object.freeze(['ask', 'flow', 'builtin', 'hybrid']);
@@ -45,40 +45,9 @@ export const MEDIA_ROUTE_MATRIX = Object.freeze({
   },
 });
 
-function toStrictNum(v) {
-  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-}
-
 function isTruthyEnvFlag(v) {
   const s = String(v ?? '').trim().toLowerCase();
   return s === '1' || s === 'true' || s === 'yes' || s === 'on';
-}
-
-function isRegularFileSafe(filePath, fsApi = fs) {
-  if (!filePath || typeof filePath !== 'string') return false;
-  try {
-    if (typeof fsApi.lstatSync === 'function') {
-      const st = fsApi.lstatSync(filePath);
-      return Boolean(st && !st.isSymbolicLink() && st.isFile());
-    }
-    return Boolean(fsApi.existsSync?.(filePath));
-  } catch {
-    return false;
-  }
-}
-
-function resolveGflowBin(opts = {}, fsApi = fs) {
-  const env = opts.env || process.env;
-  if (opts.gflowBin) return opts.gflowBin;
-  if (env.GFLOW_BIN_PATH) return env.GFLOW_BIN_PATH;
-  const exe = process.platform === 'win32' ? 'gflow.exe' : 'gflow';
-  for (const dir of String(env.PATH || '').split(path.delimiter).filter(Boolean)) {
-    const cand = path.join(dir, exe);
-    if (isRegularFileSafe(cand, fsApi)) return cand;
-  }
-  return 'D:\\视频\\.venv\\Scripts\\gflow.exe';
 }
 
 export function routeMediaRequest(input = {}, opts = {}) {

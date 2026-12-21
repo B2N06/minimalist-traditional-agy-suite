@@ -10,20 +10,16 @@ import {
   classifyProject,
   loadRegisteredProjects,
 } from './project-classifier.mjs';
+import {
+  FORBIDDEN_KEYS,
+  assertNoSymlinkAncestors,
+  isInsideDir as isInside,
+  writeJsonAtomicSafe as writeJsonAtomic,
+  writeTextAtomicSafe as writeTextAtomic,
+} from '../utils/fs-safety.mjs';
 
 export const ALLOCATOR_INTERVAL_MS = 3 * 24 * 3600 * 1000;
 const GENERATED_MARKER = 'personal-studio-library-allocator';
-const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-
-function normCmp(p) {
-  return process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p);
-}
-
-function isInside(rootPath, targetPath) {
-  const r = normCmp(rootPath);
-  const t = normCmp(targetPath);
-  return t === r || t.startsWith(r.endsWith(path.sep) ? r : r + path.sep);
-}
 
 function assertNoSymlink(targetPath, fsApi = fs) {
   let st;
@@ -35,18 +31,6 @@ function assertNoSymlink(targetPath, fsApi = fs) {
   }
   if (st.isSymbolicLink()) throw new Error(`Symlink rejected: ${targetPath}`);
   return st;
-}
-
-function assertNoSymlinkAncestors(targetPath, fsApi = fs) {
-  const abs = path.resolve(targetPath);
-  const { root } = path.parse(abs);
-  const segs = abs.slice(root.length).split(path.sep).filter(Boolean);
-  let cur = root;
-  for (const seg of segs) {
-    cur = path.join(cur, seg);
-    const st = assertNoSymlink(cur, fsApi);
-    if (!st) break;
-  }
 }
 
 function sha256File(filePath, fsApi = fs) {
@@ -65,21 +49,6 @@ function readJsonOrNull(filePath, fsApi = fs) {
   } catch {
     return null;
   }
-}
-
-function writeTextAtomic(filePath, text, fsApi = fs) {
-  assertNoSymlinkAncestors(filePath, fsApi);
-  const dir = path.dirname(filePath);
-  fsApi.mkdirSync(dir, { recursive: true });
-  assertNoSymlink(filePath, fsApi);
-  const rand = crypto.randomBytes(4).toString('hex');
-  const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}-${rand}`;
-  fsApi.writeFileSync(tmp, text, 'utf8');
-  fsApi.renameSync(tmp, filePath);
-}
-
-function writeJsonAtomic(filePath, obj, fsApi = fs) {
-  writeTextAtomic(filePath, JSON.stringify(obj, null, 2) + '\n', fsApi);
 }
 
 function formatStamp(ms) {

@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { isRegularFileSafe, resolveGflowBin, toStrictNum } from '../utils/fs-safety.mjs';
 
 export const OPEN_SOURCE_QUOTA_CATALOG = Object.freeze([
   {
@@ -50,11 +51,7 @@ function clamp01(n) {
   return Math.max(0, Math.min(1, n));
 }
 
-function toFiniteNum(v) {
-  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-}
+const toFiniteNum = toStrictNum;
 
 /**
  * Normalizes Antigravity LanguageServer GetUserStatus + RetrieveUserQuotaSummary payloads
@@ -148,7 +145,7 @@ export function normalizeAntigravityPanelStatus(rawUserStatus = null, rawQuotaSu
 export function detectInstalledOpenSourceTools(opts = {}) {
   const fsApi = opts.fs || fs;
   const homeDir = opts.homeDir || os.homedir();
-  const gflowBin = opts.gflowBin || process.env.GFLOW_BIN_PATH || 'D:\\视频\\.venv\\Scripts\\gflow.exe';
+  const gflowBin = resolveGflowBin(opts, fsApi);
   const prismDir = opts.prismDir || path.join(homeDir, '.gemini', 'config', 'plugins', 'obsidian-prism');
   const extDirs = [
     path.join(homeDir, '.antigravity', 'extensions'),
@@ -168,7 +165,7 @@ export function detectInstalledOpenSourceTools(opts = {}) {
   }
 
   return {
-    gflowCli: { installed: Boolean(gflowBin && fsApi.existsSync(gflowBin)), binPath: gflowBin },
+    gflowCli: { installed: isRegularFileSafe(gflowBin, fsApi), binPath: gflowBin },
     prismSwiss: { installed: Boolean(prismDir && fsApi.existsSync(prismDir)), dirPath: prismDir },
     githubExtensions: detectedExtensions,
   };

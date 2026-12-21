@@ -77,7 +77,7 @@ function resolveDefaultGeminiExePath() {
   return path.join(localAppData.trim(), 'Google', 'Gemini', 'Gemini.exe');
 }
 
-function inspectGeminiExe(fsApi, opts = {}) {
+export function inspectGeminiExe(fsApi, opts = {}) {
   const rawExe = typeof opts.geminiExePath === 'string' ? opts.geminiExePath.trim() : resolveDefaultGeminiExePath();
   if (!rawExe || isBadPath(rawExe) || hasDotDot(rawExe) || !path.isAbsolute(rawExe)) {
     return { installed: false, exePath: '', reason: 'invalid_gemini_exe' };

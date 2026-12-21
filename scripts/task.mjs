@@ -142,8 +142,8 @@ const TASKS = {
     runs: [{ cwd: REPO_ROOT, args: ['--test', 'packages/prism-swiss/test/swiss-design-tokens.test.mjs'] }],
   },
   'test:kinetic': {
-    desc: 'Run prism-swiss swiss-kinetic GPU line motion & legacy glow suppression tests',
-    runs: [{ cwd: REPO_ROOT, args: ['--test', 'packages/prism-swiss/test/swiss-kinetic-budget.test.mjs'] }],
+    desc: 'Run prism-swiss swiss-kinetic GPU line motion, Swiss chat background & legacy glow suppression tests',
+    runs: [{ cwd: REPO_ROOT, args: ['--test', 'packages/prism-swiss/test/swiss-kinetic-budget.test.mjs', 'packages/prism-swiss/test/swiss-chat-bg.test.mjs'] }],
   },
   'test:telemetry': {
     desc: 'Run prism-swiss Flow credits RPC & Swiss 3-source Ch13 telemetry tests',

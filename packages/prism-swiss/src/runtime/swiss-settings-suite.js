@@ -1,137 +1,169 @@
 // Added 2026-12-21 (minimalist-traditional-agy-suite): Personal Swiss Traditional-Color Settings Suite.
-// Replaces default Obsidian Prism scene presets and surfaces all personal suite controls in Ch9 & Prism Dock.
+// Replaces default Obsidian Prism scene presets, adapts settings copy to our suite, and registers Prism Dock slot.
 // Strict 0 DOM HTML-sink writes / 0 backdrop-filter / <= 800 lines / <= 40 KB; preserves GPL-3.0 About/NOTICE credits.
 (function (root, factory) {
   const api = factory(root);
   if (root) root.__agPrismSwissSettingsSuite = api;
-  if (typeof window !== 'undefined' && window && window !== root) {
-    window.__agPrismSwissSettingsSuite = api;
-  }
-  if (typeof module === 'object' && module.exports) {
-    module.exports = api;
-  }
+  if (typeof window !== 'undefined' && window && window !== root) window.__agPrismSwissSettingsSuite = api;
+  if (typeof module === 'object' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : window, function (G) {
   'use strict';
 
   const STYLE_ID = 'ag-prism-swiss-settings-css';
   const SUITE_CARD_ATTR = 'data-ag-swiss-suite-card';
   const DOCK_SLOT_ID = 'swiss-personal-suite';
-  const LEGACY_KEYS = Object.freeze([
-    'homeRipple', 'homeGlow', 'convRipple', 'darkAuraStyle', 'darkAura', 'ambientIntensity', 'mascot',
-  ]);
+  const ORIG_ATTR = 'data-ag-swiss-orig-txt';
+  const LEGACY_KEYS = Object.freeze(['homeRipple', 'homeGlow', 'convRipple', 'mascot']);
   const COMPACT_THRESHOLDS = Object.freeze(['75', '80', '85', '90']);
   let rpcReqSeq = 900000;
   const nextRpcId = () => { rpcReqSeq = (rpcReqSeq + 1) % 2000000000 || 900001; return rpcReqSeq; };
 
+  const BASE_SWISS_PRESET = Object.freeze({
+    palette: 'obsidian',
+    homeRipple: false,
+    homeGlow: false,
+    ripple: 'off',
+    convRipple: 'off',
+    mascot: 'off',
+    darkAuraStyle: 'prism',
+    darkAura: 'balanced',
+    ambientIntensity: '70',
+    promptEnhancer: 'on',
+    contextGuard: 'on',
+    compactThreshold: '80',
+    telemetryModule: 'on',
+    telemetryQuotaMode: 'both',
+    telemetryMetrics: 'five,week,flow,context',
+    hostLocalization: 'auto',
+  });
+
   const PERSONAL_PRESETS = Object.freeze({
-    xuanzhi: Object.freeze({
-      palette: 'obsidian',
-      themeOverride: 'light',
-      lightPreset: 'crystal',
-      homeRipple: false,
-      homeGlow: false,
-      ripple: 'off',
-      convRipple: 'off',
-      mascot: 'off',
-      darkAura: 'subtle',
-      ambientIntensity: '0',
-      promptEnhancer: 'on',
-      contextGuard: 'on',
-      compactThreshold: '80',
-      telemetryModule: 'on',
-      telemetryQuotaMode: 'both',
-      telemetryMetrics: 'five,week,flow,context',
-      hostLocalization: 'auto',
-    }),
-    xuanmo: Object.freeze({
-      palette: 'obsidian',
-      themeOverride: 'dark',
-      lightPreset: 'alabaster',
-      homeRipple: false,
-      homeGlow: false,
-      ripple: 'off',
-      convRipple: 'off',
-      mascot: 'off',
-      darkAura: 'subtle',
-      ambientIntensity: '0',
-      promptEnhancer: 'on',
-      contextGuard: 'on',
-      compactThreshold: '80',
-      telemetryModule: 'on',
-      telemetryQuotaMode: 'both',
-      telemetryMetrics: 'five,week,flow,context',
-      hostLocalization: 'auto',
-    }),
-    songci: Object.freeze({
-      palette: 'obsidian',
-      themeOverride: 'light',
-      lightPreset: 'alabaster',
-      homeRipple: false,
-      homeGlow: false,
-      ripple: 'off',
-      convRipple: 'off',
-      mascot: 'off',
-      darkAura: 'subtle',
-      ambientIntensity: '0',
-      promptEnhancer: 'on',
-      contextGuard: 'on',
-      compactThreshold: '80',
-      telemetryModule: 'on',
-      telemetryQuotaMode: 'both',
-      telemetryMetrics: 'five,week,flow,context',
-      hostLocalization: 'auto',
-    }),
-    host: Object.freeze({
-      palette: 'host',
-    }),
+    xuanzhi: Object.freeze({ ...BASE_SWISS_PRESET, themeOverride: 'light', lightPreset: 'crystal' }),
+    xuanmo: Object.freeze({ ...BASE_SWISS_PRESET, themeOverride: 'dark', lightPreset: 'alabaster' }),
+    songci: Object.freeze({ ...BASE_SWISS_PRESET, themeOverride: 'light', lightPreset: 'alabaster', darkAuraStyle: 'neon' }),
+    host: Object.freeze({ palette: 'host' }),
   });
 
   const LOCALES = Object.freeze(['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr']);
+  const e9 = (sc, tc, en) => Object.freeze([sc, tc, en, en, en, en, en, en, en]);
   const I18N = Object.freeze({
-    brand: [
-      '极简传统色antigravity一键插件',
-      '極簡傳統色antigravity一鍵插件',
-      'Minimalist Traditional-Color Antigravity Suite',
-      'Minimalist Traditional-Color Antigravity Suite',
-      'Minimalist Traditional-Color Antigravity Suite',
-      'Minimalist Traditional-Color Antigravity Suite',
-      'Minimalist Traditional-Color Antigravity Suite',
-      'Minimalist Traditional-Color Antigravity Suite',
-      'Minimalist Traditional-Color Antigravity Suite',
-    ],
-    sub: [
-      '瑞士国际主义网格 · 中国传统色 · 个人专属总控',
-      '瑞士國際主義網格 · 中國傳統色 · 個人專屬總控',
-      'Swiss Grid · Traditional Colors · Personal Control Center',
-      'Swiss Grid · Traditional Colors · Personal Control Center',
-      'Swiss Grid · Traditional Colors · Personal Control Center',
-      'Swiss Grid · Traditional Colors · Personal Control Center',
-      'Swiss Grid · Traditional Colors · Personal Control Center',
-      'Swiss Grid · Traditional Colors · Personal Control Center',
-      'Swiss Grid · Traditional Colors · Personal Control Center',
-    ],
-    presetsLbl: [
-      '个人传统色预设', '個人傳統色預設', 'Personal Presets', 'Personal Presets', 'Personal Presets',
-      'Personal Presets', 'Personal Presets', 'Personal Presets', 'Personal Presets',
-    ],
-    pXuanzhi: ['宣纸浅色', '宣紙淺色', 'Xuan Paper Light', 'Xuan Light', 'Xuan Light', 'Xuan Light', 'Xuan Light', 'Xuan Light', 'Xuan Light'],
-    pXuanmo: ['玄墨暗色', '玄墨暗色', 'Xuan Ink Dark', 'Ink Dark', 'Ink Dark', 'Ink Dark', 'Ink Dark', 'Ink Dark', 'Ink Dark'],
-    pSongci: ['宋瓷清浅', '宋瓷清淺', 'Song Celadon', 'Celadon', 'Celadon', 'Celadon', 'Celadon', 'Celadon', 'Celadon'],
-    pHost: ['原生回退', '原生回退', 'Host Native', 'Host Native', 'Host Native', 'Host Native', 'Host Native', 'Host Native', 'Host Native'],
-    rowTelemetry: ['三源额度与 Flow 直连积分', '三源額度與 Flow 直連積分', '3-Source Quota & Flow Credits', '3-Source Quota & Flow', '3-Source Quota & Flow', 'Quota & Flow Credits', 'Quota & Flow Credits', 'Quota & Flow Credits', 'Quota & Flow Credits'],
-    rowTelemetryDesc: ['显示 512K 上下文、5h/周配额及零浏览器 Google Flow 实时余额', '顯示 512K 上下文、5h/週配額及零瀏覽器 Google Flow 即時餘額', 'Shows context, 5h/weekly pools & zero-browser Google Flow balance', 'Shows context, 5h/weekly pools & Google Flow balance', 'Shows context, 5h/weekly pools & Google Flow balance', 'Shows context, 5h/weekly pools & Google Flow balance', 'Shows context, 5h/weekly pools & Google Flow balance', 'Shows context, 5h/weekly pools & Google Flow balance', 'Shows context, 5h/weekly pools & Google Flow balance'],
-    rowHandoff: ['上下文超限 Handoff → /compact', '上下文超限 Handoff → /compact', 'Context Handoff -> /compact', 'Context Handoff -> /compact', 'Context Handoff -> /compact', 'Context Handoff -> /compact', 'Context Handoff -> /compact', 'Context Handoff -> /compact', 'Context Handoff -> /compact'],
-    rowHandoffDesc: ['达到警戒线后弹出 2px 勃艮第红提示，确认后生成脱敏交接文档并压缩', '達到警戒線後彈出 2px 勃艮第紅提示，確認後產生脫敏交接並壓縮', 'Shows 2px burgundy guard at threshold for redacted HANDOFF.md & /compact', 'Shows 2px burgundy guard for redacted HANDOFF.md & /compact', 'Shows 2px burgundy guard for redacted HANDOFF.md & /compact', 'Shows 2px burgundy guard for redacted HANDOFF.md & /compact', 'Shows 2px burgundy guard for redacted HANDOFF.md & /compact', 'Shows 2px burgundy guard for redacted HANDOFF.md & /compact', 'Shows 2px burgundy guard for redacted HANDOFF.md & /compact'],
-    rowStudio: ['个人 Studio 输入栏（Gemini 双端 + 媒体路由）', '個人 Studio 輸入欄（Gemini 雙端 + 媒體路由）', 'Personal Studio Bar (Gemini + Media)', 'Personal Studio Bar', 'Personal Studio Bar', 'Personal Studio Bar', 'Personal Studio Bar', 'Personal Studio Bar', 'Personal Studio Bar'],
-    rowStudioDesc: ['输入栏常驻 Gemini 分屏、网页提示词导读、Flow/内置四类媒体路由与资产溯源匣', '輸入欄常駐 Gemini 分屏、提示詞導讀、Flow/內置媒體路由與資產溯源匣', 'Composer bar for Gemini split, prompt guide, Flow/built-in media & asset vault', 'Composer bar for Gemini split, prompt guide & Flow media', 'Composer bar for Gemini split, prompt guide & Flow media', 'Composer bar for Gemini split, prompt guide & Flow media', 'Composer bar for Gemini split, prompt guide & Flow media', 'Composer bar for Gemini split, prompt guide & Flow media', 'Composer bar for Gemini split, prompt guide & Flow media'],
-    rowI18n: ['中文界面汉化', '中文介面漢化', 'Host Localization', 'Host Localization', 'Host Localization', 'Host Localization', 'Host Localization', 'Host Localization', 'Host Localization'],
-    rowAlloc: ['3 天周期插件零拷贝分配与缓存瘦身', '3 天週期插件零拷貝分配與快取瘦身', '3-Day Plugin Allocator & Cache Hygiene', 'Plugin Allocator & Cache', 'Plugin Allocator & Cache', 'Plugin Allocator & Cache', 'Plugin Allocator & Cache', 'Plugin Allocator & Cache', 'Plugin Allocator & Cache'],
-    btnOn: ['已开启', '已開啟', 'On', 'On', 'On', 'On', 'On', 'On', 'On'],
-    btnOff: ['已关闭', '已關閉', 'Off', 'Off', 'Off', 'Off', 'Off', 'Off', 'Off'],
-    btnRefreshFlow: ['刷新 Flow 积分', '重新整理 Flow 積分', 'Refresh Flow', 'Refresh Flow', 'Refresh Flow', 'Refresh Flow', 'Refresh Flow', 'Refresh Flow', 'Refresh Flow'],
-    btnGeminiSplit: ['唤起 Gemini 分屏', '喚起 Gemini 分屏', 'Gemini Split', 'Gemini Split', 'Gemini Split', 'Gemini Split', 'Gemini Split', 'Gemini Split', 'Gemini Split'],
-    btnScanAlloc: ['干跑扫描分配与缓存', '乾跑掃描分配與快取', 'Dry-Run Scan', 'Dry-Run Scan', 'Dry-Run Scan', 'Dry-Run Scan', 'Dry-Run Scan', 'Dry-Run Scan', 'Dry-Run Scan'],
-    legacyTag: ['原版 Obsidian 兼容项', '原版 Obsidian 相容項', 'Legacy Obsidian Option', 'Legacy Option', 'Legacy Option', 'Legacy Option', 'Legacy Option', 'Legacy Option', 'Legacy Option'],
+    brand: e9('极简传统色antigravity一键插件', '極簡傳統色antigravity一鍵插件', 'Minimalist Traditional-Color Antigravity Suite'),
+    sub: e9('瑞士国际主义网格 · 中国传统色 · 个人专属总控', '瑞士國際主義網格 · 中國傳統色 · 個人專屬總控', 'Swiss Grid · Traditional Colors · Personal Control Center'),
+    presetsLbl: e9('个人传统色预设', '個人傳統色預設', 'Personal Presets'),
+    pXuanzhi: e9('宣纸浅色', '宣紙淺色', 'Xuan Paper Light'),
+    pXuanmo: e9('玄墨暗色', '玄墨暗色', 'Xuan Ink Dark'),
+    pSongci: e9('宋瓷清浅', '宋瓷清淺', 'Song Celadon'),
+    pHost: e9('原生回退', '原生回退', 'Host Native'),
+    rowTelemetry: e9('三源额度与 Flow 直连积分', '三源額度與 Flow 直連積分', '3-Source Quota & Flow Credits'),
+    rowTelemetryDesc: e9('显示 512K 上下文、5h/周配额及零浏览器 Google Flow 实时余额', '顯示 512K 上下文、5h/週配額及零瀏覽器 Google Flow 即時餘額', 'Shows context, 5h/weekly pools & zero-browser Google Flow balance'),
+    rowHandoff: e9('上下文超限 Handoff → /compact', '上下文超限 Handoff → /compact', 'Context Handoff -> /compact'),
+    rowHandoffDesc: e9('达到警戒线后弹出 2px 勃艮第红提示，确认后生成脱敏交接文档并压缩', '達到警戒線後彈出 2px 勃艮第紅提示，確認後產生脫敏交接並壓縮', 'Shows 2px burgundy guard at threshold for redacted HANDOFF.md & /compact'),
+    rowStudio: e9('个人 Studio 输入栏（Gemini 双端 + 媒体路由）', '個人 Studio 輸入欄（Gemini 雙端 + 媒體路由）', 'Personal Studio Bar (Gemini + Media)'),
+    rowStudioDesc: e9('输入栏常驻 Gemini 分屏、网页提示词导读、Flow/内置四类媒体路由与资产溯源匣', '輸入欄常駐 Gemini 分屏、提示詞導讀、Flow/內置媒體路由與資產溯源匣', 'Composer bar for Gemini split, prompt guide, Flow/built-in media & asset vault'),
+    rowI18n: e9('中文界面汉化', '中文介面漢化', 'Host Localization'),
+    rowAlloc: e9('3 天周期插件零拷贝分配与缓存瘦身', '3 天週期插件零拷貝分配與快取瘦身', '3-Day Plugin Allocator & Cache Hygiene'),
+    btnOn: e9('已开启', '已開啟', 'On'),
+    btnOff: e9('已关闭', '已關閉', 'Off'),
+    btnRefreshFlow: e9('刷新 Flow 积分', '重新整理 Flow 積分', 'Refresh Flow'),
+    btnGeminiSplit: e9('唤起 Gemini 分屏', '喚起 Gemini 分屏', 'Gemini Split'),
+    btnScanAlloc: e9('干跑扫描分配与缓存', '乾跑掃描分配與快取', 'Dry-Run Scan'),
+    legacyTag: e9('旧特效兼容项', '舊特效相容項', 'Legacy Compatibility'),
+  });
+
+  // Settings panel row copy overrides ([zh, en]): preserves every adjustable control/value while replacing Obsidian Prism descriptions.
+  const ROW_COPY = Object.freeze({
+    palette: {
+      t: ['套件配色基调', 'Suite Palette Base'],
+      d: ['在「跟随原生」、焦茶暖墨与玄墨宣纸三套极简传统色基调间切换。', 'Switch between Host Native, Warm Ink, and Xuan Ink / Xuan Paper Swiss palettes.'],
+      o: { host: ['跟随原生', 'Host Native'], warm: ['焦茶暖墨', 'Warm Ink'], obsidian: ['玄墨宣纸', 'Xuan Ink / Paper'] },
+    },
+    lightPreset: {
+      t: ['浅色传统纸瓷质感', 'Light Paper & Celadon Surface'],
+      d: ['在宣纸素白与宋瓷汝窑青白两套传统浅色材质间切换。', 'Switch between Xuan Paper warm ivory and Song Celadon pale glaze in light mode.'],
+      dDark: ['当前处于玄墨暗色，切换至浅色模式后生效（宣纸素白 / 宋瓷汝窑）。', 'Currently in dark Xuan Ink mode; applies when switching to light theme.'],
+      o: { crystal: ['宣纸素白', 'Xuan Paper'], alabaster: ['宋瓷汝窑', 'Song Celadon'] },
+    },
+    darkAuraStyle: {
+      t: ['瑞士方块阵列风格', 'Swiss Square Grid Style'],
+      d: ['切换聊天背景瑞士国际主义实色动效方块的配色排布：秩序方阵或四色传统色韵。', 'Choose chat background solid-square arrangement: architectural grid or 4-color traditional palette.'],
+      o: { prism: ['秩序方阵', 'Ordered Grid'], neon: ['传统色韵', 'Traditional Palette'] },
+    },
+    accentTone: {
+      t: ['传统强调色倾向', 'Traditional Accent Tone'],
+      d: ['调节线条高亮、焦点环、刻度指示与聊天背景悬停方块的中国传统色主调。', 'Adjust highlight lines, focus rings, telemetry ticks, and chat background hover accent.'],
+      o: { follow: ['勃艮第红', 'Burgundy'], cobalt: ['花青靛', 'Huaqing Blue'], iris: ['雪青紫', 'Xueqing Iris'], amber: ['赭石暖', 'Zheshi Ochre'], mono: ['玄墨单色', 'Ink Mono'] },
+    },
+    cornerStyle: {
+      t: ['界面几何圆角', 'Geometric Corner Radius'],
+      d: ['统一调节输入框、卡片与弹出面板的瑞士网格几何边角曲率。', 'Adjust Swiss grid geometric corner radius across composer, cards, and popovers.'],
+      o: { sharp: ['瑞士锐角', 'Swiss Sharp'], balanced: ['均衡标准', 'Balanced'], soft: ['柔和圆润', 'Soft'] },
+    },
+    ambientIntensity: {
+      t: ['聊天方块背景透明度', 'Chat Square Background Opacity'],
+      d: ['控制聊天界面瑞士国际主义实色动效方块的透明度，默认柔和（70%）不遮挡正文阅读。', 'Control opacity of the Swiss solid-color kinetic squares chat background (70% default, text-safe).'],
+      o: { 0: ['关闭 (0%)', 'Off (0%)'], 35: ['微隐 (35%)', 'Subtle (35%)'], 70: ['柔和 (70%)', 'Soft (70%)'], 100: ['清晰 (100%)', 'Clear (100%)'] },
+    },
+    darkAura: {
+      t: ['方块动效活跃度', 'Square Motion Activity'],
+      d: ['调节聊天背景瑞士方块在平常待机与鼠标滑过时的律动密度与响应幅度。', 'Adjust idle breathing density and hover response cadence of the Swiss square background.'],
+      o: { subtle: ['静谧', 'Quiet'], balanced: ['均衡', 'Balanced'], vivid: ['灵动', 'Lively'] },
+    },
+    motionLevel: {
+      t: ['套件动效等级', 'Suite Motion Level'],
+      d: ['控制 2px 瑞士线条与聊天方块背景动效幅度；关闭后静态呈现，零持续动画开销。', 'Control 2px Swiss line traces and chat square background motion; Off renders statically at 0 rAF.'],
+    },
+    performanceMode: {
+      t: ['套件性能模式', 'Suite Performance Mode'],
+      d: ['在性能优先（1x DPR 降频）、均衡与画质优先之间调节聊天背景方块与交互动效开销。', 'Balance chat square background DPR/frame rate and transitions between Performance, Balanced, and Quality.'],
+    },
+    ignoreReducedMotion: {
+      t: ['忽略系统减弱动效', 'Ignore System Reduced Motion'],
+      d: ['开启后即使系统启用减弱动效，仍保留 2px 瑞士线条与聊天方块待机/悬停动效。', 'Keep 2px Swiss line traces and chat square motion active even when OS reduced motion is enabled.'],
+    },
+    homeGlow: {
+      t: ['旧版首页地平线光晕', 'Legacy Home Horizon Glow'],
+      d: ['瑞士模式下默认礼让关闭以保持纸本极简质感；切换「跟随原生」后生效。', 'Auto-yielded in Swiss mode for flat paper clarity; active in Host Native mode.'],
+    },
+    targetFps: {
+      t: ['动效帧率上限', 'Motion Frame-Rate Cap'],
+      d: ['控制聊天方块悬停交互与过渡动效的最高刷新率上限，兼顾流畅度与低功耗。', 'Cap refresh rate for hover interactions and transitions to balance smoothness and battery.'],
+    },
+    homeLayout: {
+      t: ['欢迎页工作台版式', 'Welcome Workspace Layout'],
+      d: ['切换欢迎页为个人极简瑞士工作台、经典布局或宿主原生首页。', 'Switch home view between Personal Swiss Studio, Classic, or Host Native layout.'],
+    },
+    homeRipple: {
+      t: ['旧版首页水波纹', 'Legacy Home Ripple'],
+      d: ['瑞士模式下默认礼让关闭以保持纸本极简质感；切换「跟随原生」后生效。', 'Auto-yielded in Swiss mode to preserve flat paper clarity; active in Host Native mode.'],
+    },
+    convRipple: {
+      t: ['旧版对话极光涟漪', 'Legacy Conversation Aura'],
+      d: ['已由瑞士国际主义实色动效方块聊天背景替代；切换「跟随原生」后可恢复。', 'Replaced by the Swiss solid-color kinetic squares background; available in Host Native mode.'],
+    },
+    logoInk: {
+      t: ['品牌印记着色', 'Brand Mark Ink'],
+      d: ['选择套件顶部标志采用当前传统强调色（勃艮第红等）或常规墨色。', 'Render the top brand mark using the active traditional accent or neutral ink.'],
+    },
+    hostLocalization: {
+      t: ['界面中文汉化', 'Host Chinese Localization'],
+      d: ['将宿主英文界面与菜单自动转译为简体中文，支持自动识别或手动开关。', 'Translate host UI and menus to Chinese automatically or toggle manually.'],
+    },
+    composerRestyle: {
+      t: ['输入栏瑞士网格排版', 'Swiss Grid Composer'],
+      d: ['为对话输入区应用 1px 网格细线、零毛玻璃卡片与个人 Studio 工具栏。', 'Apply 1px Swiss hairline framing, zero blur, and Personal Studio toolbar to composer.'],
+    },
+    telemetryModule: {
+      t: ['三源额度与上下文条', '3-Source Telemetry Bar'],
+      d: ['在对话栏显示上下文窗口占比、5h/周配额及 Google Flow 直连实时积分。', 'Display context usage, 5h/weekly quotas, and live Google Flow credits in chat.'],
+    },
+    sidebarRestyle: {
+      t: ['侧边栏极简网格排版', 'Swiss Grid Sidebar'],
+      d: ['为侧边栏应用宣纸/玄墨底色与 1px 瑞士分割线，减少视觉干扰。', 'Apply traditional paper/ink tones and 1px Swiss hairlines to the sidebar.'],
+    },
+    mascot: {
+      t: ['旧版桌面宠物', 'Legacy Desktop Mascot'],
+      d: ['瑞士极简模式下默认关闭以专注对话阅读；需要时可手动开启。', 'Disabled by default in Minimalist Swiss mode for distraction-free reading.'],
+    },
   });
 
   const SUITE_CSS = [
@@ -160,6 +192,12 @@
     '.ag-swiss-status{font-size:11px;color:var(--muted-foreground);line-height:1.45;padding:4px 0 0}',
     '[data-ag-swiss-legacy-row="1"]{opacity:.62}',
     '.ag-swiss-legacy-chip{display:inline-block;margin-left:6px;padding:0 5px;font-size:10px;border:1px solid var(--ag-cs-border-1,#D5CEC0);border-radius:2px;color:var(--muted-foreground)}',
+    '#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-tone-dot{box-shadow:none!important;border-radius:1px!important}',
+    '#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-tone-dot[data-tone="follow"]{background:#7A2432!important}',
+    '#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-tone-dot[data-tone="cobalt"]{background:#35566B!important}',
+    '#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-tone-dot[data-tone="iris"]{background:#5B4B7A!important}',
+    '#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-tone-dot[data-tone="amber"]{background:#87562B!important}',
+    '#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-tone-dot[data-tone="mono"]{background:#5E584F!important}',
   ].join('\n');
 
   function normLocaleIdx(lang) {
@@ -171,11 +209,8 @@
     return idx >= 0 ? idx : 2;
   }
 
-  function tx(lang, key) {
-    const arr = I18N[key];
-    if (!arr) return key;
-    return arr[normLocaleIdx(lang)] || arr[2] || key;
-  }
+  const tx = (lang, key) => (I18N[key] ? I18N[key][normLocaleIdx(lang)] || I18N[key][2] || key : key);
+  const pickPair = (pair, lang) => (Array.isArray(pair) ? (normLocaleIdx(lang) <= 1 ? pair[0] : pair[1]) : '');
 
   function mk(doc, tag, cls, text) {
     const n = doc.createElement(tag);
@@ -198,9 +233,9 @@
         st.textContent = SUITE_CSS;
       }
     };
-    if (doc.head) mountInto(doc.head, () => (typeof doc.getElementById === 'function' ? doc.getElementById(STYLE_ID) : null));
+    if (doc.head) mountInto(doc.head, () => doc.getElementById?.(STYLE_ID) || null);
     if (targetRoot && targetRoot !== doc && targetRoot !== doc.head) {
-      mountInto(targetRoot, () => (typeof targetRoot.getElementById === 'function' ? targetRoot.getElementById(STYLE_ID) : targetRoot.querySelector?.(`#${STYLE_ID}`) || null));
+      mountInto(targetRoot, () => targetRoot.getElementById?.(STYLE_ID) || targetRoot.querySelector?.(`#${STYLE_ID}`) || null);
     }
   }
 
@@ -222,16 +257,10 @@
     if (!patch || patch.promptEnhancer !== 'on') return patch;
     const next = { ...patch };
     const curFeat = readCfgVal(ctx, 'features', null);
-    if (curFeat && typeof curFeat === 'object' && curFeat.ai === false) {
-      next.features = { ...curFeat, ai: true };
-    }
+    if (curFeat && typeof curFeat === 'object' && curFeat.ai === false) next.features = { ...curFeat, ai: true };
     const rawHidden = readCfgVal(ctx, 'hiddenDockTabs', '');
-    const list = Array.isArray(rawHidden)
-      ? rawHidden.map((s) => String(s || '').trim()).filter(Boolean)
-      : String(rawHidden || '').split(',').map((s) => s.trim()).filter(Boolean);
-    if (list.includes('ai')) {
-      next.hiddenDockTabs = list.filter((t) => t !== 'ai').join(',');
-    }
+    const list = (Array.isArray(rawHidden) ? rawHidden : String(rawHidden || '').split(',')).map((s) => String(s || '').trim()).filter(Boolean);
+    if (list.includes('ai')) next.hiddenDockTabs = list.filter((t) => t !== 'ai').join(',');
     return next;
   }
 
@@ -239,32 +268,54 @@
     if (!patch || typeof patch !== 'object') return;
     const finalPatch = withAiFeatureUnblocked(ctx, patch);
     try {
-      if (typeof ctx?.saveSettingsBatch === 'function') {
-        ctx.saveSettingsBatch(finalPatch);
-        return;
-      }
-      if (typeof ctx?.patchConfig === 'function') {
-        void ctx.patchConfig(finalPatch);
-        return;
-      }
-      if (typeof ctx?.saveSetting === 'function') {
-        for (const [k, v] of Object.entries(finalPatch)) ctx.saveSetting(k, v);
-      }
+      if (typeof ctx?.saveSettingsBatch === 'function') return ctx.saveSettingsBatch(finalPatch);
+      if (typeof ctx?.patchConfig === 'function') return void ctx.patchConfig(finalPatch);
+      if (typeof ctx?.saveSetting === 'function') for (const [k, v] of Object.entries(finalPatch)) ctx.saveSetting(k, v);
     } catch {}
   }
 
   function detectActivePreset(ctx) {
     const pal = String(readCfgVal(ctx, 'palette', 'obsidian'));
     if (pal === 'host') return 'host';
+    if (String(readCfgVal(ctx, 'promptEnhancer', 'off')) !== 'on' || String(readCfgVal(ctx, 'contextGuard', 'off')) !== 'on') return '';
     const th = String(readCfgVal(ctx, 'themeOverride', 'dark'));
-    const lp = String(readCfgVal(ctx, 'lightPreset', 'alabaster'));
-    const pe = String(readCfgVal(ctx, 'promptEnhancer', 'off'));
-    const cg = String(readCfgVal(ctx, 'contextGuard', 'off'));
-    if (pe !== 'on' || cg !== 'on') return '';
     if (th === 'dark') return 'xuanmo';
-    if (th === 'light' && lp === 'crystal') return 'xuanzhi';
-    if (th === 'light' && lp === 'alabaster') return 'songci';
-    return '';
+    const lp = String(readCfgVal(ctx, 'lightPreset', 'alabaster'));
+    return th === 'light' ? (lp === 'crystal' ? 'xuanzhi' : lp === 'alabaster' ? 'songci' : '') : '';
+  }
+
+  function callRawRpc(win, resolveKey, callFn, payload, timeoutMs, onDone, onTimeout) {
+    const id = nextRpcId();
+    const prev = win[resolveKey];
+    let settled = false;
+    const restore = () => { if (win[resolveKey] === myResolve) win[resolveKey] = prev; };
+    const myResolve = (rid, res) => {
+      if (Number(rid) === id) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        restore();
+        onDone(res);
+        return;
+      }
+      if (typeof prev === 'function') prev(rid, res);
+    };
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      restore();
+      onTimeout();
+    }, timeoutMs);
+    timer?.unref?.();
+    try {
+      win[resolveKey] = myResolve;
+      callFn(JSON.stringify({ id, ...payload }));
+    } catch (e) {
+      settled = true;
+      clearTimeout(timer);
+      restore();
+      onDone({ ok: false, reason: String(e?.message || e) });
+    }
   }
 
   function applyFlowResult(res, badgeEl, statusEl) {
@@ -293,38 +344,11 @@
       return;
     }
     if (statusEl) statusEl.textContent = '正在零浏览器直连刷新 Google Flow 积分…';
-    const reqId = nextRpcId();
-    const prevResolve = win.__agPrismMetricsResolve;
-    let settled = false;
-    const restoreResolve = () => {
-      if (win.__agPrismMetricsResolve === myResolve) win.__agPrismMetricsResolve = prevResolve;
-    };
-    const myResolve = (id, res) => {
-      if (Number(id) === reqId) {
-        if (settled) return;
-        settled = true;
-        clearTimeout(prevTimer);
-        restoreResolve();
-        applyFlowResult(res, badgeEl, statusEl);
-        return;
-      }
-      if (typeof prevResolve === 'function') prevResolve(id, res);
-    };
-    const prevTimer = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      restoreResolve();
-      if (statusEl && statusEl.textContent.includes('正在')) statusEl.textContent = '刷新请求超时或后台执行中，稍后自动更新顶栏';
-    }, 22000);
-    if (typeof prevTimer?.unref === 'function') prevTimer.unref();
-    try {
-      win.__agPrismMetricsResolve = myResolve;
-      call(JSON.stringify({ id: reqId, input: { flowRefresh: true } }));
-    } catch {
-      settled = true;
-      clearTimeout(prevTimer);
-      restoreResolve();
-    }
+    callRawRpc(
+      win, '__agPrismMetricsResolve', call, { input: { flowRefresh: true } }, 22000,
+      (res) => applyFlowResult(res, badgeEl, statusEl),
+      () => { if (statusEl && statusEl.textContent.includes('正在')) statusEl.textContent = '刷新请求超时或后台执行中，稍后自动更新顶栏'; }
+    );
   }
 
   function callStudioAction(win, action, input, onResult) {
@@ -332,47 +356,19 @@
     const rawFn = win?.__agPrismRepoCall || G.__agPrismRepoCall || win?.__agPrismRepo || G.__agPrismRepo;
     const payload = { action, input: input || {} };
     if (typeof bridge === 'function') {
-      void Promise.resolve(bridge(payload)).then((r) => onResult(r), (e) => onResult({ ok: false, reason: String(e?.message || e) }));
+      void Promise.resolve(bridge(payload)).then(onResult, (e) => onResult({ ok: false, reason: String(e?.message || e) }));
       return;
     }
     if (bridge && typeof bridge.call === 'function') {
-      void Promise.resolve(bridge.call(payload)).then((r) => onResult(r), (e) => onResult({ ok: false, reason: String(e?.message || e) }));
+      void Promise.resolve(bridge.call(payload)).then(onResult, (e) => onResult({ ok: false, reason: String(e?.message || e) }));
       return;
     }
     if (typeof rawFn === 'function') {
-      const id = nextRpcId();
-      const prev = win.__agPrismRepoResolve;
-      let settled = false;
-      const restore = () => {
-        if (win.__agPrismRepoResolve === myResolve) win.__agPrismRepoResolve = prev;
-      };
-      const myResolve = (rid, res) => {
-        if (Number(rid) === id) {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          restore();
-          onResult(res);
-          return;
-        }
-        if (typeof prev === 'function') prev(rid, res);
-      };
-      const timer = setTimeout(() => {
-        if (settled) return;
-        settled = true;
-        restore();
-        onResult({ ok: false, timeout: true, reason: 'studio_rpc_timeout' });
-      }, 15000);
-      if (typeof timer?.unref === 'function') timer.unref();
-      try {
-        win.__agPrismRepoResolve = myResolve;
-        rawFn(JSON.stringify({ id, action, input: input || {} }));
-      } catch (e) {
-        settled = true;
-        clearTimeout(timer);
-        restore();
-        onResult({ ok: false, reason: String(e?.message || e) });
-      }
+      callRawRpc(
+        win, '__agPrismRepoResolve', rawFn, payload, 15000,
+        onResult,
+        () => onResult({ ok: false, timeout: true, reason: 'studio_rpc_timeout' })
+      );
       return;
     }
     onResult({ ok: false, reason: 'studio_bridge_offline' });
@@ -389,171 +385,150 @@
     hdr.appendChild(mk(doc, 'span', 'ag-swiss-suite-sub', tx(lang, 'sub')));
     card.appendChild(hdr);
 
-    // 1. Personal 4-preset bar
+    const mkBtn = (label, active, attrKey, attrVal, onClick) => {
+      const b = mk(doc, 'button', 'ag-swiss-btn', label);
+      b.type = 'button';
+      if (attrKey) b.setAttribute(attrKey, attrVal);
+      if (active) b.setAttribute('data-active', '1');
+      b.addEventListener('click', (ev) => { ev?.stopPropagation?.(); onClick(); });
+      return b;
+    };
+
     const actPreset = detectActivePreset(ctx);
     const preRow = mk(doc, 'div', 'ag-swiss-suite-presets');
     preRow.appendChild(mk(doc, 'span', 'ag-swiss-row-t', tx(lang, 'presetsLbl')));
     const pills = mk(doc, 'div', 'ag-swiss-suite-pills');
     for (const [pid, lblKey] of [['xuanzhi', 'pXuanzhi'], ['xuanmo', 'pXuanmo'], ['songci', 'pSongci'], ['host', 'pHost']]) {
-      const b = mk(doc, 'button', 'ag-swiss-btn', tx(lang, lblKey));
-      b.type = 'button';
-      b.setAttribute('data-ag-swiss-preset', pid);
-      if (actPreset === pid) b.setAttribute('data-active', '1');
-      b.addEventListener('click', (ev) => {
-        ev?.stopPropagation?.();
-        applyPatch(ctx, PERSONAL_PRESETS[pid]);
-      });
-      pills.appendChild(b);
+      pills.appendChild(mkBtn(tx(lang, lblKey), actPreset === pid, 'data-ag-swiss-preset', pid, () => applyPatch(ctx, PERSONAL_PRESETS[pid])));
     }
     preRow.appendChild(pills);
     card.appendChild(preRow);
 
     const rows = mk(doc, 'div', 'ag-swiss-suite-rows');
     const statusEl = mk(doc, 'div', 'ag-swiss-status', '');
+    const addRow = (title, desc, controls) => {
+      const r = mk(doc, 'div', 'ag-swiss-row');
+      const meta = mk(doc, 'div', 'ag-swiss-row-meta');
+      meta.appendChild(mk(doc, 'span', 'ag-swiss-row-t', title));
+      meta.appendChild(mk(doc, 'span', 'ag-swiss-row-d', desc));
+      const act = mk(doc, 'div', 'ag-swiss-row-act');
+      for (const el of controls) act.appendChild(el);
+      r.appendChild(meta);
+      r.appendChild(act);
+      rows.appendChild(r);
+    };
 
-    // 2. Three-source telemetry + Flow credits
     const telVal = String(readCfgVal(ctx, 'telemetryModule', 'auto'));
     const telOn = telVal !== 'off' && telVal !== 'false';
-    const rTel = mk(doc, 'div', 'ag-swiss-row');
-    const rTelMeta = mk(doc, 'div', 'ag-swiss-row-meta');
-    rTelMeta.appendChild(mk(doc, 'span', 'ag-swiss-row-t', tx(lang, 'rowTelemetry')));
-    rTelMeta.appendChild(mk(doc, 'span', 'ag-swiss-row-d', tx(lang, 'rowTelemetryDesc')));
-    const rTelAct = mk(doc, 'div', 'ag-swiss-row-act');
     const cachedFc = (() => {
       try { return (win?.__agPrismMetricsBridge || G.__agPrismMetricsBridge)?.getLatestSnapshot?.()?.flowCredits || null; }
       catch { return null; }
     })();
-    const initFlowLbl = cachedFc?.ok && Number.isFinite(cachedFc.credits) ? `Flow ${cachedFc.credits} cr` : 'Flow ···';
-    const flowBadge = mk(doc, 'span', 'ag-swiss-badge', initFlowLbl);
+    const flowBadge = mk(doc, 'span', 'ag-swiss-badge', cachedFc?.ok && Number.isFinite(cachedFc.credits) ? `Flow ${cachedFc.credits} cr` : 'Flow ···');
     flowBadge.setAttribute('data-ag-swiss-flow-badge', '1');
-    const bTel = mk(doc, 'button', 'ag-swiss-btn', tx(lang, telOn ? 'btnOn' : 'btnOff'));
-    bTel.type = 'button';
-    bTel.setAttribute('data-ag-swiss-toggle', 'telemetryModule');
-    if (telOn) bTel.setAttribute('data-active', '1');
-    bTel.addEventListener('click', (ev) => {
-      ev?.stopPropagation?.();
-      applyPatch(ctx, telOn
+    addRow(tx(lang, 'rowTelemetry'), tx(lang, 'rowTelemetryDesc'), [
+      flowBadge,
+      mkBtn(tx(lang, telOn ? 'btnOn' : 'btnOff'), telOn, 'data-ag-swiss-toggle', 'telemetryModule', () => applyPatch(ctx, telOn
         ? { telemetryModule: 'off' }
-        : { telemetryModule: 'on', telemetryQuotaMode: 'both', telemetryMetrics: 'five,week,flow,context' });
-    });
-    const bRef = mk(doc, 'button', 'ag-swiss-btn', tx(lang, 'btnRefreshFlow'));
-    bRef.type = 'button';
-    bRef.setAttribute('data-ag-swiss-action', 'refresh-flow');
-    bRef.addEventListener('click', (ev) => {
-      ev?.stopPropagation?.();
-      requestFlowRefresh(win, flowBadge, statusEl);
-    });
-    rTelAct.appendChild(flowBadge);
-    rTelAct.appendChild(bTel);
-    rTelAct.appendChild(bRef);
-    rTel.appendChild(rTelMeta);
-    rTel.appendChild(rTelAct);
-    rows.appendChild(rTel);
+        : { telemetryModule: 'on', telemetryQuotaMode: 'both', telemetryMetrics: 'five,week,flow,context' })),
+      mkBtn(tx(lang, 'btnRefreshFlow'), false, 'data-ag-swiss-action', 'refresh-flow', () => requestFlowRefresh(win, flowBadge, statusEl)),
+    ]);
 
-    // 3. Context Handoff -> /compact guard + threshold
     const cgOn = String(readCfgVal(ctx, 'contextGuard', 'off')) === 'on';
     const curThresh = String(readCfgVal(ctx, 'compactThreshold', '80'));
-    const rCg = mk(doc, 'div', 'ag-swiss-row');
-    const rCgMeta = mk(doc, 'div', 'ag-swiss-row-meta');
-    rCgMeta.appendChild(mk(doc, 'span', 'ag-swiss-row-t', tx(lang, 'rowHandoff')));
-    rCgMeta.appendChild(mk(doc, 'span', 'ag-swiss-row-d', tx(lang, 'rowHandoffDesc')));
-    const rCgAct = mk(doc, 'div', 'ag-swiss-row-act');
-    const bCg = mk(doc, 'button', 'ag-swiss-btn', tx(lang, cgOn ? 'btnOn' : 'btnOff'));
-    bCg.type = 'button';
-    bCg.setAttribute('data-ag-swiss-toggle', 'contextGuard');
-    if (cgOn) bCg.setAttribute('data-active', '1');
-    bCg.addEventListener('click', (ev) => {
-      ev?.stopPropagation?.();
-      applyPatch(ctx, { contextGuard: cgOn ? 'off' : 'on' });
-    });
-    rCgAct.appendChild(bCg);
-    for (const th of COMPACT_THRESHOLDS) {
-      const bt = mk(doc, 'button', 'ag-swiss-btn', th + '%');
-      bt.type = 'button';
-      bt.setAttribute('data-ag-swiss-threshold', th);
-      if (curThresh === th) bt.setAttribute('data-active', '1');
-      bt.addEventListener('click', (ev) => {
-        ev?.stopPropagation?.();
-        applyPatch(ctx, { contextGuard: 'on', compactThreshold: th });
-      });
-      rCgAct.appendChild(bt);
-    }
-    rCg.appendChild(rCgMeta);
-    rCg.appendChild(rCgAct);
-    rows.appendChild(rCg);
+    addRow(tx(lang, 'rowHandoff'), tx(lang, 'rowHandoffDesc'), [
+      mkBtn(tx(lang, cgOn ? 'btnOn' : 'btnOff'), cgOn, 'data-ag-swiss-toggle', 'contextGuard', () => applyPatch(ctx, { contextGuard: cgOn ? 'off' : 'on' })),
+      ...COMPACT_THRESHOLDS.map((th) => mkBtn(th + '%', curThresh === th, 'data-ag-swiss-threshold', th, () => applyPatch(ctx, { contextGuard: 'on', compactThreshold: th }))),
+    ]);
 
-    // 4. Studio composer bar (Gemini split + prompt guide + media router)
     const peOn = String(readCfgVal(ctx, 'promptEnhancer', 'off')) === 'on';
-    const rSt = mk(doc, 'div', 'ag-swiss-row');
-    const rStMeta = mk(doc, 'div', 'ag-swiss-row-meta');
-    rStMeta.appendChild(mk(doc, 'span', 'ag-swiss-row-t', tx(lang, 'rowStudio')));
-    rStMeta.appendChild(mk(doc, 'span', 'ag-swiss-row-d', tx(lang, 'rowStudioDesc')));
-    const rStAct = mk(doc, 'div', 'ag-swiss-row-act');
-    const bPe = mk(doc, 'button', 'ag-swiss-btn', tx(lang, peOn ? 'btnOn' : 'btnOff'));
-    bPe.type = 'button';
-    bPe.setAttribute('data-ag-swiss-toggle', 'promptEnhancer');
-    if (peOn) bPe.setAttribute('data-active', '1');
-    bPe.addEventListener('click', (ev) => {
-      ev?.stopPropagation?.();
-      applyPatch(ctx, { promptEnhancer: peOn ? 'off' : 'on' });
-    });
-    const bGem = mk(doc, 'button', 'ag-swiss-btn', tx(lang, 'btnGeminiSplit'));
-    bGem.type = 'button';
-    bGem.setAttribute('data-ag-swiss-action', 'gemini-split');
-    bGem.addEventListener('click', (ev) => {
-      ev?.stopPropagation?.();
-      statusEl.textContent = '正在准备 Gemini.exe 分屏协同…';
-      callStudioAction(win, 'studio.geminiSplit', { dryRun: false, autoSend: false }, (res) => {
-        statusEl.textContent = res?.ok ? 'Gemini 分屏协同已触发（半自动模式，已保护防误发）' : `Gemini 分屏未执行：${res?.reason || 'offline'}`;
-      });
-    });
-    rStAct.appendChild(bPe);
-    rStAct.appendChild(bGem);
-    rSt.appendChild(rStMeta);
-    rSt.appendChild(rStAct);
-    rows.appendChild(rSt);
+    addRow(tx(lang, 'rowStudio'), tx(lang, 'rowStudioDesc'), [
+      mkBtn(tx(lang, peOn ? 'btnOn' : 'btnOff'), peOn, 'data-ag-swiss-toggle', 'promptEnhancer', () => applyPatch(ctx, { promptEnhancer: peOn ? 'off' : 'on' })),
+      mkBtn(tx(lang, 'btnGeminiSplit'), false, 'data-ag-swiss-action', 'gemini-split', () => {
+        statusEl.textContent = '正在准备 Gemini.exe 分屏协同…';
+        callStudioAction(win, 'studio.geminiSplit', { dryRun: false, autoSend: false }, (res) => {
+          statusEl.textContent = res?.ok ? 'Gemini 分屏协同已触发（半自动模式，已保护防误发）' : `Gemini 分屏未执行：${res?.reason || 'offline'}`;
+        });
+      }),
+    ]);
 
-    // 5. Localization + 3-Day Allocator dry-run
-    const hiVal = String(readCfgVal(ctx, 'hostLocalization', 'auto'));
-    const hiOn = hiVal !== 'off';
-    const rAl = mk(doc, 'div', 'ag-swiss-row');
-    const rAlMeta = mk(doc, 'div', 'ag-swiss-row-meta');
-    rAlMeta.appendChild(mk(doc, 'span', 'ag-swiss-row-t', tx(lang, 'rowAlloc')));
-    rAlMeta.appendChild(mk(doc, 'span', 'ag-swiss-row-d', `${tx(lang, 'rowI18n')}：${tx(lang, hiOn ? 'btnOn' : 'btnOff')}`));
-    const rAlAct = mk(doc, 'div', 'ag-swiss-row-act');
-    const bHi = mk(doc, 'button', 'ag-swiss-btn', `${tx(lang, 'rowI18n')} · ${tx(lang, hiOn ? 'btnOn' : 'btnOff')}`);
-    bHi.type = 'button';
-    bHi.setAttribute('data-ag-swiss-toggle', 'hostLocalization');
-    if (hiOn) bHi.setAttribute('data-active', '1');
-    bHi.addEventListener('click', (ev) => {
-      ev?.stopPropagation?.();
-      applyPatch(ctx, { hostLocalization: hiOn ? 'off' : 'auto' });
-    });
-    const bScan = mk(doc, 'button', 'ag-swiss-btn', tx(lang, 'btnScanAlloc'));
-    bScan.type = 'button';
-    bScan.setAttribute('data-ag-swiss-action', 'scan-allocator');
-    bScan.addEventListener('click', (ev) => {
-      ev?.stopPropagation?.();
-      statusEl.textContent = '正在干跑扫描插件库与孤儿 IndexedDB 缓存…';
-      callStudioAction(win, 'studio.allocator', { dryRun: true }, (res) => {
-        const s = res?.allocator?.plan?.summary || res?.plan?.summary;
-        const h = res?.hygiene?.scan || res?.hygiene;
-        if (s) {
-          statusEl.textContent = `扫描完成：核心常驻 ${s.keptInGlobalCount ?? 0} 个 · 中央库 ${s.alreadyInLibraryCount ?? 0} 个 · 待收纳 ${s.moveToLibraryCount ?? 0} 个 · 可回收缓存 ${h?.reclaimableMB ?? 0} MB`;
-        } else {
-          statusEl.textContent = `扫描未返回汇总：${res?.reason || 'bridge_offline'}`;
-        }
-      });
-    });
-    rAlAct.appendChild(bHi);
-    rAlAct.appendChild(bScan);
-    rAl.appendChild(rAlMeta);
-    rAl.appendChild(rAlAct);
-    rows.appendChild(rAl);
+    const hiOn = String(readCfgVal(ctx, 'hostLocalization', 'auto')) !== 'off';
+    addRow(tx(lang, 'rowAlloc'), `${tx(lang, 'rowI18n')}：${tx(lang, hiOn ? 'btnOn' : 'btnOff')}`, [
+      mkBtn(`${tx(lang, 'rowI18n')} · ${tx(lang, hiOn ? 'btnOn' : 'btnOff')}`, hiOn, 'data-ag-swiss-toggle', 'hostLocalization', () => applyPatch(ctx, { hostLocalization: hiOn ? 'off' : 'auto' })),
+      mkBtn(tx(lang, 'btnScanAlloc'), false, 'data-ag-swiss-action', 'scan-allocator', () => {
+        statusEl.textContent = '正在干跑扫描插件库与孤儿 IndexedDB 缓存…';
+        callStudioAction(win, 'studio.allocator', { dryRun: true }, (res) => {
+          const s = res?.allocator?.plan?.summary || res?.plan?.summary;
+          const h = res?.hygiene?.scan || res?.hygiene;
+          statusEl.textContent = s
+            ? `扫描完成：核心常驻 ${s.keptInGlobalCount ?? 0} 个 · 中央库 ${s.alreadyInLibraryCount ?? 0} 个 · 待收纳 ${s.moveToLibraryCount ?? 0} 个 · 可回收缓存 ${h?.reclaimableMB ?? 0} MB`
+            : `扫描未返回汇总：${res?.reason || 'bridge_offline'}`;
+        });
+      }),
+    ]);
 
     card.appendChild(rows);
     card.appendChild(statusEl);
     return card;
+  }
+
+  function setReversibleText(el, nextText) {
+    if (!el || typeof nextText !== 'string' || !nextText) return;
+    if (!el.hasAttribute?.(ORIG_ATTR)) el.setAttribute?.(ORIG_ATTR, String(el.textContent || ''));
+    if (el.textContent !== nextText) el.textContent = nextText;
+  }
+
+  function restoreReversibleText(rootEl) {
+    if (!rootEl) return;
+    try {
+      rootEl.querySelectorAll?.(`[${ORIG_ATTR}]`)?.forEach?.((n) => {
+        const orig = n.getAttribute(ORIG_ATTR);
+        if (orig !== null && n.textContent !== orig) n.textContent = orig;
+        n.removeAttribute?.(ORIG_ATTR);
+      });
+    } catch {}
+  }
+
+  function applySwissRowCopy(rootEl, doc, lang, ctx, isSwiss) {
+    if (!rootEl) return;
+    if (!isSwiss) {
+      restoreReversibleText(rootEl);
+      return;
+    }
+    const thOv = String(readCfgVal(ctx, 'themeOverride', 'auto'));
+    const isDark = thOv === 'light' ? false : thOv === 'dark' ? true : doc?.documentElement?.getAttribute?.('data-ag-cs-theme') !== 'light';
+    for (const [key, spec] of Object.entries(ROW_COPY)) {
+      const row = rootEl.querySelector?.(`[data-ag-cs-row="${key}"]`)
+        || rootEl.querySelector?.(`button[data-ag-cs-key="${key}"]`)?.closest?.('.py-2');
+      if (!row) continue;
+      const tEl = row.querySelector?.('[data-k="t"]');
+      if (tEl && spec.t) {
+        tEl.querySelector?.('.ag-swiss-legacy-chip')?.remove?.();
+        setReversibleText(tEl, pickPair(spec.t, lang));
+      }
+      const dEl = row.querySelector?.('[data-k="d"]');
+      if (dEl) {
+        const dSrc = (isDark && spec.dDark) ? spec.dDark : spec.d;
+        if (dSrc) setReversibleText(dEl, pickPair(dSrc, lang));
+      }
+      if (spec.o) {
+        for (const btn of row.querySelectorAll?.(`button[data-ag-cs-key="${key}"]`) || []) {
+          const rawVal = btn.getAttribute?.('data-ag-cs-val');
+          if (rawVal === null || rawVal === undefined) continue;
+          let parsed = rawVal;
+          try { parsed = JSON.parse(rawVal); } catch {}
+          const optPair = spec.o[String(parsed)];
+          if (!optPair) continue;
+          const labelText = pickPair(optPair, lang);
+          if (key === 'accentTone') {
+            const lblSpan = btn.querySelector?.('span:not(.ag-cs-tone-dot)');
+            if (lblSpan) setReversibleText(lblSpan, labelText);
+          } else {
+            setReversibleText(btn, labelText);
+          }
+        }
+      }
+    }
   }
 
   function markLegacyRows(rootEl, doc, lang) {
@@ -612,25 +587,13 @@
 
     const lang = ctx.lang || 'zh-CN';
     const h3 = rootEl.querySelector?.('h3');
-    if (h3) {
-      if (isSwiss) {
-        if (!h3.hasAttribute?.('data-ag-swiss-orig-h3')) {
-          h3.setAttribute?.('data-ag-swiss-orig-h3', String(h3.textContent || ''));
-        }
-        const brandLabel = tx(lang, 'brand');
-        if (h3.textContent !== brandLabel) h3.textContent = brandLabel;
-      } else if (h3.hasAttribute?.('data-ag-swiss-orig-h3')) {
-        const orig = h3.getAttribute('data-ag-swiss-orig-h3');
-        if (orig) h3.textContent = orig;
-        h3.removeAttribute?.('data-ag-swiss-orig-h3');
-      }
-    }
+    if (h3 && isSwiss) setReversibleText(h3, tx(lang, 'brand'));
     if (!isSwiss) {
       try { rootEl.querySelectorAll?.('[data-ag-swiss-legacy-row="1"]')?.forEach?.((n) => n.removeAttribute?.('data-ag-swiss-legacy-row')); } catch {}
       try { rootEl.querySelectorAll?.('.ag-swiss-legacy-chip')?.forEach?.((n) => n.remove?.()); } catch {}
     }
+    applySwissRowCopy(rootEl, doc, lang, ctx, isSwiss);
 
-    // Hide legacy Obsidian 3-preset row when Swiss suite card provides the 4 personal presets
     const oldPresetRow = rootEl.querySelector?.('.ag-cs-preset-row');
     if (oldPresetRow) {
       if (isSwiss) oldPresetRow.setAttribute('hidden', '');
@@ -638,8 +601,7 @@
     }
 
     const sig = [
-      lang,
-      pal,
+      lang, pal,
       readCfgVal(ctx, 'themeOverride', 'dark'),
       readCfgVal(ctx, 'lightPreset', 'alabaster'),
       readCfgVal(ctx, 'telemetryModule', 'auto'),
@@ -676,6 +638,8 @@
       const sec = doc?.getElementById?.('ag-cs-settings-sec');
       sec?.removeAttribute?.('data-ag-swiss-suite');
       sec?.querySelector?.('.ag-cs-preset-row')?.removeAttribute?.('hidden');
+      sec?.querySelectorAll?.('[data-ag-swiss-legacy-row="1"]')?.forEach?.((n) => n.removeAttribute?.('data-ag-swiss-legacy-row'));
+      restoreReversibleText(sec);
     } catch {}
     try {
       if (Array.isArray(win?.__agPrismDockSlots)) {
@@ -689,6 +653,7 @@
     DOCK_SLOT_ID,
     PERSONAL_PRESETS,
     LEGACY_KEYS,
+    ROW_COPY,
     LOCALES,
     I18N,
     sync,

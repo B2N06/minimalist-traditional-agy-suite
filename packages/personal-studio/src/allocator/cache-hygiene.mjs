@@ -5,19 +5,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { assertNoSymlinkAncestors, isInsideDir as isInside, writeJsonAtomicSafe } from '../utils/fs-safety.mjs';
+
 const LOOPBACK_IDB_RE = /^https?_(?:127\.0\.0\.1|localhost)_(\d+)\.indexeddb\.leveldb$/i;
 export const DEFAULT_MIN_AGE_MS = 24 * 3600 * 1000;
-const LOG_TAIL_BYTES = 4096;
-
-function normCmp(p) {
-  return process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p);
-}
-
-function isInside(rootDir, targetPath) {
-  const r = normCmp(rootDir);
-  const t = normCmp(targetPath);
-  return t === r || t.startsWith(r.endsWith(path.sep) ? r : r + path.sep);
-}
+const LOG_TAIL_BYTES = 32768;
 
 function readTailBounded(filePath, maxBytes, fsApi = fs) {
   let fd;
@@ -72,19 +64,6 @@ function dirStatsRecursive(dirPath, fsApi = fs) {
   return { totalBytes, fileCount, latestMtimeMs };
 }
 
-function assertNoSymlinkAncestors(targetPath, fsApi = fs) {
-  const abs = path.resolve(targetPath);
-  const { root } = path.parse(abs);
-  const segs = abs.slice(root.length).split(path.sep).filter(Boolean);
-  let cur = root;
-  for (const seg of segs) {
-    cur = path.join(cur, seg);
-    let st;
-    try { st = fsApi.lstatSync(cur); } catch (e) { if (e?.code === 'ENOENT') return; throw e; }
-    if (st.isSymbolicLink()) throw new Error(`symlink_rejected: ${cur}`);
-  }
-}
-
 function copyDirNoSymlinks(srcDir, dstDir, fsApi = fs) {
   fsApi.mkdirSync(dstDir, { recursive: true });
   for (const ent of fsApi.readdirSync(srcDir, { withFileTypes: true })) {
@@ -126,7 +105,7 @@ export function detectActiveProtectedPorts(opts = {}) {
 
   const fsApi = opts.fs || fs;
   const prismLog = opts.prismDaemonLog || path.join(os.homedir(), '.gemini', 'config', 'plugins', 'obsidian-prism', 'daemon.log');
-  const tail = readTailBounded(prismLog, 32768, fsApi);
+  const tail = readTailBounded(prismLog, LOG_TAIL_BYTES, fsApi);
   for (const m of tail.matchAll(/(?:activePort=|127\.0\.0\.1:|localhost:)(\d{4,5})/gi)) {
     ports.add(Number(m[1]));
   }
@@ -249,10 +228,10 @@ export function cleanOrphanIndexedDbCaches(opts = {}) {
   }
 
   const manifestPath = path.join(qDir, 'backup-manifest.json');
-  fsApi.writeFileSync(
+  writeJsonAtomicSafe(
     manifestPath,
-    JSON.stringify({ kind: 'indexeddb-quarantine-backup', createdAt: nowMs, indexedDbDir: scan.indexedDbDir, quarantineDir: qDir, moved, failed }, null, 2) + '\n',
-    'utf8'
+    { kind: 'indexeddb-quarantine-backup', createdAt: nowMs, indexedDbDir: scan.indexedDbDir, quarantineDir: qDir, moved, failed },
+    fsApi
   );
 
   return {

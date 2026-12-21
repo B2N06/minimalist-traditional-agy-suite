@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { redactSecrets } from '../hooks/session-handoff-detect.mjs';
+import { isInsideDir as isInside, redactRecursive } from '../utils/fs-safety.mjs';
 import { MEDIA_TYPES } from './media-router.mjs';
 
 const VAULT_REL_SEGS = Object.freeze(['assets', 'studio-vault']);
@@ -14,16 +15,6 @@ export const MAX_ASSET_BYTES = 50 * 1024 * 1024;
 
 function isBadPath(s) {
   return typeof s !== 'string' || !s.trim() || /[\0\r\n]/.test(s) || /^[\\/]{2}/.test(s.trim());
-}
-
-function normCmp(p) {
-  return process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p);
-}
-
-function isInside(rootReal, targetReal) {
-  const r = normCmp(rootReal);
-  const t = normCmp(targetReal);
-  return t === r || t.startsWith(r.endsWith(path.sep) ? r : r + path.sep);
 }
 
 function verifyNoSymlinkAncestors(absPath, fsApi = fs) {
@@ -73,21 +64,6 @@ function safeFileName(rawName, fallbackExt = '.bin') {
   let cleaned = base.replace(/^\.+/, '').slice(0, 96) || 'asset';
   if (cleaned.toLowerCase().endsWith('.meta.json')) cleaned += '.dat';
   return path.extname(cleaned) ? cleaned : cleaned + fallbackExt;
-}
-
-function redactRecursive(val, depth = 0) {
-  if (depth > 8 || val === null || val === undefined) return val;
-  if (typeof val === 'string') return redactSecrets(val);
-  if (Array.isArray(val)) return val.slice(0, 64).map((x) => redactRecursive(x, depth + 1));
-  if (typeof val === 'object') {
-    const out = {};
-    for (const [k, v] of Object.entries(val)) {
-      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
-      out[k] = redactRecursive(v, depth + 1);
-    }
-    return out;
-  }
-  return val;
 }
 
 function resolveValidatedProjectRoot(projectRoot, fsApi = fs) {

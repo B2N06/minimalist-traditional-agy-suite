@@ -48,6 +48,7 @@ const RUNTIME_PARTS = [
   'src/runtime/swiss-tokens.js',
   'src/runtime/swiss-safe-fallback.js',
   'src/runtime/swiss-kinetic.js',
+  'src/runtime/swiss-chat-bg.js',
   'i18n-core.js',
   'animated-icons.js',
   'motion-engine.js',

@@ -285,3 +285,33 @@ test('3. Ch23 compiled bundle stays within 65,536 B across all locales, cleans u
   assert.equal(merged.credits, 1600);
   assert.equal(merged.reason, 'antigravity_panel_plan_fallback');
 });
+
+test('5. studio.allocator keeps all 7 CORE_UNIVERSAL_PLUGINS (incl. codex-migrated & orbit) and ignores symlinked plugin dirs', async () => {
+  const { handleStudioRepoAction } = await import('../src/daemon/personal-studio-bridge-rpc.mjs');
+  const dirs = {
+    '/home/.gemini/config/plugins': ['obsidian-prism', 'personal-studio', 'agent-skills', 'browse', 'context7', 'codex-migrated', 'orbit', 'cloudflare', 'symlink-evil'],
+    '/home/.gemini/library/plugins': [],
+  };
+  const fakeFs = {
+    lstatSync(p) {
+      const norm = String(p).replace(/\\/g, '/');
+      if (norm.endsWith('/symlink-evil')) return { isSymbolicLink: () => true, isDirectory: () => true, isFile: () => false, mtimeMs: 0, size: 0 };
+      if (norm in dirs || Object.keys(dirs).some((k) => norm.startsWith(k + '/'))) {
+        return { isSymbolicLink: () => false, isDirectory: () => true, isFile: () => false, mtimeMs: 0, size: 0 };
+      }
+      throw new Error('ENOENT');
+    },
+    readdirSync(p) {
+      const norm = String(p).replace(/\\/g, '/');
+      return (dirs[norm] || []).map((name) => ({ name, isDirectory: () => true }));
+    },
+  };
+  const res = handleStudioRepoAction(
+    {},
+    { action: 'studio.allocator', input: {} },
+    { fs: fakeFs, homeDir: '/home', pluginsDir: '/home/.gemini/config/plugins', libraryPluginsDir: '/home/.gemini/library/plugins', indexedDbDir: '/nonexistent' }
+  );
+  assert.equal(res.ok, true);
+  assert.equal(res.allocator.plan.summary.keptInGlobalCount, 7, 'All 7 core universal plugins must remain in global');
+  assert.equal(res.allocator.plan.summary.moveToLibraryCount, 1, 'Only cloudflare should be planned to move; symlink-evil ignored');
+});

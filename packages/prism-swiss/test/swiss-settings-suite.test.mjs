@@ -54,6 +54,7 @@ function makeMiniDom() {
         const out = [];
         const match = (el) => {
           if (sel === 'h3') return el.tagName === 'H3';
+          if (sel === 'span:not(.ag-cs-tone-dot)') return el.tagName === 'SPAN' && !(el.className || '').split(/\s+/).includes('ag-cs-tone-dot');
           if (sel.startsWith('.')) return (el.className || '').split(/\s+/).includes(sel.slice(1));
           const am = sel.match(/^\[([a-zA-Z0-9_-]+)(?:="([^"]*)")?\]$/);
           if (am) return el.hasAttribute(am[1]) && (am[2] === undefined || el.getAttribute(am[1]) === am[2]);
@@ -249,4 +250,91 @@ test('2. Static safety & channel compilation: 0 innerHTML, 0 CJK in non-CJK loca
   const ch9Bytes = Buffer.byteLength(ch9Expr, 'utf8');
   assert.ok(ch9Expr.includes('__agPrismSwissSettingsSuite'), 'Ch9 settings bundle must include swiss-settings-suite');
   assert.ok(ch9Bytes <= 512000, `Ch9 settings bundle exceeds 500 KB budget (${ch9Bytes} B)`);
+});
+
+test('3. Settings row copy rewrites Obsidian Prism rows to Swiss Traditional Color plugin copy while preserving controls & tone dots, and restores cleanly on host/dispose', () => {
+  const { doc, win, body, mkNode } = makeMiniDom();
+  const sec = mkNode('section');
+  sec.id = 'ag-cs-settings-sec';
+  const h3 = mkNode('h3');
+  h3.textContent = 'Obsidian Prism';
+  sec.appendChild(h3);
+
+  const mkRow = (key, title, desc, opts = [], withDot = false) => {
+    const row = mkNode('div');
+    row.setAttribute('data-ag-cs-row', key);
+    const t = mkNode('span');
+    t.setAttribute('data-k', 't');
+    t.textContent = title;
+    const d = mkNode('span');
+    d.setAttribute('data-k', 'd');
+    d.textContent = desc;
+    row.appendChild(t);
+    row.appendChild(d);
+    const btns = {};
+    for (const [val, label] of opts) {
+      const b = mkNode('button');
+      b.setAttribute('data-ag-cs-key', key);
+      b.setAttribute('data-ag-cs-val', val);
+      if (withDot) {
+        const dot = mkNode('span');
+        dot.className = 'ag-cs-tone-dot';
+        const lb = mkNode('span');
+        lb.textContent = label;
+        b.appendChild(dot);
+        b.appendChild(lb);
+      } else {
+        b.textContent = label;
+      }
+      row.appendChild(b);
+      btns[val] = b;
+    }
+    sec.appendChild(row);
+    return { row, t, d, btns };
+  };
+
+  const rPal = mkRow('palette', '主题配色方案', 'Obsidian 深空或 Alabaster 暖岩', [['host', '跟随当前主题'], ['warm', 'Alabaster 暖岩'], ['obsidian', 'Obsidian 深空']]);
+  const rLight = mkRow('lightPreset', '浅色表面质感', '当前处于深色模式', [['crystal', '白昼冷晶'], ['alabaster', '暖白画册']]);
+  const rStyle = mkRow('darkAuraStyle', '深色表面材质', '选择极光折射风格', [['prism', '极夜琉纱'], ['neon', '幽邃光晕']]);
+  const rTone = mkRow('accentTone', '强调色倾向', '调节按钮高亮', [['follow', '跟随模型'], ['cobalt', '钴蓝'], ['mono', '极简单色']], true);
+  const rAmb = mkRow('ambientIntensity', '环境氛围光浓度', '控制极光不透明度', [['0', '关闭 (0%)'], ['70', '柔和 (70%)']]);
+  const rAura = mkRow('darkAura', '深色极光浓度', '调节极光亮度', [['subtle', '静谧'], ['balanced', '均衡'], ['vivid', '绚丽']]);
+  body.appendChild(sec);
+
+  const cfg = { palette: 'obsidian', themeOverride: 'dark', lightPreset: 'crystal', ambientIntensity: '70', darkAura: 'balanced', darkAuraStyle: 'prism' };
+  const ctx = { doc, win, lang: 'zh-CN', effVal: (k) => cfg[k], saveSettingsBatch: (p) => Object.assign(cfg, p) };
+
+  assert.equal(suite.sync(sec, ctx), true);
+  assert.equal(rPal.t.textContent, '套件配色基调');
+  assert.equal(rPal.btns.obsidian.textContent, '玄墨宣纸');
+  assert.equal(rPal.btns.warm.textContent, '焦茶暖墨');
+  assert.equal(rLight.t.textContent, '浅色传统纸瓷质感');
+  assert.ok(rLight.d.textContent.includes('当前处于玄墨暗色'));
+  assert.equal(rLight.btns.crystal.textContent, '宣纸素白');
+  assert.equal(rLight.btns.alabaster.textContent, '宋瓷汝窑');
+  assert.equal(rStyle.t.textContent, '瑞士方块阵列风格');
+  assert.equal(rStyle.row.getAttribute('data-ag-swiss-legacy-row'), null, 'darkAuraStyle is now live, not dimmed legacy');
+  assert.equal(rAmb.t.textContent, '聊天方块背景透明度');
+  assert.equal(rAmb.row.getAttribute('data-ag-swiss-legacy-row'), null, 'ambientIntensity is now live, not dimmed legacy');
+  assert.equal(rAura.t.textContent, '方块动效活跃度');
+  assert.equal(rAura.row.getAttribute('data-ag-swiss-legacy-row'), null, 'darkAura is now live, not dimmed legacy');
+  // Tone dot child must survive accentTone label rewrite
+  assert.equal(rTone.btns.cobalt.children[0].className, 'ag-cs-tone-dot');
+  assert.equal(rTone.btns.cobalt.children[1].textContent, '花青靛');
+
+  // Switching themeOverride to light updates lightPreset description accordingly
+  cfg.themeOverride = 'light';
+  suite.sync(sec, ctx);
+  assert.ok(rLight.d.textContent.includes('宣纸素白与宋瓷汝窑青白'));
+
+  // Switching to host restores every original Obsidian Prism label cleanly
+  cfg.palette = 'host';
+  suite.sync(sec, ctx);
+  assert.equal(rPal.t.textContent, '主题配色方案');
+  assert.equal(rPal.btns.obsidian.textContent, 'Obsidian 深空');
+  assert.equal(rStyle.t.textContent, '深色表面材质');
+  assert.equal(rAmb.t.textContent, '环境氛围光浓度');
+  assert.equal(rTone.btns.cobalt.children[1].textContent, '钴蓝');
+
+  suite.dispose(doc, win);
 });

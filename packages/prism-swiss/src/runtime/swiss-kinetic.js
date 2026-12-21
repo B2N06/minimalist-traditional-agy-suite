@@ -16,22 +16,23 @@ const ACT=new WeakMap(),sf=f=>{try{return f()}catch{}},rD=(d,w)=>d?.documentElem
 const fS=d=>sf(()=>d.getElementById(ID))||0,ev=(t,k,f,a)=>t&&f&&sf(()=>(a?t.addEventListener:t.removeEventListener).call(t,k,f));
 const sa=(e,k,v)=>e&&sf(()=>v==null?e.removeAttribute(k):e.getAttribute(k)!==v&&e.setAttribute(k,v)),clr=d=>{sa(d?.documentElement,AT,null);sf(()=>fS(d).remove())};
 function rd(d,w,fb,dead){
-  w=w||d?.defaultView||G;const de=d?.documentElement,g=i=>sf(()=>de.getAttribute(KS[i]))??null,ig=g(2),pal=''+(g(0)||fb?.palette||'obsidian'),mot=''+(g(1)||fb?.motionLevel||'ultra');
-  const prm=!(ig!=null?ig=='1':!!fb?.ignoreReducedMotion)&&!!sf(()=>w.matchMedia(RQ).matches),isH=pal=='host',red=!isH&&(mot=='off'||g(6)=='1'||prm),sup=!dead&&!isH,st=dead||isH?'off':red?'reduced':'1';
-  return{state:st,palette:pal,suppressingLegacyGlow:sup,reduced:red,motionLevel:mot,streamSweepActive:!!(sup&&!red&&g(3)=='1'&&g(4)!='1'&&!d?.hidden&&g(5)!='1'),styleMounted:!!fS(d),activeRafCount:0,activeIntervalCount:0,destroyed:!!dead};
+w=w||d?.defaultView||G;const de=d?.documentElement,g=i=>sf(()=>de.getAttribute(KS[i]))??null,ig=g(2),pal=''+(g(0)||fb?.palette||'obsidian'),mot=''+(g(1)||fb?.motionLevel||'ultra');
+const prm=!(ig!=null?ig=='1':!!fb?.ignoreReducedMotion)&&!!sf(()=>w.matchMedia(RQ).matches),isH=pal=='host',red=!isH&&(mot=='off'||g(6)=='1'||prm),sup=!dead&&!isH,st=dead||isH?'off':red?'reduced':'1';
+return{state:st,palette:pal,suppressingLegacyGlow:sup,reduced:red,motionLevel:mot,streamSweepActive:!!(sup&&!red&&g(3)=='1'&&g(4)!='1'&&!d?.hidden&&g(5)!='1'),styleMounted:!!fS(d),activeRafCount:0,activeIntervalCount:0,destroyed:!!dead};
 }
 function mountSwissKinetic(o){
-  o=o&&typeof o=='object'?{...o}:{};const d=rD(o.doc,o.win),w=o.win||d?.defaultView||G,de=d?.documentElement||0;
-  if(d)sf(()=>ACT.get(d).destroy());
-  let dead=0,sup=0,mo=0,mql=0;
-  const ensure=s=>{const p=d&&(d.head||de);let n=fS(d);if(!s)return n&&sf(()=>n.remove());if(!n&&p&&d.createElement)sa(n=sf(()=>d.createElement('style')),'id',ID);if(n){if(n.textContent!==CSS)n.textContent=CSS;if(p&&n.parentNode!==p)sf(()=>p.appendChild(n))}};
-  const sync=p=>{if(dead)return rd(d,w,o,1);p&&typeof p=='object'&&Object.assign(o,p);const st=rd(d,w,o,0),was=sup;sup=st.suppressingLegacyGlow;sa(de,AT,st.state=='off'?null:st.state);ensure(sup);sup&&!was&&typeof o.onSuppress=='function'&&sf(o.onSuppress);st.styleMounted=!!fS(d);return st};
-  const onS=()=>!dead&&sync(),MO=w?.MutationObserver;
-  if(MO&&de)sf(()=>{mo=new MO(onS);mo.observe(de,{attributes:1,attributeFilter:KS})});
-  sf(()=>{mql=w.matchMedia(RQ);ev(mql,'change',onS,1)});ev(d,'visibilitychange',onS,1);
-  const destroy=()=>{if(dead)return;dead=1;sup=0;sf(()=>mo.disconnect());ev(mql,'change',onS,0);ev(d,'visibilitychange',onS,0);mo=mql=0;clr(d);d&&ACT.delete(d)};
-  const ctl={styleId:ID,attr:AT,sync,isSuppressingLegacyGlow:()=>!dead&&sup,getDebugState:()=>rd(d,w,o,dead),destroy,dispose:destroy};
-  d&&ACT.set(d,ctl);sync();return ctl;
+o=o&&typeof o=='object'?{...o}:{};const d=rD(o.doc,o.win),w=o.win||d?.defaultView||G,de=d?.documentElement||0;
+d&&sf(()=>ACT.get(d).destroy());
+let dead=0,sup=0,mo=0,mql=0;
+const sB=()=>sf(()=>G.__agPrismSwissChatBg?.sync?.(d,w,!dead&&sup));
+const ensure=s=>{const p=d&&(d.head||de);let n=fS(d);if(!s)return n&&sf(()=>n.remove());if(!n&&p&&d.createElement)sa(n=sf(()=>d.createElement('style')),'id',ID);if(n){if(n.textContent!==CSS)n.textContent=CSS;p&&n.parentNode!==p&&sf(()=>p.appendChild(n))}};
+const sync=p=>{if(dead)return rd(d,w,o,1);p&&typeof p=='object'&&Object.assign(o,p);const st=rd(d,w,o,0),was=sup;sup=st.suppressingLegacyGlow;sa(de,AT,st.state=='off'?null:st.state);ensure(sup);sup&&!was&&typeof o.onSuppress=='function'&&sf(o.onSuppress);sB();st.styleMounted=!!fS(d);return st};
+const onS=()=>!dead&&sync(),MO=w?.MutationObserver;
+MO&&de&&sf(()=>{mo=new MO(onS);mo.observe(de,{attributes:1,attributeFilter:KS})});
+sf(()=>{mql=w.matchMedia(RQ);ev(mql,'change',onS,1)});ev(d,'visibilitychange',onS,1);
+const destroy=()=>{if(dead)return;dead=1;sup=0;sB();sf(()=>mo.disconnect());ev(mql,'change',onS,0);ev(d,'visibilitychange',onS,0);mo=mql=0;clr(d);d&&ACT.delete(d)};
+const ctl={styleId:ID,attr:AT,sync,isSuppressingLegacyGlow:()=>!dead&&sup,getDebugState:()=>rd(d,w,o,dead),destroy,dispose:destroy};
+d&&ACT.set(d,ctl);sync();return ctl;
 }
 const getDebugState=(d,w)=>{const doc=rD(d,w),c=doc?ACT.get(doc):0;return c?c.getDebugState():rd(doc,w,0,1)};
 const dispose=(d,w)=>{const c=(d=rD(d,w))?ACT.get(d):0;c?c.destroy():clr(d)};

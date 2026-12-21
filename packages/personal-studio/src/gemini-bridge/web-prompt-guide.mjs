@@ -1,38 +1,10 @@
 // Minimalist Traditional-Color agy suite — Phase 3 Pinned Single-Session Gemini Web Prompt Enhancer & Concept Guide.
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 import { redactSecrets } from '../hooks/session-handoff-detect.mjs';
-
-function assertNoSymlinkAncestors(targetPath, fsApi = fs) {
-  const abs = path.resolve(targetPath);
-  const { root } = path.parse(abs);
-  const segs = abs.slice(root.length).split(path.sep).filter(Boolean);
-  let cur = root;
-  for (const seg of segs) {
-    cur = path.join(cur, seg);
-    let st;
-    try { st = fsApi.lstatSync(cur); } catch (e) { if (e?.code === 'ENOENT') return; throw e; }
-    if (st.isSymbolicLink()) throw new Error('symlink_rejected');
-  }
-}
-
-function redactRecursive(val, depth = 0) {
-  if (depth > 8 || val === null || val === undefined) return val;
-  if (typeof val === 'string') return redactSecrets(val);
-  if (Array.isArray(val)) return val.slice(0, 64).map((x) => redactRecursive(x, depth + 1));
-  if (typeof val === 'object') {
-    const out = {};
-    for (const [k, v] of Object.entries(val)) {
-      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
-      out[k] = redactRecursive(v, depth + 1);
-    }
-    return out;
-  }
-  return val;
-}
+import { assertNoSymlinkAncestors, redactRecursive, writeJsonAtomicSafe } from '../utils/fs-safety.mjs';
 
 const normCount = (v) => Math.max(0, Math.trunc(Number(v) || 0));
 
@@ -83,25 +55,6 @@ function validateGeminiWebUrl(rawUrl) {
     return u.toString();
   } catch {
     return '';
-  }
-}
-
-function writeJsonAtomicSafe(filePath, obj, fsApi = fs) {
-  assertNoSymlinkAncestors(filePath, fsApi);
-  fsApi.mkdirSync(path.dirname(filePath), { recursive: true });
-  try {
-    const st = fsApi.lstatSync(filePath);
-    if (st.isSymbolicLink()) throw new Error('symlink_rejected');
-  } catch (e) {
-    if (e?.code !== 'ENOENT') throw e;
-  }
-  const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
-  try {
-    fsApi.writeFileSync(tmp, JSON.stringify(obj, null, 2) + '\n', 'utf8');
-    fsApi.renameSync(tmp, filePath);
-  } catch (err) {
-    try { fsApi.unlinkSync(tmp); } catch {}
-    throw err;
   }
 }
 

@@ -42,6 +42,8 @@ ${Object.values(channelTeardowns.CHANNEL_TEARDOWN_MAP).map((expr) => `  try { ${
   try { (window.__agPrismSwissTokens || globalThis.__agPrismSwissTokens)?.dispose?.(document, window); } catch {}
   try { (window.__agPrismSwissSafeFallback || globalThis.__agPrismSwissSafeFallback)?.dispose?.(document, window); } catch {}
   try { (window.__agPrismSwissKinetic || globalThis.__agPrismSwissKinetic)?.dispose?.(document, window); } catch {}
+  try { (window.__agPrismSwissChatBg || globalThis.__agPrismSwissChatBg)?.dispose?.(document, window); } catch {}
+  try { document.getElementById?.('ag-swiss-bg-css')?.remove?.(); document.querySelectorAll?.('.ag-swiss-bg')?.forEach?.((n) => n.remove?.()); document.querySelectorAll?.('[data-ag-sbg]')?.forEach?.((n) => n.removeAttribute?.('data-ag-sbg')); } catch {}
   try { (window.__agPrismSwissSettingsSuite || globalThis.__agPrismSwissSettingsSuite)?.dispose?.(document, window); } catch {}
   try { (window.__agPrismSettingsExtBeta4 || globalThis.__agPrismSettingsExtBeta4)?.dispose?.(document); } catch {}
   try { (window.__agPrismRippleWorker || globalThis.__agPrismRippleWorker)?.disposeAll?.(); } catch {}
@@ -64,7 +66,7 @@ ${Object.values(channelTeardowns.CHANNEL_TEARDOWN_MAP).map((expr) => `  try { ${
     '__agPrismRimCanvas', '__agPrismConvAura', '__agPrismSmoothCaret', '__agPrismSvgUtil', '__agPrismRipple', '__agRippleForce2D',
     '__agMotionEngine', '__agAnimatedIcons', '__agCsRippleCore', '__agCsUsageCore', '__agCsI18nCore',
     '__agPrismDomBus', '__agPrismPerfCaps', '__agPrismReducedMotion', '__agPrismApplyIgnoreReducedMotion',
-    '__agPrismReducedMotionGuard', '__agPrismBatteryPowerGuard', '__agPrismFontCustomizer', '__agPrismStrictInputFocus', '__agPrismSwissTokens', '__agPrismSwissSafeFallback', '__agPrismSwissKinetic', '__agPrismI18nExtBeta4',
+    '__agPrismReducedMotionGuard', '__agPrismBatteryPowerGuard', '__agPrismFontCustomizer', '__agPrismStrictInputFocus', '__agPrismSwissTokens', '__agPrismSwissSafeFallback', '__agPrismSwissKinetic', '__agPrismSwissChatBg', '__agPrismI18nExtBeta4',
     '__agPrismSettingsExtBeta4', '__agPrismSwissSettingsSuite', '__agPrismRippleWorker', '__agPrismThemeToggle', '__agPrismToggleTheme',
   ]) {
     try { delete window[k]; } catch {}

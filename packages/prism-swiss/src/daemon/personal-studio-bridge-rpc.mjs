@@ -4,9 +4,11 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { redactSecretText, resolveAllowedWorkspaceRoots } from './handoff-fsm-rpc.mjs';
+import { inspectGeminiExe, redactSecretText, resolveAllowedWorkspaceRoots } from './handoff-fsm-rpc.mjs';
 
-const CORE_UNIVERSAL_PLUGINS = new Set(['obsidian-prism', 'personal-studio', 'agent-skills', 'context7', 'browse']);
+const CORE_UNIVERSAL_PLUGINS = new Set([
+  'obsidian-prism', 'personal-studio', 'codex-migrated', 'agent-skills', 'context7', 'browse', 'orbit',
+]);
 const LOOPBACK_IDB_RE = /^https?_(?:127\.0\.0\.1|localhost)_(\d+)\.indexeddb\.leveldb$/i;
 const DEFAULT_IDB_MIN_AGE_MS = 24 * 60 * 60 * 1000;
 
@@ -107,20 +109,28 @@ function inferArchetype(nameOrPath) {
 
 function listNonHiddenDirs(fsApi, dirPath) {
   try {
-    if (!dirPath || !fsApi.existsSync(dirPath)) return [];
-    return fsApi.readdirSync(dirPath, { withFileTypes: true })
-      .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
-      .map((e) => e.name)
-      .sort();
+    if (!dirPath) return [];
+    const st = fsApi.lstatSync(dirPath);
+    if (st.isSymbolicLink() || !st.isDirectory()) return [];
+    const out = [];
+    for (const e of fsApi.readdirSync(dirPath, { withFileTypes: true })) {
+      if (!e?.name || e.name.startsWith('.') || e.isSymbolicLink?.()) continue;
+      try {
+        const cst = fsApi.lstatSync(path.join(dirPath, e.name));
+        if (!cst.isSymbolicLink() && cst.isDirectory()) out.push(e.name);
+      } catch {}
+    }
+    return out.sort();
   } catch {
     return [];
   }
 }
 
-function scanRealAllocatorAndHygiene(fsApi, env = process.env) {
-  const home = env.USERPROFILE || env.HOME || '';
-  const pluginsDir = home ? path.join(home, '.gemini', 'config', 'plugins') : '';
-  const libDir = home ? path.join(home, '.gemini', 'library', 'plugins') : '';
+function scanRealAllocatorAndHygiene(fsApi, opts = {}) {
+  const env = opts.env || process.env;
+  const home = opts.homeDir || env.USERPROFILE || env.HOME || '';
+  const pluginsDir = opts.pluginsDir || (home ? path.join(home, '.gemini', 'config', 'plugins') : '');
+  const libDir = opts.libraryPluginsDir || (home ? path.join(home, '.gemini', 'library', 'plugins') : '');
   const globalDirs = listNonHiddenDirs(fsApi, pluginsDir);
   const libDirs = listNonHiddenDirs(fsApi, libDir);
   const libSet = new Set(libDirs);
@@ -129,8 +139,8 @@ function scanRealAllocatorAndHygiene(fsApi, env = process.env) {
   const conflicts = nonCore.filter((n) => libSet.has(n));
   const toMove = nonCore.filter((n) => !libSet.has(n));
 
-  const appData = env.APPDATA || (home ? path.join(home, 'AppData', 'Roaming') : '');
-  const idbDir = appData ? path.join(appData, 'Antigravity', 'IndexedDB') : '';
+  const appData = opts.appDataDir || env.APPDATA || (home ? path.join(home, 'AppData', 'Roaming') : '');
+  const idbDir = opts.indexedDbDir || (appData ? path.join(appData, 'Antigravity', 'IndexedDB') : '');
   const protectedPorts = new Set();
   const lsMatch = /:(\d+)(?:\/|$)/.exec(String(env.ANTIGRAVITY_LS_ADDRESS || ''));
   if (lsMatch) protectedPorts.add(Number(lsMatch[1]));
@@ -184,22 +194,25 @@ function scanRealAllocatorAndHygiene(fsApi, env = process.env) {
     return { bytes, latest };
   };
   try {
-    if (idbDir && fsApi.existsSync(idbDir)) {
-      for (const ent of fsApi.readdirSync(idbDir, { withFileTypes: true })) {
-        const m = LOOPBACK_IDB_RE.exec(ent.name);
-        if (!m) continue;
-        totalLoopbackDirs += 1;
-        const port = Number(m[1]);
-        const full = path.join(idbDir, ent.name);
-        let st;
-        try { st = fsApi.lstatSync(full); } catch { continue; }
-        if (st.isSymbolicLink() || !st.isDirectory()) continue;
-        if (protectedPorts.has(port)) continue;
-        const info = dirBytesAndMtime(full);
-        const ageMs = Math.max(0, nowMs - (info.latest || st.mtimeMs));
-        if (ageMs >= DEFAULT_IDB_MIN_AGE_MS) {
-          reclaimableCount += 1;
-          reclaimableBytes += info.bytes;
+    if (idbDir) {
+      const idbSt = fsApi.lstatSync(idbDir);
+      if (!idbSt.isSymbolicLink() && idbSt.isDirectory()) {
+        for (const ent of fsApi.readdirSync(idbDir, { withFileTypes: true })) {
+          const m = LOOPBACK_IDB_RE.exec(ent.name);
+          if (!m) continue;
+          totalLoopbackDirs += 1;
+          const port = Number(m[1]);
+          const full = path.join(idbDir, ent.name);
+          let st;
+          try { st = fsApi.lstatSync(full); } catch { continue; }
+          if (st.isSymbolicLink() || !st.isDirectory()) continue;
+          if (protectedPorts.has(port)) continue;
+          const info = dirBytesAndMtime(full);
+          const ageMs = Math.max(0, nowMs - (info.latest || st.mtimeMs));
+          if (ageMs >= DEFAULT_IDB_MIN_AGE_MS) {
+            reclaimableCount += 1;
+            reclaimableBytes += info.bytes;
+          }
         }
       }
     }
@@ -226,34 +239,6 @@ function scanRealAllocatorAndHygiene(fsApi, env = process.env) {
       },
     },
   };
-}
-
-function inspectAllowlistedGeminiExe(fsApi, opts = {}) {
-  const localApp = typeof process.env.LOCALAPPDATA === 'string' ? process.env.LOCALAPPDATA.trim() : '';
-  const raw = typeof opts.geminiExePath === 'string' ? opts.geminiExePath.trim() : localApp ? path.join(localApp, 'Google', 'Gemini', 'Gemini.exe') : '';
-  if (!raw || /[\0\r\n]/.test(raw) || /^[\\/]{2}/.test(raw) || /(?:^|[\\/])\.\.(?:[\\/]|$)/.test(raw) || !path.isAbsolute(raw)) {
-    return { installed: false, exePath: '', reason: 'invalid_gemini_exe' };
-  }
-  const abs = path.resolve(raw);
-  if (path.basename(abs).toLowerCase() !== 'gemini.exe') return { installed: false, exePath: '', reason: 'invalid_gemini_exe' };
-  const { root } = path.parse(abs);
-  const segs = abs.slice(root.length).split(path.sep).filter(Boolean);
-  let cur = root;
-  let st = null;
-  for (let i = 0; i < segs.length; i++) {
-    cur = path.join(cur, segs[i]);
-    try { st = fsApi.lstatSync(cur); } catch (e) { return { installed: false, exePath: '', reason: e?.code === 'ENOENT' ? 'gemini_not_installed' : 'gemini_stat_failed' }; }
-    if (st.isSymbolicLink() || (i < segs.length - 1 && !st.isDirectory())) return { installed: false, exePath: '', reason: 'gemini_symlink_rejected' };
-  }
-  if (!st || !st.isFile()) return { installed: false, exePath: '', reason: 'gemini_not_file' };
-  try {
-    const real = fsApi.realpathSync(abs);
-    return path.basename(real).toLowerCase() === 'gemini.exe'
-      ? { installed: true, exePath: real, reason: 'ok' }
-      : { installed: false, exePath: '', reason: 'invalid_gemini_exe' };
-  } catch {
-    return { installed: false, exePath: '', reason: 'gemini_realpath_failed' };
-  }
 }
 
 function buildStructuredPromptGuide(rawPrompt, projectName) {
@@ -313,11 +298,11 @@ export function createPersonalStudioBridgeRpc(opts = {}) {
       return { ok: true, action: act, mediaType: mt, label: spec.label, noSpend, options: spec.options };
     }
     if (act === STUDIO_ACTIONS.ALLOCATOR) {
-      const scanned = scanRealAllocatorAndHygiene(fsApi);
+      const scanned = scanRealAllocatorAndHygiene(fsApi, opts);
       return { ok: true, action: act, mode: 'dry-run', ...scanned };
     }
     if (act === STUDIO_ACTIONS.GEMINI_SPLIT) {
-      const exeChk = inspectAllowlistedGeminiExe(fsApi, opts);
+      const exeChk = inspectGeminiExe(fsApi, opts);
       const payload = redactSecretText(String(inp?.draft || '').trim()).slice(0, 8000);
       if (inp?.dryRun === true) {
         return { ok: true, action: act, launched: false, geminiInstalled: exeChk.installed, payload, reason: exeChk.reason };

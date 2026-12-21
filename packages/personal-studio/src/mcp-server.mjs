@@ -23,43 +23,22 @@ import { buildAssetFollowupAction, listVaultAssets, recordVaultAsset } from './m
 import { routeMediaRequest } from './media-vault/media-router.mjs';
 import { readUnifiedQuotaSnapshot } from './quota-bridge/open-source-quota-bridge.mjs';
 import { resolveStampsForWorkspace } from './stamps/project-stamps.mjs';
+import {
+  FORBIDDEN_KEYS,
+  assertNoSymlinkAncestors,
+  isInsideDir,
+  normPathCmp,
+  resolveGflowBin,
+  toStrictNum,
+} from './utils/fs-safety.mjs';
 
 const PKG_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_STATE_DIR = path.join(os.homedir(), '.gemini', 'config', 'plugins', 'personal-studio', 'state');
 const UI_ALLOCATOR_URI = 'ui://personal-studio/allocator-matrix.html';
 const UI_VAULT_URI = 'ui://personal-studio/asset-vault.html';
 const MCP_APP_MIME = 'text/html;profile=mcp-app';
-const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-function normPathCmp(p) {
-  const abs = path.resolve(p);
-  return process.platform === 'win32' ? abs.toLowerCase() : abs;
-}
-
-function isInsideDir(rootDir, targetDir) {
-  const r = normPathCmp(rootDir);
-  const t = normPathCmp(targetDir);
-  return t === r || t.startsWith(r.endsWith(path.sep) ? r : r + path.sep);
-}
-
-function toStrictNum(v) {
-  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-}
-
-function assertNoSymlinkChain(absPath, fsApi = fs) {
-  const abs = path.resolve(absPath);
-  const { root } = path.parse(abs);
-  const segs = abs.slice(root.length).split(path.sep).filter(Boolean);
-  let cur = root;
-  for (const seg of segs) {
-    cur = path.join(cur, seg);
-    let st;
-    try { st = fsApi.lstatSync(cur); } catch (e) { if (e?.code === 'ENOENT') return; throw e; }
-    if (st.isSymbolicLink()) throw new Error('workspace_symlink_rejected');
-  }
-}
+const assertNoSymlinkChain = (absPath, fsApi = fs) => assertNoSymlinkAncestors(absPath, fsApi, 'workspace_symlink_rejected');
 
 function canonicalRealDir(p, fsApi = fs) {
   try { return fsApi.realpathSync(path.resolve(p)); } catch { return path.resolve(p); }
@@ -314,7 +293,7 @@ export function readLocalGflowCreditsWire(gflowBin, opts = {}) {
 }
 
 function createDefaultQuotaOpts() {
-  const gflowBin = process.env.GFLOW_BIN_PATH || 'D:\\视频\\.venv\\Scripts\\gflow.exe';
+  const gflowBin = resolveGflowBin();
   return {
     gflowBin,
     readGflowCredits: () => readLocalGflowCreditsWire(gflowBin),
