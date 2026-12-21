@@ -528,7 +528,7 @@
       lastObservedCid = nextCid;
     };
 
-    const getHo = () => hoApi()?.isSwiss?.(doc, options) && (ho || (ho = hoApi().create({ win, doc, cfg, options, nowFn, readDraft, isStreaming, findConvView, detectCascadeId, ep: () => navEpoch, writeComposer, triggerSilentCompact, snoozeCountdown, getSess })));
+    const getHo = () => hoApi()?.isSwiss?.(doc, options) ? (ho || (ho = hoApi().create({ win, doc, cfg, options, nowFn, readDraft, isStreaming, findConvView, detectCascadeId, ep: () => navEpoch, writeComposer, triggerSilentCompact, snoozeCountdown, getSess }))) : (ho && (ho.destroy(), ho = null), null);
     const evaluateNow = async () => {
       if (destroyed || !cfg.enabled || isHibernated()) return lastSnapshot;
       syncNavEpoch();

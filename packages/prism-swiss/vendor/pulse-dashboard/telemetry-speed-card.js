@@ -38,7 +38,7 @@ const quotaTs=(s)=>tsMs(s?.quotaUpdatedAt,0);
 function isValidSnap(cid,snap,prev){
   if(!snap||typeof snap!=="object")return false;
   const rid=snap?.speed?.conversationId;
-  if(rid&&rid!==cid)return false;
+  if(cid&&rid&&rid!==cid)return false;
   if(prev&&typeof prev==="object"){
     const sE=isLocalEst(snap),pE=isLocalEst(prev);
     if(sE!==pE)return!sE;

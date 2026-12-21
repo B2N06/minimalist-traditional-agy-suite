@@ -72,6 +72,46 @@ function dirStatsRecursive(dirPath, fsApi = fs) {
   return { totalBytes, fileCount, latestMtimeMs };
 }
 
+function assertNoSymlinkAncestors(targetPath, fsApi = fs) {
+  const abs = path.resolve(targetPath);
+  const { root } = path.parse(abs);
+  const segs = abs.slice(root.length).split(path.sep).filter(Boolean);
+  let cur = root;
+  for (const seg of segs) {
+    cur = path.join(cur, seg);
+    let st;
+    try { st = fsApi.lstatSync(cur); } catch (e) { if (e?.code === 'ENOENT') return; throw e; }
+    if (st.isSymbolicLink()) throw new Error(`symlink_rejected: ${cur}`);
+  }
+}
+
+function copyDirNoSymlinks(srcDir, dstDir, fsApi = fs) {
+  fsApi.mkdirSync(dstDir, { recursive: true });
+  for (const ent of fsApi.readdirSync(srcDir, { withFileTypes: true })) {
+    const s = path.join(srcDir, ent.name);
+    const d = path.join(dstDir, ent.name);
+    const st = fsApi.lstatSync(s);
+    if (st.isSymbolicLink()) throw new Error(`symlink_rejected: ${s}`);
+    if (st.isDirectory()) copyDirNoSymlinks(s, d, fsApi);
+    else if (st.isFile()) fsApi.copyFileSync(s, d);
+  }
+}
+
+function moveDirExdevSafe(src, dst, fsApi = fs) {
+  try {
+    fsApi.renameSync(src, dst);
+  } catch (err) {
+    if (err?.code !== 'EXDEV' || typeof fsApi.copyFileSync !== 'function' || typeof fsApi.rmSync !== 'function') throw err;
+    try {
+      copyDirNoSymlinks(src, dst, fsApi);
+      fsApi.rmSync(src, { recursive: true, force: true });
+    } catch (mvErr) {
+      try { if (fsApi.existsSync(dst)) fsApi.rmSync(dst, { recursive: true, force: true }); } catch {}
+      throw mvErr;
+    }
+  }
+}
+
 export function detectActiveProtectedPorts(opts = {}) {
   const ports = new Set();
   if (Array.isArray(opts.activePorts)) {
@@ -81,13 +121,13 @@ export function detectActiveProtectedPorts(opts = {}) {
     }
   }
   const lsAddr = String(opts.lsAddress ?? process.env.ANTIGRAVITY_LS_ADDRESS ?? '').trim();
-  const mLs = /:(\d+)$/.exec(lsAddr);
+  const mLs = /:(\d+)(?:\/|$)/.exec(lsAddr);
   if (mLs) ports.add(Number(mLs[1]));
 
   const fsApi = opts.fs || fs;
   const prismLog = opts.prismDaemonLog || path.join(os.homedir(), '.gemini', 'config', 'plugins', 'obsidian-prism', 'daemon.log');
-  const tail = readTailBounded(prismLog, LOG_TAIL_BYTES, fsApi);
-  for (const m of tail.matchAll(/(?:activePort=|127\.0\.0\.1:)(\d{4,5})/g)) {
+  const tail = readTailBounded(prismLog, 32768, fsApi);
+  for (const m of tail.matchAll(/(?:activePort=|127\.0\.0\.1:|localhost:)(\d{4,5})/gi)) {
     ports.add(Number(m[1]));
   }
   return ports;
@@ -116,6 +156,7 @@ export function scanOrphanIndexedDbCaches(opts = {}) {
       skipped: [],
     };
   }
+  assertNoSymlinkAncestors(indexedDbDir, fsApi);
 
   const ents = fsApi.readdirSync(indexedDbDir, { withFileTypes: true });
   const candidates = [];
@@ -187,6 +228,7 @@ export function cleanOrphanIndexedDbCaches(opts = {}) {
   const nowMs = typeof opts.now === 'function' ? opts.now() : Date.now();
   const stateDir = opts.stateDir || path.join(os.homedir(), '.gemini', 'config', 'plugins', 'personal-studio', 'state');
   const qDir = path.join(stateDir, 'quarantine', `idb-${nowMs}-${crypto.randomBytes(2).toString('hex')}`);
+  assertNoSymlinkAncestors(qDir, fsApi);
   fsApi.mkdirSync(qDir, { recursive: true });
 
   const moved = [];
@@ -199,7 +241,7 @@ export function cleanOrphanIndexedDbCaches(opts = {}) {
         failed.push({ name: cand.name, error: 'symlink_rejected' });
         continue;
       }
-      fsApi.renameSync(cand.fullPath, dest);
+      moveDirExdevSafe(cand.fullPath, dest, fsApi);
       moved.push({ name: cand.name, from: cand.fullPath, to: dest, bytes: cand.bytes });
     } catch (err) {
       failed.push({ name: cand.name, error: err.message });
@@ -227,6 +269,7 @@ export function cleanOrphanIndexedDbCaches(opts = {}) {
 export function restoreQuarantinedCaches(manifestPath, opts = {}) {
   const fsApi = opts.fs || fs;
   if (!manifestPath) return { ok: false, error: 'manifest_not_found' };
+  try { assertNoSymlinkAncestors(manifestPath, fsApi); } catch { return { ok: false, error: 'manifest_symlink_rejected' }; }
   let mSt;
   try {
     mSt = fsApi.lstatSync(manifestPath);
@@ -244,6 +287,13 @@ export function restoreQuarantinedCaches(manifestPath, opts = {}) {
   if (!manifest || manifest.kind !== 'indexeddb-quarantine-backup') return { ok: false, error: 'invalid_manifest' };
 
   const qDir = path.dirname(path.resolve(manifestPath));
+  const hasExplicitIdb = Boolean(opts.indexedDbDir || opts.appDataDir);
+  const appData = opts.appDataDir || process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+  const expectedIdbDir = path.resolve(opts.indexedDbDir || path.join(appData, 'Antigravity', 'IndexedDB'));
+  if (!hasExplicitIdb && (typeof manifest.indexedDbDir !== 'string' || !path.isAbsolute(manifest.indexedDbDir) || path.basename(path.resolve(manifest.indexedDbDir)).toLowerCase() !== 'indexeddb')) {
+    return { ok: false, error: 'invalid_manifest_indexeddb_dir' };
+  }
+  const allowedIdbDir = hasExplicitIdb ? expectedIdbDir : path.resolve(manifest.indexedDbDir);
   let restored = 0;
   const errors = [];
   for (let i = (manifest.moved || []).length - 1; i >= 0; i--) {
@@ -252,9 +302,11 @@ export function restoreQuarantinedCaches(manifestPath, opts = {}) {
       const base = path.basename(String(item.from || ''));
       if (!LOOPBACK_IDB_RE.test(base)) throw new Error(`Invalid restore target name: ${base}`);
       if (!isInside(qDir, item.to)) throw new Error(`Quarantine source escapes dir: ${item.to}`);
-      if (manifest.indexedDbDir && !isInside(manifest.indexedDbDir, item.from)) {
+      if (!isInside(allowedIdbDir, item.from)) {
         throw new Error(`Restore target escapes indexedDbDir: ${item.from}`);
       }
+      assertNoSymlinkAncestors(item.to, fsApi);
+      assertNoSymlinkAncestors(item.from, fsApi);
       let toSt = null;
       try { toSt = fsApi.lstatSync(item.to); } catch (e) { if (e?.code !== 'ENOENT') throw e; }
       if (!toSt) continue;
@@ -265,7 +317,7 @@ export function restoreQuarantinedCaches(manifestPath, opts = {}) {
         if (fromSt.isSymbolicLink()) throw new Error(`Symlink rejected: ${item.from}`);
         continue;
       }
-      fsApi.renameSync(item.to, item.from);
+      moveDirExdevSafe(item.to, item.from, fsApi);
       restored += 1;
     } catch (e) {
       errors.push(`${item?.name || i}: ${e.message}`);

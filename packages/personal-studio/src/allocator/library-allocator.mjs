@@ -257,7 +257,9 @@ function copyDirSafe(srcDir, dstDir, fsApi = fs) {
     const s = path.join(srcDir, ent.name);
     const d = path.join(dstDir, ent.name);
     const st = fsApi.lstatSync(s);
-    if (st.isSymbolicLink()) continue;
+    if (st.isSymbolicLink()) {
+      throw new Error(`symlink_inside_plugin_rejected: ${s}`);
+    }
     if (st.isDirectory()) {
       copyDirSafe(s, d, fsApi);
     } else if (st.isFile()) {
@@ -271,7 +273,8 @@ function moveDirResilient(src, dst, fsApi = fs) {
     fsApi.renameSync(src, dst);
     return;
   } catch (err) {
-    if (err?.code !== 'EPERM' && err?.code !== 'EXDEV') throw err;
+    // Only fall back to copy+remove on cross-device moves (EXDEV). Never delete src on EPERM (Windows locked files).
+    if (err?.code !== 'EXDEV') throw err;
     if (typeof fsApi.copyFileSync !== 'function' || typeof fsApi.rmSync !== 'function') throw err;
     try {
       copyDirSafe(src, dst, fsApi);
@@ -393,7 +396,7 @@ export function applyLibraryAllocation(opts = {}) {
       try {
         assertNoSymlink(m.to, fsApi);
         assertNoSymlink(m.from, fsApi);
-        if (fsApi.existsSync(m.to) && !fsApi.existsSync(m.from)) fsApi.renameSync(m.to, m.from);
+        if (fsApi.existsSync(m.to) && !fsApi.existsSync(m.from)) moveDirResilient(m.to, m.from, fsApi);
       } catch (e) {
         rollbackErrors.push(`plugin ${m.name}: ${e.message}`);
       }
@@ -413,10 +416,14 @@ export function applyLibraryAllocation(opts = {}) {
 export function rollbackLibraryAllocation(opts = {}) {
   const fsApi = opts.fs || fs;
   const homeDir = opts.homeDir || os.homedir();
+  const hasExplicitRoots = Boolean(opts.pluginsDir || opts.libraryPluginsDir || opts.homeDir);
+  const expectedPluginsDir = path.resolve(opts.pluginsDir || path.join(homeDir, '.gemini', 'config', 'plugins'));
+  const expectedLibraryDir = path.resolve(opts.libraryPluginsDir || path.join(homeDir, '.gemini', 'library', 'plugins'));
   const stateDir = opts.stateDir || path.join(homeDir, '.gemini', 'config', 'plugins', 'personal-studio', 'state');
   const state = loadAllocatorState(stateDir, fsApi);
   const manifestPath = opts.backupManifestPath || state.lastBackupManifest;
   if (!manifestPath) return { ok: false, error: 'backup_manifest_not_found' };
+  try { assertNoSymlinkAncestors(manifestPath, fsApi); } catch { return { ok: false, error: 'manifest_symlink_rejected' }; }
   const mSt = assertNoSymlink(manifestPath, fsApi);
   if (!mSt || !mSt.isFile()) return { ok: false, error: 'backup_manifest_not_found' };
 
@@ -424,6 +431,14 @@ export function rollbackLibraryAllocation(opts = {}) {
   if (!manifest || manifest.kind !== 'library-allocator-backup') {
     return { ok: false, error: 'invalid_backup_manifest' };
   }
+  if (typeof manifest.pluginsDir !== 'string' || !path.isAbsolute(manifest.pluginsDir) || path.basename(path.resolve(manifest.pluginsDir)).toLowerCase() !== 'plugins') {
+    return { ok: false, error: 'invalid_manifest_plugins_dir' };
+  }
+  if (typeof manifest.libraryPluginsDir !== 'string' || !path.isAbsolute(manifest.libraryPluginsDir) || path.basename(path.resolve(manifest.libraryPluginsDir)).toLowerCase() !== 'plugins') {
+    return { ok: false, error: 'invalid_manifest_library_dir' };
+  }
+  const allowedPluginsDir = hasExplicitRoots ? expectedPluginsDir : path.resolve(manifest.pluginsDir);
+  const allowedLibraryDir = hasExplicitRoots ? expectedLibraryDir : path.resolve(manifest.libraryPluginsDir);
 
   let restoredManifests = 0;
   let restoredPlugins = 0;
@@ -432,10 +447,13 @@ export function rollbackLibraryAllocation(opts = {}) {
   for (let i = (manifest.manifestBackups || []).length - 1; i >= 0; i--) {
     const b = manifest.manifestBackups[i];
     try {
+      if (!b || typeof b.manifestPath !== 'string' || !path.isAbsolute(b.manifestPath)) {
+        throw new Error(`Invalid rollback manifest path: ${b?.manifestPath}`);
+      }
       if (path.basename(b.manifestPath).toLowerCase() !== 'plugins.json' || path.basename(path.dirname(b.manifestPath)) !== '.agents') {
         throw new Error(`Invalid rollback manifest path: ${b.manifestPath}`);
       }
-      if (b.projectRoot && !isInside(b.projectRoot, b.manifestPath)) {
+      if (typeof b.projectRoot !== 'string' || !b.projectRoot.trim() || !path.isAbsolute(b.projectRoot) || !isInside(b.projectRoot, b.manifestPath)) {
         throw new Error(`Rollback manifest escapes projectRoot: ${b.manifestPath}`);
       }
       assertNoSymlinkAncestors(b.manifestPath, fsApi);
@@ -447,17 +465,20 @@ export function rollbackLibraryAllocation(opts = {}) {
       }
       restoredManifests += 1;
     } catch (e) {
-      errors.push(`manifest ${b.manifestPath}: ${e.message}`);
+      errors.push(`manifest ${b?.manifestPath}: ${e.message}`);
     }
   }
 
   for (let i = (manifest.movedPlugins || []).length - 1; i >= 0; i--) {
     const m = manifest.movedPlugins[i];
     try {
-      if (manifest.libraryPluginsDir && !isInside(manifest.libraryPluginsDir, m.to)) {
+      if (!m || typeof m.to !== 'string' || typeof m.from !== 'string' || !path.isAbsolute(m.to) || !path.isAbsolute(m.from)) {
+        throw new Error(`Invalid rollback plugin paths: ${m?.name}`);
+      }
+      if (!isInside(allowedLibraryDir, m.to)) {
         throw new Error(`Rollback source escapes libraryPluginsDir: ${m.to}`);
       }
-      if (manifest.pluginsDir && !isInside(manifest.pluginsDir, m.from)) {
+      if (!isInside(allowedPluginsDir, m.from)) {
         throw new Error(`Rollback target escapes pluginsDir: ${m.from}`);
       }
       assertNoSymlinkAncestors(m.to, fsApi);
@@ -470,7 +491,7 @@ export function rollbackLibraryAllocation(opts = {}) {
         restoredPlugins += 1;
       }
     } catch (e) {
-      errors.push(`plugin ${m.name}: ${e.message}`);
+      errors.push(`plugin ${m?.name}: ${e.message}`);
     }
   }
 

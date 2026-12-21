@@ -62,6 +62,12 @@ export function loadRegisteredProjects(opts = {}) {
   const fsApi = opts.fs || fs;
   const projectsDir = opts.projectsDir || path.join(os.homedir(), '.gemini', 'config', 'projects');
   if (!fsApi.existsSync(projectsDir)) return [];
+  try {
+    const dirSt = fsApi.lstatSync(projectsDir);
+    if (dirSt.isSymbolicLink() || !dirSt.isDirectory()) return [];
+  } catch {
+    return [];
+  }
 
   const entries = fsApi.readdirSync(projectsDir, { withFileTypes: true });
   const projects = [];
@@ -105,7 +111,13 @@ export function inspectWorkspaceMarkers(folderPath, fsApi = fs) {
       if (lower.includes('live2d') || lower.includes('blender') || lower.includes('sprite')) markers.add('creative');
       if (lower.endsWith('.pdb') || lower.endsWith('.cif') || lower.endsWith('.fasta')) markers.add('science');
     }
-    if (fsApi.existsSync(path.join(folderPath, '.agents', 'skills'))) markers.add('has-agent-skills');
+    try {
+      const aSt = fsApi.lstatSync(path.join(folderPath, '.agents'));
+      if (!aSt.isSymbolicLink() && aSt.isDirectory()) {
+        const skSt = fsApi.lstatSync(path.join(folderPath, '.agents', 'skills'));
+        if (!skSt.isSymbolicLink() && skSt.isDirectory()) markers.add('has-agent-skills');
+      }
+    } catch {}
   } catch {}
   return markers;
 }

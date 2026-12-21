@@ -129,6 +129,7 @@
 
   function writeEditor(doc, win, ed, text) {
     if (!ed || !isStr(text)) return false;
+    T(() => (win?.__agPrismStrictInputFocus || G.__agPrismStrictInputFocus)?.allowReturnFocus?.(doc, ed, 250));
     T(() => ed.focus?.());
     if (isStr(ed.value)) {
       ed.value = text;
@@ -242,7 +243,7 @@
     const callBridge = (a, p, ms) => isFn(env.bridge?.call) ? Promise.resolve(env.bridge.call(a, p, ms)) : isFn(env.call) ? Promise.resolve(env.call(a, p, ms)) : ownedBridge.call(a, p, ms);
 
     let destroyed = false, active = false, initialized = false, reqSeq = 0;
-    let activeReq = null, domBusUnsub = null, activeListeners = 0, panelState = null;
+    let activeReq = null, domBusUnsub = null, activeListeners = 0, panelState = null, sbCtl = null;
     let cfg = normalizeConfig(env.config || null, null);
     const entries = new Map(), undoMap = new Map(), globalCleanups = [], panelCleanups = [];
 
@@ -491,6 +492,7 @@
       const pairs = discoverPairs(), live = new Set(pairs.map((p) => p.root));
       for (const r of [...entries.keys()]) if (!live.has(r) || r.isConnected === false) removeMountedEntry(r);
       for (let i = 0; i < pairs.length; i++) mountEntry(pairs[i].root, pairs[i].editor);
+      syncStudioBar();
     }
 
     const refreshLabels = () => { for (const e of entries.values()) syncEntryBtn(e); panelState?.renderLabels?.(); };
@@ -556,6 +558,7 @@
 
     function deactivate(opts = {}) {
       active = false;
+      sbCtl?.destroy?.(); sbCtl = null;
       cancelActiveRequest('deactivated'); ownedBridge?.clearPending?.('deactivated'); closePanel(); unsubscribeDom();
       for (const r of [...entries.keys()]) removeMountedEntry(r);
       flushBucket(globalCleanups);
@@ -607,8 +610,9 @@
       activeReq = null; syncEntryBtn(e);
       if (!res?.ok) {
         const errTag = String(res?.reason || res?.code || res?.error || '');
-        if (/provider_profile_not_found|no[_-]?profile/i.test(errTag) && sbCtl && isFn(sbCtl.runPromptGuide)) {
+        if (/provider_profile_not_found|no[_-]?profile|profile_not_found|no_ai_provider/i.test(errTag) && sbCtl && isFn(sbCtl.runPromptGuide)) {
           const guideRes = await sbCtl.runPromptGuide(reqState.original);
+          if (destroyed || !cfg.enabled) return { ok: false, cancelled: true, reason: 'deactivated' };
           if (guideRes?.ok && isStr(guideRes.optimizedPrompt)) {
             setStatus(e, '已打开瑞士提示词优化与导读卡片', 'ok');
             return { ok: true, fallback: 'swiss-prompt-guide', original: reqState.original, enhanced: guideRes.optimizedPrompt };
@@ -650,7 +654,6 @@
       return { ok: true, cascadeId: cid, restored: rec.original };
     }
 
-    let sbCtl = null;
     const syncStudioBar = () => {
       const api = G.__agPrismSwissStudioBar || win?.__agPrismSwissStudioBar;
       if (!cfg.enabled || !api?.isSwiss?.(doc)) { sbCtl?.destroy?.(); sbCtl = null; return; }
@@ -660,8 +663,10 @@
           readDraft: () => { const e = resolveTarget({}); return e?.editor ? readEditor(e.editor) : ''; },
           writeDraft: (t) => { const e = resolveTarget({}); return e?.editor ? writeEditor(doc, win, e.editor, t) : false; },
         });
-        sbCtl.mount(); void sbCtl.syncProjectStamps();
-      } else if (!sbCtl.getDebugState().mounted) sbCtl.mount();
+        if (sbCtl.mount()) void sbCtl.syncProjectStamps();
+      } else if (!sbCtl.getDebugState().mounted) {
+        if (sbCtl.mount()) void sbCtl.syncProjectStamps();
+      }
     };
     const reconcileActive = () => { if (!active) activate(); else { ensureStyle(); subscribeDom(); reconcile(); } refreshLabels(); syncStudioBar(); };
     function applyConfig(nextCfg) {

@@ -27,8 +27,9 @@
   const S = 'html[data-ag-swiss-safe-mode="1"]', V = '--ag-swiss-safe-';
   const SAFE_FALLBACK_CSS =
     `${S}{${V}canvas:var(--s-surface-canvas,#F7F4ED);${V}sidebar:var(--s-surface-sidebar,#EFEAE0);${V}border:var(--p-color-shahui-300,#D5CEC0);${V}ink:var(--s-text-primary,#1E1D1B);${V}muted:var(--p-color-canghui-600,#5E584F);${V}accent:var(--c-accent-line,#7A2432)}` +
-    `${S}[data-theme="dark"],${S}[data-ag-cs-theme="dark"],${S}.dark{${V}canvas:var(--s-surface-canvas,#141312);${V}sidebar:var(--s-surface-sidebar,#1C1A18);${V}ink:var(--s-text-primary,#E8E3D9);${V}accent:var(--c-accent-line,#B24C5D)}` +
-    `${S},${S} body{background-color:var(${V}canvas)!important;color:var(${V}ink)!important;border-top:2px solid var(${V}accent)}` +
+    `${S}[data-theme="dark"],${S}[data-ag-cs-theme="dark"],${S}.dark{${V}canvas:var(--s-surface-canvas,#141312);${V}sidebar:var(--s-surface-sidebar,#1C1A18);${V}border:var(--p-color-moxian-800,#2C2926);${V}ink:var(--s-text-primary,#E8E3D9);${V}muted:var(--p-color-suhui-400,#A39C90);${V}accent:var(--c-accent-line,#B24C5D)}` +
+    `${S},${S} body{background-color:var(${V}canvas)!important;color:var(${V}ink)!important}` +
+    `${S} body{border-top:2px solid var(${V}accent)}` +
     `${S} .agy-shell,${S} main,${S} aside{background-color:var(${V}sidebar);border-color:var(${V}border)}` +
     `${S} *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}` +
     `${S} .ag-cs-ripple-layer,${S} .ag-cs-ripple-host,${S} .ag-cs-conv-aura-host,${S} .ag-cs-prism-rim-cv,${S} .ag-cs-crab,${S} .ag-cs-dual-stage,${S} .ag-v2-mascot-stage{display:none!important}`;
@@ -42,7 +43,7 @@
   const isConversationView = (doc, win) => {
     if (!doc || isHomeView(doc)) return false;
     const loc = win?.location || (typeof location < 'u' ? location : null);
-    return (loc && CONV_ROUTE_RE.test(`${loc.pathname || ''} ${loc.hash || ''} ${loc.href || ''}`)) || hasMatch(doc, CONV_SEL);
+    return (loc && CONV_ROUTE_RE.test(`${loc.pathname || ''} ${loc.hash || ''}`)) || hasMatch(doc, CONV_SEL);
   };
   const findBroken = (doc, list) => list.filter((c) => !hasMatch(doc, c.primary) && !hasMatch(doc, c.fallback) && !hasMatch(doc, c.structural)).map((c) => c.id);
   function evaluateCriticalSelectors(doc, win) {

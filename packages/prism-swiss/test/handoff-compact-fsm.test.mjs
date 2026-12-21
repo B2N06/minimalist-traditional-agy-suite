@@ -10,6 +10,7 @@ import {
   HANDOFF_ACTIONS,
   createHandoffFsmRpc,
   handleHandoffRepoAction,
+  resolveAllowedWorkspaceRoots,
   scanSecretPatterns,
 } from '../src/daemon/handoff-fsm-rpc.mjs';
 import { executeRepoAction } from '../src/daemon/repo-update-coordinator.mjs';
@@ -1080,7 +1081,23 @@ test('10. Orbit R3 hardening: unchanged secret non-abort, prose SNlM0e non-match
     cg.sync({ compactThreshold: 'off' });
     await cg.evaluateNow();
     assert.equal(cg.getDebugState().handoffState, 'IDLE', 'Disabling threshold must clear ALERT_SHOWN');
+    // Round 1 & 2 regressions: .ag-ho mounts directly on body with pointer-events:auto!important,
+    // and resolveAllowedWorkspaceRoots decodes Windows file:///d%3A/... URIs from live Map<bucket,{pack,at}> telemetry caches.
+    assert.match(cgHandoff.HANDOFF_CSS, /pointer-events:auto!important/);
+    assert.match(cgHandoff.HANDOFF_CSS, /z-index:2147482500/);
+    curFrac = 0.89;
+    cg.sync({ compactThreshold: '80' });
+    await cg.evaluateNow();
+    const hoBar = env.doc.querySelector('[data-testid="ag-prism-context-guard-handoff"]');
+    assert.ok(hoBar && hoBar.parentNode === env.doc.body, '.ag-ho must mount on doc.body (escaping #ag-prism-overlay-portal)');
     cg.destroy();
+
+    const encodedUri = 'file:///' + ws.replace(/\\/g, '/').replace(/^([A-Za-z]):/, (_, d) => `${d}%3A`);
+    const liveMap = new Map([
+      ['bucket-1', { at: 1000, pack: { byId: new Map([[cidA, { id: cidA, workspaces: [{ workspaceFolderAbsoluteUri: encodedUri }] }]]), list: [] } }],
+    ]);
+    const roots = resolveAllowedWorkspaceRoots({ telemetry: { _backendSummariesCache: liveMap }, rootDir: os.tmpdir() }, {}, { cascadeId: cidA });
+    assert.ok(roots.length >= 1 && roots[0].real.toLowerCase() === fs.realpathSync(ws).toLowerCase(), 'must resolve percent-encoded Windows workspace URI from live telemetry Map cache');
   } finally {
     fs.rmSync(ws, { recursive: true, force: true });
   }

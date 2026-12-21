@@ -90,7 +90,7 @@
     const key = typeof ev.key === 'string' ? ev.key.toLowerCase() : '';
     return FOCUS_SHORTCUT_KEYS.has(key) || FOCUS_SHORTCUT_CODES.has(String(ev.code || ''));
   }
-  const isPromptEnhancerControl = (target) => Boolean(walkAncestors(target, 10, (cur) => { const tid = getTid(cur); if (tid === 'prism-prompt-enhancer-btn' || tid === 'prism-prompt-enhancer-restore' || tid === 'prism-prompt-enhancer-replace') return true; }));
+  const isPromptEnhancerControl = (target) => Boolean(walkAncestors(target, 10, (cur) => { const tid = getTid(cur), id = getId(cur); if (tid === 'prism-prompt-enhancer-btn' || tid === 'prism-prompt-enhancer-restore' || tid === 'prism-prompt-enhancer-replace' || tid === 'ag-prism-swiss-studio-bar' || tid === 'ag-prism-swiss-studio-bar-card' || tid === 'ag-prism-context-guard-handoff' || id === 'ag-prism-swiss-studio-bar' || id === 'ag-prism-swiss-studio-bar-card') return true; }));
   const isSlashMenuTarget = (target) => Boolean(walkAncestors(target, 12, (cur) => { const tid = getTid(cur), id = getId(cur), role = getAttr(cur, 'role'); if (tid === 'slash-command-menu' || tid.includes('slash') || tid.includes('typeahead') || (role === 'option' && (id.startsWith('typeahead-item-') || getAttr(parentOf(cur), 'role') === 'listbox'))) return true; }));
   const hasSlashMenuOpen = (doc, activeEl) => {
     if (activeEl && (getAttr(activeEl, 'aria-activedescendant') || getAttr(activeEl, 'aria-expanded') === 'true')) return true;

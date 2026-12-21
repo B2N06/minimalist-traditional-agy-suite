@@ -18,6 +18,7 @@ import {
 import { loadRegisteredProjects } from './allocator/project-classifier.mjs';
 import { launchGeminiSplitScreen, recordGeminiReturnReply } from './gemini-bridge/desktop-bridge.mjs';
 import { enhancePromptWithGuide } from './gemini-bridge/web-prompt-guide.mjs';
+import { redactSecrets } from './hooks/session-handoff-detect.mjs';
 import { buildAssetFollowupAction, listVaultAssets, recordVaultAsset } from './media-vault/asset-vault.mjs';
 import { routeMediaRequest } from './media-vault/media-router.mjs';
 import { readUnifiedQuotaSnapshot } from './quota-bridge/open-source-quota-bridge.mjs';
@@ -47,32 +48,52 @@ function toStrictNum(v) {
   return Number.isFinite(n) ? n : null;
 }
 
+function assertNoSymlinkChain(absPath, fsApi = fs) {
+  const abs = path.resolve(absPath);
+  const { root } = path.parse(abs);
+  const segs = abs.slice(root.length).split(path.sep).filter(Boolean);
+  let cur = root;
+  for (const seg of segs) {
+    cur = path.join(cur, seg);
+    let st;
+    try { st = fsApi.lstatSync(cur); } catch (e) { if (e?.code === 'ENOENT') return; throw e; }
+    if (st.isSymbolicLink()) throw new Error('workspace_symlink_rejected');
+  }
+}
+
+function canonicalRealDir(p, fsApi = fs) {
+  try { return fsApi.realpathSync(path.resolve(p)); } catch { return path.resolve(p); }
+}
+
 function resolveAllowedWorkspace(requestedPath, ctx = {}) {
-  const fallbackWs = path.resolve(ctx.defaultWorkspace || process.cwd());
+  const fsApi = ctx.fs || fs;
+  const fallbackWs = canonicalRealDir(ctx.defaultWorkspace || process.cwd(), fsApi);
   if (!requestedPath || typeof requestedPath !== 'string' || !requestedPath.trim()) return fallbackWs;
   const trimmed = requestedPath.trim();
-  if (/[\0\r\n]/.test(trimmed) || /^[\\/]{2}/.test(trimmed) || !path.isAbsolute(trimmed)) {
+  if (/[\0\r\n]/.test(trimmed) || /^[\\/]{2}/.test(trimmed) || /(?:^|[\\/])\.\.(?:[\\/]|$)/.test(trimmed) || !path.isAbsolute(trimmed)) {
     throw new Error('invalid_workspace_path');
   }
   const abs = path.resolve(trimmed);
+  assertNoSymlinkChain(abs, fsApi);
+  const realAbs = canonicalRealDir(abs, fsApi);
   const allowedRoots = [fallbackWs];
   if (Array.isArray(ctx.allowedWorkspaces)) {
     for (const w of ctx.allowedWorkspaces) {
-      if (typeof w === 'string' && w.trim()) allowedRoots.push(path.resolve(w.trim()));
+      if (typeof w === 'string' && w.trim()) allowedRoots.push(canonicalRealDir(w.trim(), fsApi));
     }
   } else {
     for (const p of loadRegisteredProjects(ctx.allocatorOpts || {})) {
-      if (p.folderPath) allowedRoots.push(path.resolve(p.folderPath));
+      if (p.folderPath) allowedRoots.push(canonicalRealDir(p.folderPath, fsApi));
     }
   }
-  if (!allowedRoots.some((root) => isInsideDir(root, abs))) {
+  if (!allowedRoots.some((root) => isInsideDir(root, realAbs))) {
     throw new Error('workspace_outside_allowed_projects');
   }
-  return abs;
+  return realAbs;
 }
 
 const GFLOW_DIRECT_WIRE_PY = [
-  'import asyncio, json, sys, urllib.request',
+  'import asyncio, json, os, sys, urllib.request',
   'def _emit(o):',
   '    sys.stdout.write(json.dumps(o, ensure_ascii=True) + "\\n")',
   '    sys.stdout.flush()',
@@ -99,15 +120,19 @@ const GFLOW_DIRECT_WIRE_PY = [
   '        return',
   '    settings = get_settings()',
   '    profile_dir = meta.profile_dir',
+  '    def _norm_proxy(p):',
+  '        if not p or not isinstance(p, str): return None',
+  '        p = p.strip()',
+  '        return None if not p else (p if "://" in p else "http://" + p)',
   '    def _resolve_proxy():',
-  '        if getattr(settings, "browser_proxy", None): return settings.browser_proxy',
+  '        if getattr(settings, "browser_proxy", None): return _norm_proxy(settings.browser_proxy)',
   '        p = urllib.request.getproxies() or {}',
   '        for k in ("https", "all", "http"):',
-  '            if p.get(k): return p[k]',
+  '            if p.get(k): return _norm_proxy(p[k])',
   '        if sys.platform == "win32" and hasattr(urllib.request, "getproxies_registry"):',
   '            r = urllib.request.getproxies_registry() or {}',
   '            for k in ("https", "all", "http"):',
-  '                if r.get(k): return r[k]',
+  '                if r.get(k): return _norm_proxy(r[k])',
   '        return None',
   '    async def _wire_with_proxy():',
   '        ua = flow_wire.user_agent(profile_dir)',
@@ -121,12 +146,17 @@ const GFLOW_DIRECT_WIRE_PY = [
   '            raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.STORE_UNREADABLE)',
   '        headers = {"user-agent": ua, "accept-language": "en-US,en;q=0.9", "cookie": "; ".join(f"{n}={v}" for n, v in cookies)}',
   '        try:',
-  '            async with asyncio.timeout(18.0):',
-  '                async with httpx.AsyncClient(follow_redirects=False, trust_env=True, proxy=_resolve_proxy(), timeout=httpx.Timeout(14.0, connect=6.0), cookies=CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))) as client:',
+  '            total_sec = max(2.0, min(60.0, float(os.environ.get("AG_FLOW_TIMEOUT_SEC", "18") or "18")))',
+  '        except ValueError:',
+  '            total_sec = 18.0',
+  '        req_sec = max(1.5, total_sec - 2.0)',
+  '        try:',
+  '            async with asyncio.timeout(total_sec):',
+  '                async with httpx.AsyncClient(follow_redirects=False, trust_env=True, proxy=_resolve_proxy(), timeout=httpx.Timeout(req_sec, connect=min(6.0, req_sec)), cookies=CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))) as client:',
   '                    tokens = await flow_wire.shell_tokens(client, profile_dir, headers, "nzlxg")',
   '                    req = flow_wire.build_rpc_request("nzlxg", tokens, headers)',
   '                    resp = await client.send(req)',
-  '        except (httpx.RequestError, TimeoutError):',
+  '        except (httpx.RequestError, TimeoutError, ValueError, ImportError):',
   '            raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.NETWORK) from None',
   '        if 300 <= resp.status_code < 400: raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.REDIRECT)',
   '        if resp.status_code == 400: raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.HTTP_400)',
@@ -201,12 +231,13 @@ export function readLocalGflowCreditsWire(gflowBin, opts = {}) {
   const spawnFn = typeof opts.spawn === 'function' ? opts.spawn : spawn;
   const timeoutMs = Number.isFinite(opts.timeoutMs) && opts.timeoutMs > 0 ? opts.timeoutMs : 20000;
   return new Promise((resolve) => {
-    if (!gflowBin || !fsApi.existsSync(gflowBin)) {
+    const pythonBin = opts.pythonPath !== undefined ? opts.pythonPath : resolveSiblingPythonForGflow(gflowBin, fsApi);
+    const useDirectWire = Boolean(pythonBin && fsApi.existsSync(pythonBin));
+    const hasGflowBin = Boolean(gflowBin && fsApi.existsSync(gflowBin));
+    if (!useDirectWire && !hasGflowBin) {
       resolve({ ok: false, status: 'missing', reason: 'gflow_not_found', credits: null });
       return;
     }
-    const pythonBin = opts.pythonPath !== undefined ? opts.pythonPath : resolveSiblingPythonForGflow(gflowBin, fsApi);
-    const useDirectWire = Boolean(pythonBin && fsApi.existsSync(pythonBin));
     let settled = false;
     let timer = null;
     let out = '';
@@ -222,7 +253,13 @@ export function readLocalGflowCreditsWire(gflowBin, opts = {}) {
         ? spawnFn(pythonBin, ['-'], {
             stdio: ['pipe', 'pipe', 'ignore'],
             windowsHide: true,
-            env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1', GFLOW_CLI_WIRE_READS: '1' },
+            env: {
+              ...process.env,
+              PYTHONIOENCODING: 'utf-8',
+              PYTHONUTF8: '1',
+              GFLOW_CLI_WIRE_READS: '1',
+              AG_FLOW_TIMEOUT_SEC: String(Math.max(2, Math.floor((timeoutMs - 1000) / 1000))),
+            },
           })
         : spawnFn(gflowBin, ['credits', 'user', '--json'], {
             stdio: ['ignore', 'pipe', 'ignore'],
@@ -450,26 +487,34 @@ export async function dispatchToolCall(name, args = {}, ctx = {}) {
       const res = rollbackLibraryAllocation(allocOpts);
       return { structuredContent: res, text: JSON.stringify(res, null, 2) };
     }
+    let lockApplied;
     if (act === 'lock') {
       if (typeof safeArgs.projectId !== 'string' || !safeArgs.projectId.trim()) {
         throw new Error('missing_project_id');
       }
       const pid = safeArgs.projectId.trim();
       if (FORBIDDEN_KEYS.has(pid)) throw new Error('invalid_project_id');
-      const locks = loadAllocatorLocks(unifiedStateDir);
-      locks.projects = locks.projects || Object.create(null);
-      locks.projects[pid] = {
-        pin: Array.isArray(safeArgs.pin) ? safeArgs.pin.filter((x) => typeof x === 'string') : [],
-        exclude: Array.isArray(safeArgs.exclude) ? safeArgs.exclude.filter((x) => typeof x === 'string') : [],
-      };
-      saveAllocatorLocks(unifiedStateDir, locks);
+      const SAFE_PLUGIN_RE = /^[A-Za-z0-9._-]{1,128}$/;
+      const cleanList = (arr) => Array.isArray(arr)
+        ? arr.filter((x) => typeof x === 'string' && SAFE_PLUGIN_RE.test(x.trim()) && !FORBIDDEN_KEYS.has(x.trim())).map((x) => x.trim())
+        : [];
+      lockApplied = safeArgs.dryRun !== true;
+      if (lockApplied) {
+        const locks = loadAllocatorLocks(unifiedStateDir, allocOpts.fs);
+        locks.projects = locks.projects || Object.create(null);
+        locks.projects[pid] = {
+          pin: cleanList(safeArgs.pin),
+          exclude: cleanList(safeArgs.exclude),
+        };
+        saveAllocatorLocks(unifiedStateDir, locks, allocOpts.fs);
+      }
     }
     const dryRun = act === 'apply' ? safeArgs.dryRun !== false : true;
     const alloc = dryRun
       ? { ok: true, mode: 'dry-run', applied: false, plan: planLibraryAllocation({ ...allocOpts, force: Boolean(safeArgs.force) }) }
       : applyLibraryAllocation({ ...allocOpts, dryRun: false, force: Boolean(safeArgs.force) });
     const hygiene = { ok: true, mode: 'dry-run', scan: scanOrphanIndexedDbCaches(ctx.hygieneOpts || {}) };
-    const payload = { ok: alloc.ok, mode: alloc.mode, allocator: alloc, hygiene };
+    const payload = { ok: alloc.ok, mode: alloc.mode, ...(lockApplied !== undefined ? { lockApplied } : {}), allocator: alloc, hygiene };
     return {
       structuredContent: payload,
       text: `Allocator (${alloc.mode}): ${alloc.plan.summary.keptInGlobalCount} core kept, ${alloc.plan.summary.moveToLibraryCount} library offload, ${alloc.plan.summary.projectsScanned} projects; IndexedDB reclaimable: ${hygiene.scan.reclaimableCount} dirs (${hygiene.scan.reclaimableMB} MB).`,
@@ -490,7 +535,11 @@ export async function dispatchToolCall(name, args = {}, ctx = {}) {
   }
 
   if (name === 'personal_studio_quota_overview') {
-    const res = await readUnifiedQuotaSnapshot(ctx.quotaOpts || createDefaultQuotaOpts());
+    const qOpts = ctx.quotaOpts || createDefaultQuotaOpts();
+    const res = await readUnifiedQuotaSnapshot(qOpts);
+    if (!qOpts.userStatus && !qOpts.quotaSummary && res?.geminiQuota) {
+      res.geminiQuota = { ...res.geminiQuota, status: 'unconnected' };
+    }
     return { structuredContent: res, text: JSON.stringify(res, null, 2) };
   }
 
@@ -637,7 +686,7 @@ export async function handleJsonRpcMessage(msg, ctx = {}) {
     }
     return { jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } };
   } catch (err) {
-    return { jsonrpc: '2.0', id, error: { code: -32000, message: String(err?.message || err) } };
+    return { jsonrpc: '2.0', id, error: { code: -32000, message: redactSecrets(String(err?.message || err)) } };
   }
 }
 
@@ -661,7 +710,7 @@ function startStdioServer() {
       if (resp) writeOutSafe(resp);
     } catch (err) {
       if (parsed && parsed.id !== undefined) {
-        writeOutSafe({ jsonrpc: '2.0', id: parsed.id, error: { code: -32603, message: String(err?.message || err) } });
+        writeOutSafe({ jsonrpc: '2.0', id: parsed.id, error: { code: -32603, message: redactSecrets(String(err?.message || err)) } });
       }
     }
   };

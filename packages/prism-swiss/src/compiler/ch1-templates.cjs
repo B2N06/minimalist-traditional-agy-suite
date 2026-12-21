@@ -190,6 +190,7 @@ function createCh1Templates({
         if (off(e?.contextMenu)) sy('ContextMenu', 0);
         sy('InlineDiff', !off(e?.inlineDiff), e);
         for (const k of 'Thought|VisualAccents|Dock'.split('|')) sy(k, 1, e);
+        T(() => { P('PromptEnhancer')?.sync?.(); P('ContextGuard')?.sync?.(); });
         sy('Omni', e?.omniModule !== 'off', e, P('OmniServerMeta') || null);
         sy('Sidebar', 1, e, P('SidebarMeta') || null);
         if (e?.sidebarStudio !== 'on') { sy('Sidebar', 0); delete W.__agPrismSidebar; ra('data-ag-prism-mode,data-ag-prism-chat-kind,data-ag-prism-chat-telemetry,data-ag-cs-space,data-ag-cs-space-palette,data-ag-cs-space-accent'); }

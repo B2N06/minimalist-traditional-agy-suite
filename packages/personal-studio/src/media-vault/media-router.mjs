@@ -1,5 +1,6 @@
 // Minimalist Traditional-Color agy suite — Phase 4 Four-Media Dual-Entry Router (Google Flow gflow-cli vs Built-in).
 import fs from 'node:fs';
+import path from 'node:path';
 import { redactSecrets } from '../hooks/session-handoff-detect.mjs';
 
 export const MEDIA_TYPES = Object.freeze(['image', 'video', 'ppt', 'music']);
@@ -55,6 +56,31 @@ function isTruthyEnvFlag(v) {
   return s === '1' || s === 'true' || s === 'yes' || s === 'on';
 }
 
+function isRegularFileSafe(filePath, fsApi = fs) {
+  if (!filePath || typeof filePath !== 'string') return false;
+  try {
+    if (typeof fsApi.lstatSync === 'function') {
+      const st = fsApi.lstatSync(filePath);
+      return Boolean(st && !st.isSymbolicLink() && st.isFile());
+    }
+    return Boolean(fsApi.existsSync?.(filePath));
+  } catch {
+    return false;
+  }
+}
+
+function resolveGflowBin(opts = {}, fsApi = fs) {
+  const env = opts.env || process.env;
+  if (opts.gflowBin) return opts.gflowBin;
+  if (env.GFLOW_BIN_PATH) return env.GFLOW_BIN_PATH;
+  const exe = process.platform === 'win32' ? 'gflow.exe' : 'gflow';
+  for (const dir of String(env.PATH || '').split(path.delimiter).filter(Boolean)) {
+    const cand = path.join(dir, exe);
+    if (isRegularFileSafe(cand, fsApi)) return cand;
+  }
+  return 'D:\\视频\\.venv\\Scripts\\gflow.exe';
+}
+
 export function routeMediaRequest(input = {}, opts = {}) {
   const fsApi = opts.fs || fs;
   const mediaType = String(input.mediaType || '').trim().toLowerCase();
@@ -62,11 +88,15 @@ export function routeMediaRequest(input = {}, opts = {}) {
     return { ok: false, reason: 'invalid_media_type', supported: MEDIA_TYPES };
   }
   const rawMode = String(input.engine || input.mode || 'ask').trim().toLowerCase();
-  const mode = ROUTE_MODES.includes(rawMode) ? rawMode : 'ask';
+  if (!ROUTE_MODES.includes(rawMode)) {
+    return { ok: false, reason: 'invalid_mode', supported: ROUTE_MODES };
+  }
+  const mode = rawMode;
   const prompt = redactSecrets(String(input.prompt || '').trim());
-  const gflowBin = opts.gflowBin || process.env.GFLOW_BIN_PATH || 'D:\\视频\\.venv\\Scripts\\gflow.exe';
-  const gflowInstalled = Boolean(gflowBin && fsApi.existsSync(gflowBin));
-  const noSpend = input.noSpend === true || isTruthyEnvFlag(process.env.GFLOW_MCP_NO_SPEND);
+  const gflowBin = resolveGflowBin(opts, fsApi);
+  const gflowInstalled = isRegularFileSafe(gflowBin, fsApi);
+  const env = opts.env || process.env;
+  const noSpend = input.noSpend === true || isTruthyEnvFlag(env.GFLOW_MCP_NO_SPEND);
   const parsedMax = toStrictNum(input.maxCredits);
   const maxCredits = parsedMax !== null ? Math.max(0, parsedMax) : null;
   const availableCredits = toStrictNum(input.availableCredits);

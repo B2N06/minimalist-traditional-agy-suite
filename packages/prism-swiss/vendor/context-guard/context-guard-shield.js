@@ -252,18 +252,8 @@
     const parent = doc.getElementById?.('ag-prism-overlay-portal') || doc.body || doc.documentElement;
     if (!parent) return;
     const idx = resolveLocaleIdx(cfg.lang, doc, win);
-    if (!state.bannerStyleEl || state.bannerStyleEl.isConnected === false) {
-      state.bannerStyleEl = markNoTranslate(doc.createElement('style'));
-      state.bannerStyleEl.id = 'ag-prism-context-guard-cd-css';
-      state.bannerStyleEl.textContent = BANNER_CSS;
-      (doc.head || parent).appendChild(state.bannerStyleEl);
-    }
     if (!state.bannerEl || state.bannerEl.parentNode !== parent) {
       removeBanner();
-      state.bannerStyleEl = markNoTranslate(doc.createElement('style'));
-      state.bannerStyleEl.id = 'ag-prism-context-guard-cd-css';
-      state.bannerStyleEl.textContent = BANNER_CSS;
-      (doc.head || parent).appendChild(state.bannerStyleEl);
       const box = markNoTranslate(doc.createElement('div'));
       box.className = 'ag-pcg-cd';
       sa(box, 'data-testid', 'ag-prism-context-guard-countdown');
@@ -297,6 +287,12 @@
       parent.appendChild(box);
       state.bannerEl = box;
       state.bannerMsgEl = msg;
+    }
+    if (!state.bannerStyleEl || state.bannerStyleEl.isConnected === false) {
+      state.bannerStyleEl = markNoTranslate(doc.createElement('style'));
+      state.bannerStyleEl.id = 'ag-prism-context-guard-cd-css';
+      state.bannerStyleEl.textContent = BANNER_CSS;
+      (doc.head || parent).appendChild(state.bannerStyleEl);
     }
     const remSec = Math.max(0, Math.ceil((cdState.dueAtMs - nowFn()) / 1000));
     if (state.bannerMsgEl) {
@@ -528,6 +524,7 @@
     const ed = findComposer();
     if (!ed) return { ok: false, reason: 'no-editor' };
     try {
+      safe(() => (win?.__agPrismStrictInputFocus || G.__agPrismStrictInputFocus)?.allowReturnFocus?.(doc, ed, 250));
       try { ed.focus?.({ preventScroll: true }); } catch { ed.focus?.(); }
       const tag = String(ed.tagName || '').toUpperCase();
       if (tag === 'TEXTAREA' || tag === 'INPUT') {

@@ -55,6 +55,13 @@
   let allAssets = [];
   let activeType = 'all';
   let currentWorkspacePath = '';
+  let rpcSeq = 1;
+
+  function quoteArgForDisplay(tok) {
+    const s = String(tok ?? '');
+    if (/^[A-Za-z0-9._:/\\-]+$/.test(s)) return s;
+    return '"' + s.replace(/(["\\$`])/g, '\\$1') + '"';
+  }
 
   function showNotice(text, isError) {
     if (!text) {
@@ -76,7 +83,7 @@
 
   function postTool(name, args) {
     const payload = currentWorkspacePath && !args.workspacePath ? { ...args, workspacePath: currentWorkspacePath } : args;
-    window.parent?.postMessage({ jsonrpc: '2.0', id: Date.now(), method: 'tools/call', params: { name, arguments: payload } }, '*');
+    window.parent?.postMessage({ jsonrpc: '2.0', id: ++rpcSeq, method: 'tools/call', params: { name, arguments: payload } }, '*');
   }
 
   function render() {
@@ -113,10 +120,13 @@
         const bI2v = el('button', 'btn', '送 Flow 图生视频');
         bI2v.type = 'button';
         bI2v.addEventListener('click', () => postTool('personal_studio_asset_vault', { operation: 'followup', assetId: a.id, followupAction: 'flow_i2v' }));
+        acts.appendChild(bI2v);
+      }
+      if (a.mediaType === 'image' || a.mediaType === 'video') {
         const bUp = el('button', 'btn', 'Flow 超分');
         bUp.type = 'button';
         bUp.addEventListener('click', () => postTool('personal_studio_asset_vault', { operation: 'followup', assetId: a.id, followupAction: 'flow_upscale' }));
-        acts.append(bI2v, bUp);
+        acts.appendChild(bUp);
       }
       c.append(top, sub, p, acts);
       cardsEl.appendChild(c);
@@ -139,7 +149,7 @@
       return;
     }
     if (Array.isArray(sc.argv) && sc.argv.length > 0) {
-      showNotice('已生成后续命令：' + sc.argv.join(' '), false);
+      showNotice('已生成后续命令：' + sc.argv.map(quoteArgForDisplay).join(' '), false);
     } else if (sc.action === 'reuse_prompt' && typeof sc.prompt === 'string') {
       showNotice('可复用提示词：' + sc.prompt, false);
     }

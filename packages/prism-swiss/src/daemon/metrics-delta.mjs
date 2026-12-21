@@ -120,7 +120,7 @@ export function computeMetricsSnapshotSig(snap, { includeConversations = true } 
     g: pickGroupsSig(snap.groups),
     s: pickSpeedSig(snap.speed),
     cv: pickConversationsSig(snap.conversations, includeConversations),
-    ...(fc ? { fc: [fc.status ?? '', fc.credits ?? null, fc.sku ?? '', fc.reason ?? ''] } : {}),
+    ...(fc ? { fc: [fc.status ?? '', fc.credits ?? null, fc.sku ?? '', fc.reason ?? '', fc.profile ?? '', fc.authenticated === true ? 1 : 0, fc.source ?? ''] } : {}),
   };
   return crypto.createHash('sha256').update(JSON.stringify(core)).digest('hex').slice(0, 16);
 }

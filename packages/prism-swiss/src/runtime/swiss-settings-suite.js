@@ -19,13 +19,15 @@
   const LEGACY_KEYS = Object.freeze([
     'homeRipple', 'homeGlow', 'convRipple', 'darkAuraStyle', 'darkAura', 'ambientIntensity', 'mascot',
   ]);
-  const COMPACT_THRESHOLDS = Object.freeze(['70', '75', '80', '85']);
+  const COMPACT_THRESHOLDS = Object.freeze(['75', '80', '85', '90']);
+  let rpcReqSeq = 900000;
+  const nextRpcId = () => { rpcReqSeq = (rpcReqSeq + 1) % 2000000000 || 900001; return rpcReqSeq; };
 
   const PERSONAL_PRESETS = Object.freeze({
     xuanzhi: Object.freeze({
       palette: 'obsidian',
       themeOverride: 'light',
-      lightPreset: 'alabaster',
+      lightPreset: 'crystal',
       homeRipple: false,
       homeGlow: false,
       ripple: 'off',
@@ -63,7 +65,7 @@
     songci: Object.freeze({
       palette: 'obsidian',
       themeOverride: 'light',
-      lightPreset: 'crystal',
+      lightPreset: 'alabaster',
       homeRipple: false,
       homeGlow: false,
       ripple: 'off',
@@ -136,7 +138,7 @@
     '#ag-cs-settings-sec[data-ag-swiss-suite="1"]{border-radius:2px!important;backdrop-filter:none!important;box-shadow:none!important}',
     '#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-preset-btn,#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-subtabs,#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-cfg-footer{border-radius:2px!important;box-shadow:none!important;backdrop-filter:none!important}',
     '.ag-swiss-suite-card{display:flex;flex-direction:column;gap:10px;padding:12px 14px;margin:4px 0 10px;border:1px solid var(--ag-cs-border-1,#D5CEC0);border-top:2px solid #7A2432;border-radius:2px;background:var(--card,#FAF8F3);font-variant-numeric:tabular-nums}',
-    'html[data-ag-cs-theme="dark"] .ag-swiss-suite-card{background:#1C1A18;border-color:#2E2A26;border-top-color:#CE6A7B}',
+    'html[data-ag-cs-theme="dark"] .ag-swiss-suite-card,:host([data-theme="dark"]) .ag-swiss-suite-card{background:#1C1A18;border-color:#2E2A26;border-top-color:#CE6A7B}',
     '.ag-swiss-suite-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px solid var(--ag-cs-border-1,#D5CEC0)}',
     '.ag-swiss-suite-title{font-size:13.5px;font-weight:700;letter-spacing:.02em;color:var(--foreground)}',
     '.ag-swiss-suite-sub{font-size:11px;color:var(--muted-foreground)}',
@@ -145,7 +147,7 @@
     '.ag-swiss-btn{appearance:none;height:26px;padding:0 10px;border-radius:2px;border:1px solid var(--ag-cs-border-1,#D5CEC0);background:var(--ag-cs-pill-bg,transparent);color:var(--foreground);font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap}',
     '.ag-swiss-btn:hover{border-color:#7A2432}',
     '.ag-swiss-btn[data-active="1"]{background:#7A2432;border-color:#7A2432;color:#FAF8F3;font-weight:600}',
-    'html[data-ag-cs-theme="dark"] .ag-swiss-btn[data-active="1"]{background:#9E3B4C;border-color:#CE6A7B;color:#FAF8F3}',
+    'html[data-ag-cs-theme="dark"] .ag-swiss-btn[data-active="1"],:host([data-theme="dark"]) .ag-swiss-btn[data-active="1"]{background:#9E3B4C;border-color:#CE6A7B;color:#FAF8F3}',
     '.ag-swiss-suite-rows{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--ag-cs-border-1,#D5CEC0)}',
     '.ag-swiss-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--ag-cs-border-1,#D5CEC0)}',
     '.ag-swiss-row:last-child{border-bottom:0;padding-bottom:2px}',
@@ -154,7 +156,7 @@
     '.ag-swiss-row-d{font-size:11px;color:var(--muted-foreground);line-height:1.4}',
     '.ag-swiss-row-act{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}',
     '.ag-swiss-badge{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:2px;border:1px solid var(--ag-cs-border-1,#D5CEC0);font-size:11px;font-weight:600;color:#35566B}',
-    'html[data-ag-cs-theme="dark"] .ag-swiss-badge{color:#8AB6D3;border-color:#2E2A26}',
+    'html[data-ag-cs-theme="dark"] .ag-swiss-badge,:host([data-theme="dark"]) .ag-swiss-badge{color:#8AB6D3;border-color:#2E2A26}',
     '.ag-swiss-status{font-size:11px;color:var(--muted-foreground);line-height:1.45;padding:4px 0 0}',
     '[data-ag-swiss-legacy-row="1"]{opacity:.62}',
     '.ag-swiss-legacy-chip{display:inline-block;margin-left:6px;padding:0 5px;font-size:10px;border:1px solid var(--ag-cs-border-1,#D5CEC0);border-radius:2px;color:var(--muted-foreground)}',
@@ -182,16 +184,23 @@
     return n;
   }
 
-  function ensureStyle(doc) {
-    if (!doc || !doc.head) return;
-    let st = typeof doc.getElementById === 'function' ? doc.getElementById(STYLE_ID) : null;
-    if (!st) {
-      st = doc.createElement('style');
-      st.id = STYLE_ID;
-      st.textContent = SUITE_CSS;
-      doc.head.appendChild(st);
-    } else if (st.textContent !== SUITE_CSS) {
-      st.textContent = SUITE_CSS;
+  function ensureStyle(doc, targetRoot = null) {
+    if (!doc) return;
+    const mountInto = (parent, finder) => {
+      if (!parent || typeof parent.appendChild !== 'function') return;
+      let st = typeof finder === 'function' ? finder() : null;
+      if (!st) {
+        st = doc.createElement('style');
+        st.id = STYLE_ID;
+        st.textContent = SUITE_CSS;
+        parent.appendChild(st);
+      } else if (st.textContent !== SUITE_CSS) {
+        st.textContent = SUITE_CSS;
+      }
+    };
+    if (doc.head) mountInto(doc.head, () => (typeof doc.getElementById === 'function' ? doc.getElementById(STYLE_ID) : null));
+    if (targetRoot && targetRoot !== doc && targetRoot !== doc.head) {
+      mountInto(targetRoot, () => (typeof targetRoot.getElementById === 'function' ? targetRoot.getElementById(STYLE_ID) : targetRoot.querySelector?.(`#${STYLE_ID}`) || null));
     }
   }
 
@@ -209,19 +218,37 @@
     return fallback;
   }
 
+  function withAiFeatureUnblocked(ctx, patch) {
+    if (!patch || patch.promptEnhancer !== 'on') return patch;
+    const next = { ...patch };
+    const curFeat = readCfgVal(ctx, 'features', null);
+    if (curFeat && typeof curFeat === 'object' && curFeat.ai === false) {
+      next.features = { ...curFeat, ai: true };
+    }
+    const rawHidden = readCfgVal(ctx, 'hiddenDockTabs', '');
+    const list = Array.isArray(rawHidden)
+      ? rawHidden.map((s) => String(s || '').trim()).filter(Boolean)
+      : String(rawHidden || '').split(',').map((s) => s.trim()).filter(Boolean);
+    if (list.includes('ai')) {
+      next.hiddenDockTabs = list.filter((t) => t !== 'ai').join(',');
+    }
+    return next;
+  }
+
   function applyPatch(ctx, patch) {
     if (!patch || typeof patch !== 'object') return;
+    const finalPatch = withAiFeatureUnblocked(ctx, patch);
     try {
       if (typeof ctx?.saveSettingsBatch === 'function') {
-        ctx.saveSettingsBatch(patch);
+        ctx.saveSettingsBatch(finalPatch);
         return;
       }
       if (typeof ctx?.patchConfig === 'function') {
-        void ctx.patchConfig(patch);
+        void ctx.patchConfig(finalPatch);
         return;
       }
       if (typeof ctx?.saveSetting === 'function') {
-        for (const [k, v] of Object.entries(patch)) ctx.saveSetting(k, v);
+        for (const [k, v] of Object.entries(finalPatch)) ctx.saveSetting(k, v);
       }
     } catch {}
   }
@@ -235,50 +262,74 @@
     const cg = String(readCfgVal(ctx, 'contextGuard', 'off'));
     if (pe !== 'on' || cg !== 'on') return '';
     if (th === 'dark') return 'xuanmo';
-    if (th === 'light' && lp === 'alabaster') return 'xuanzhi';
-    if (th === 'light' && lp === 'crystal') return 'songci';
+    if (th === 'light' && lp === 'crystal') return 'xuanzhi';
+    if (th === 'light' && lp === 'alabaster') return 'songci';
     return '';
   }
 
+  function applyFlowResult(res, badgeEl, statusEl) {
+    const fc = res?.flowCredits;
+    if (fc?.ok && Number.isFinite(fc.credits)) {
+      if (badgeEl) badgeEl.textContent = `Flow ${fc.credits} cr`;
+      if (statusEl) statusEl.textContent = `Flow 实时积分已刷新：${fc.credits} 积分（profile: ${fc.profile || 'default'}）`;
+    } else if (statusEl) {
+      statusEl.textContent = `Flow 状态：${fc?.status || 'unavailable'}（${fc?.reason || '未登录或网络超时'}）`;
+    }
+  }
+
   function requestFlowRefresh(win, badgeEl, statusEl) {
-    const call = win?.__agPrismMetrics || G.__agPrismMetrics;
+    const bridge = win?.__agPrismMetricsBridge || G.__agPrismMetricsBridge;
+    if (bridge && typeof bridge.getMetrics === 'function') {
+      if (statusEl) statusEl.textContent = '正在零浏览器直连刷新 Google Flow 积分…';
+      void Promise.resolve(bridge.getMetrics({ flowRefresh: true, force: true })).then(
+        (res) => applyFlowResult(res, badgeEl, statusEl),
+        (e) => { if (statusEl) statusEl.textContent = `Flow 刷新异常：${String(e?.message || e)}`; }
+      );
+      return;
+    }
+    const call = win?.__agPrismMetricsCall || G.__agPrismMetricsCall || win?.__agPrismMetrics || G.__agPrismMetrics;
     if (typeof call !== 'function') {
       if (statusEl) statusEl.textContent = 'Flow RPC 通道未连接（请确认 prism-swiss 守护进程运行中）';
       return;
     }
     if (statusEl) statusEl.textContent = '正在零浏览器直连刷新 Google Flow 积分…';
-    const reqId = Date.now();
+    const reqId = nextRpcId();
     const prevResolve = win.__agPrismMetricsResolve;
+    let settled = false;
+    const restoreResolve = () => {
+      if (win.__agPrismMetricsResolve === myResolve) win.__agPrismMetricsResolve = prevResolve;
+    };
+    const myResolve = (id, res) => {
+      if (Number(id) === reqId) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(prevTimer);
+        restoreResolve();
+        applyFlowResult(res, badgeEl, statusEl);
+        return;
+      }
+      if (typeof prevResolve === 'function') prevResolve(id, res);
+    };
     const prevTimer = setTimeout(() => {
-      if (statusEl && statusEl.textContent.includes('正在')) statusEl.textContent = '刷新请求已发送至后台，完成后自动更新顶栏';
-    }, 8000);
+      if (settled) return;
+      settled = true;
+      restoreResolve();
+      if (statusEl && statusEl.textContent.includes('正在')) statusEl.textContent = '刷新请求超时或后台执行中，稍后自动更新顶栏';
+    }, 22000);
     if (typeof prevTimer?.unref === 'function') prevTimer.unref();
     try {
-      win.__agPrismMetricsResolve = (id, res) => {
-        if (id === reqId) {
-          clearTimeout(prevTimer);
-          const fc = res?.flowCredits;
-          if (fc?.ok && Number.isFinite(fc.credits)) {
-            if (badgeEl) badgeEl.textContent = `Flow ${fc.credits} cr`;
-            if (statusEl) statusEl.textContent = `Flow 实时积分已刷新：${fc.credits} 积分（profile: ${fc.profile || 'default'}）`;
-          } else {
-            if (statusEl) statusEl.textContent = `Flow 状态：${fc?.status || 'unavailable'}（${fc?.reason || '未登录或网络超时'}）`;
-          }
-          win.__agPrismMetricsResolve = prevResolve;
-          return;
-        }
-        if (typeof prevResolve === 'function') prevResolve(id, res);
-      };
+      win.__agPrismMetricsResolve = myResolve;
       call(JSON.stringify({ id: reqId, input: { flowRefresh: true } }));
     } catch {
+      settled = true;
       clearTimeout(prevTimer);
-      win.__agPrismMetricsResolve = prevResolve;
+      restoreResolve();
     }
   }
 
   function callStudioAction(win, action, input, onResult) {
     const bridge = win?.__agPrismRepoBridge || G.__agPrismRepoBridge;
-    const rawFn = win?.__agPrismRepo || G.__agPrismRepo;
+    const rawFn = win?.__agPrismRepoCall || G.__agPrismRepoCall || win?.__agPrismRepo || G.__agPrismRepo;
     const payload = { action, input: input || {} };
     if (typeof bridge === 'function') {
       void Promise.resolve(bridge(payload)).then((r) => onResult(r), (e) => onResult({ ok: false, reason: String(e?.message || e) }));
@@ -289,20 +340,37 @@
       return;
     }
     if (typeof rawFn === 'function') {
-      const id = Date.now();
+      const id = nextRpcId();
       const prev = win.__agPrismRepoResolve;
-      win.__agPrismRepoResolve = (rid, res) => {
-        if (rid === id) {
-          win.__agPrismRepoResolve = prev;
+      let settled = false;
+      const restore = () => {
+        if (win.__agPrismRepoResolve === myResolve) win.__agPrismRepoResolve = prev;
+      };
+      const myResolve = (rid, res) => {
+        if (Number(rid) === id) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          restore();
           onResult(res);
           return;
         }
         if (typeof prev === 'function') prev(rid, res);
       };
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        restore();
+        onResult({ ok: false, timeout: true, reason: 'studio_rpc_timeout' });
+      }, 15000);
+      if (typeof timer?.unref === 'function') timer.unref();
       try {
+        win.__agPrismRepoResolve = myResolve;
         rawFn(JSON.stringify({ id, action, input: input || {} }));
       } catch (e) {
-        win.__agPrismRepoResolve = prev;
+        settled = true;
+        clearTimeout(timer);
+        restore();
         onResult({ ok: false, reason: String(e?.message || e) });
       }
       return;
@@ -351,7 +419,12 @@
     rTelMeta.appendChild(mk(doc, 'span', 'ag-swiss-row-t', tx(lang, 'rowTelemetry')));
     rTelMeta.appendChild(mk(doc, 'span', 'ag-swiss-row-d', tx(lang, 'rowTelemetryDesc')));
     const rTelAct = mk(doc, 'div', 'ag-swiss-row-act');
-    const flowBadge = mk(doc, 'span', 'ag-swiss-badge', 'Flow ···');
+    const cachedFc = (() => {
+      try { return (win?.__agPrismMetricsBridge || G.__agPrismMetricsBridge)?.getLatestSnapshot?.()?.flowCredits || null; }
+      catch { return null; }
+    })();
+    const initFlowLbl = cachedFc?.ok && Number.isFinite(cachedFc.credits) ? `Flow ${cachedFc.credits} cr` : 'Flow ···';
+    const flowBadge = mk(doc, 'span', 'ag-swiss-badge', initFlowLbl);
     flowBadge.setAttribute('data-ag-swiss-flow-badge', '1');
     const bTel = mk(doc, 'button', 'ag-swiss-btn', tx(lang, telOn ? 'btnOn' : 'btnOff'));
     bTel.type = 'button';
@@ -508,7 +581,8 @@
       render(container, dockCtx) {
         const doc = dockCtx?.doc || container?.ownerDocument || (typeof document !== 'undefined' ? document : null);
         if (!doc || !container) return;
-        ensureStyle(doc);
+        const rootNode = typeof container.getRootNode === 'function' ? container.getRootNode() : null;
+        ensureStyle(doc, rootNode && rootNode !== doc ? rootNode : null);
         const cfg = dockCtx?.state?.config || {};
         const lang = dockCtx?.state?.lang || cfg.language || 'zh-CN';
         const card = buildSuiteCard(doc, {
@@ -538,9 +612,22 @@
 
     const lang = ctx.lang || 'zh-CN';
     const h3 = rootEl.querySelector?.('h3');
-    if (h3 && isSwiss) {
-      const brandLabel = tx(lang, 'brand');
-      if (h3.textContent !== brandLabel) h3.textContent = brandLabel;
+    if (h3) {
+      if (isSwiss) {
+        if (!h3.hasAttribute?.('data-ag-swiss-orig-h3')) {
+          h3.setAttribute?.('data-ag-swiss-orig-h3', String(h3.textContent || ''));
+        }
+        const brandLabel = tx(lang, 'brand');
+        if (h3.textContent !== brandLabel) h3.textContent = brandLabel;
+      } else if (h3.hasAttribute?.('data-ag-swiss-orig-h3')) {
+        const orig = h3.getAttribute('data-ag-swiss-orig-h3');
+        if (orig) h3.textContent = orig;
+        h3.removeAttribute?.('data-ag-swiss-orig-h3');
+      }
+    }
+    if (!isSwiss) {
+      try { rootEl.querySelectorAll?.('[data-ag-swiss-legacy-row="1"]')?.forEach?.((n) => n.removeAttribute?.('data-ag-swiss-legacy-row')); } catch {}
+      try { rootEl.querySelectorAll?.('.ag-swiss-legacy-chip')?.forEach?.((n) => n.remove?.()); } catch {}
     }
 
     // Hide legacy Obsidian 3-preset row when Swiss suite card provides the 4 personal presets

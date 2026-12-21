@@ -167,23 +167,59 @@ test('1. Personal Swiss Settings Suite mounts personal presets, toggles, hides l
   assert.ok(doc.getElementById(suite.STYLE_ID), 'Swiss settings style must mount');
   assert.ok(win.__agPrismDockSlots.some((s) => s.id === suite.DOCK_SLOT_ID), 'Dock slot must register');
 
-  // Clicking xuanzhi preset applies full personal light Swiss config
+  // Clicking xuanzhi preset applies full personal light Swiss config (crystal = Xuan Paper in swiss-tokens.js)
   const xuanzhiBtn = sec.querySelector('button[data-ag-swiss-preset="xuanzhi"]');
   assert.ok(xuanzhiBtn);
   xuanzhiBtn.click();
   assert.equal(cfg.themeOverride, 'light');
-  assert.equal(cfg.lightPreset, 'alabaster');
+  assert.equal(cfg.lightPreset, 'crystal');
   assert.equal(cfg.homeRipple, false);
   assert.equal(cfg.promptEnhancer, 'on');
   assert.equal(cfg.contextGuard, 'on');
   assert.equal(cfg.telemetryMetrics, 'five,week,flow,context');
 
-  // Clicking threshold 75% updates compactThreshold and enables contextGuard
+  // Clicking songci preset applies Song Celadon (alabaster = Ruyao in swiss-tokens.js)
+  const songciBtn = sec.querySelector('button[data-ag-swiss-preset="songci"]');
+  assert.ok(songciBtn);
+  songciBtn.click();
+  assert.equal(cfg.themeOverride, 'light');
+  assert.equal(cfg.lightPreset, 'alabaster');
+
+  // Threshold buttons must match schema.cjs enum (75/80/85/90)
+  assert.equal(sec.querySelector('button[data-ag-swiss-threshold="70"]'), null);
   const thBtn = sec.querySelector('button[data-ag-swiss-threshold="75"]');
   assert.ok(thBtn);
   thBtn.click();
   assert.equal(cfg.compactThreshold, '75');
   assert.equal(cfg.contextGuard, 'on');
+  const th90Btn = sec.querySelector('button[data-ag-swiss-threshold="90"]');
+  assert.ok(th90Btn);
+  th90Btn.click();
+  assert.equal(cfg.compactThreshold, '90');
+
+  // Refresh Flow button must use safe 32-bit reqId (matching | 0 in rpc-dispatcher) via __agPrismMetricsCall
+  let lastMetricsPayload = null;
+  win.__agPrismMetricsCall = (raw) => {
+    lastMetricsPayload = JSON.parse(raw);
+    win.__agPrismMetricsResolve?.(lastMetricsPayload.id | 0, { flowCredits: { ok: true, credits: 53, profile: 'default' } });
+  };
+  const refBtn = sec.querySelector('button[data-ag-swiss-action="refresh-flow"]');
+  assert.ok(refBtn);
+  refBtn.click();
+  assert.ok(lastMetricsPayload && lastMetricsPayload.input?.flowRefresh === true);
+  assert.equal(lastMetricsPayload.id | 0, lastMetricsPayload.id, 'Metrics reqId must survive 32-bit | 0 truncation');
+  assert.equal(sec.querySelector('[data-ag-swiss-flow-badge="1"]').textContent, 'Flow 53 cr');
+
+  // Switching to host (原生回退) must restore original h3, unhide legacy presets & strip legacy row tags
+  const hostBtn = sec.querySelector('button[data-ag-swiss-preset="host"]');
+  assert.ok(hostBtn);
+  hostBtn.click();
+  assert.equal(cfg.palette, 'host');
+  assert.equal(suite.sync(sec, ctx), true);
+  assert.equal(h3.textContent, 'Obsidian Prism');
+  assert.equal(oldPreset.hasAttribute('hidden'), false);
+  assert.equal(legacyRow.getAttribute('data-ag-swiss-legacy-row'), null);
+  assert.equal(sec.querySelector('.ag-swiss-legacy-chip'), null);
 
   // Clean dispose removes style, card, attributes, and Dock slot
   suite.dispose(doc, win);

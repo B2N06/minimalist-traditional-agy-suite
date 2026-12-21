@@ -1,5 +1,6 @@
 // Minimalist Traditional-Color agy suite — Phase 3 Gemini.exe Side-by-Side Split-Screen & CUA Bridge.
 import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,6 +8,32 @@ import path from 'node:path';
 import { redactSecrets } from '../hooks/session-handoff-detect.mjs';
 
 const MAX_PAYLOAD_CHARS = 8000;
+
+function assertNoSymlinkAncestors(targetPath, fsApi = fs) {
+  const abs = path.resolve(targetPath);
+  const { root } = path.parse(abs);
+  const segs = abs.slice(root.length).split(path.sep).filter(Boolean);
+  let cur = root;
+  for (const seg of segs) {
+    cur = path.join(cur, seg);
+    let st;
+    try { st = fsApi.lstatSync(cur); } catch (e) { if (e?.code === 'ENOENT') return; throw e; }
+    if (st.isSymbolicLink()) throw new Error('symlink_rejected');
+  }
+}
+
+function writeRelayAtomicSafe(relayFile, data, fsApi = fs) {
+  assertNoSymlinkAncestors(relayFile, fsApi);
+  fsApi.mkdirSync(path.dirname(relayFile), { recursive: true });
+  const tmp = `${relayFile}.tmp-${process.pid}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+  try {
+    fsApi.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n', 'utf8');
+    fsApi.renameSync(tmp, relayFile);
+  } catch (err) {
+    try { fsApi.unlinkSync(tmp); } catch {}
+    throw err;
+  }
+}
 
 function isBadPath(s) {
   return typeof s !== 'string' || !s.trim() || /[\0\r\n]/.test(s) || /^[\\/]{2}/.test(s.trim());
@@ -127,6 +154,7 @@ export function launchGeminiSplitScreen(input = {}, opts = {}) {
   };
   if (input.persist !== false) {
     try {
+      assertNoSymlinkAncestors(stateDir, fsApi);
       fsApi.mkdirSync(stateDir, { recursive: true });
       let prev = { history: [] };
       try {
@@ -137,10 +165,10 @@ export function launchGeminiSplitScreen(input = {}, opts = {}) {
         if (e?.message === 'symlink_rejected') throw e;
       }
       const history = [entry, ...(Array.isArray(prev?.history) ? prev.history : [])].slice(0, 30);
-      const tmp = `${relayFile}.tmp-${process.pid}-${Date.now()}`;
-      fsApi.writeFileSync(tmp, JSON.stringify({ latestId: entry.id, history }, null, 2) + '\n', 'utf8');
-      fsApi.renameSync(tmp, relayFile);
-    } catch {}
+      writeRelayAtomicSafe(relayFile, { latestId: entry.id, history }, fsApi);
+    } catch (err) {
+      if (err?.message === 'symlink_rejected') return { ...plan, ok: false, launched, reason: 'symlink_rejected' };
+    }
   }
 
   return { ...plan, launched, relayId: entry.id };
@@ -154,6 +182,11 @@ export function recordGeminiReturnReply(replyText, opts = {}) {
   const sanitized = redactSecrets(String(replyText || '').trim()).slice(0, MAX_PAYLOAD_CHARS);
   if (!sanitized) return { ok: false, reason: 'empty_reply' };
 
+  try {
+    assertNoSymlinkAncestors(stateDir, fsApi);
+  } catch {
+    return { ok: false, reason: 'symlink_rejected' };
+  }
   fsApi.mkdirSync(stateDir, { recursive: true });
   let prev = { history: [] };
   try {
@@ -168,8 +201,6 @@ export function recordGeminiReturnReply(replyText, opts = {}) {
   } else {
     history.unshift({ id: `relay-${nowMs}`, createdAt: nowMs, returnedAt: nowMs, direction: 'from_gemini', reply: sanitized });
   }
-  const tmp = `${relayFile}.tmp-${process.pid}-${Date.now()}`;
-  fsApi.writeFileSync(tmp, JSON.stringify({ latestId: history[0].id, history: history.slice(0, 30) }, null, 2) + '\n', 'utf8');
-  fsApi.renameSync(tmp, relayFile);
+  writeRelayAtomicSafe(relayFile, { latestId: history[0].id, history: history.slice(0, 30) }, fsApi);
   return { ok: true, relayId: history[0].id, reply: sanitized };
 }

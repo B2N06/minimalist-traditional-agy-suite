@@ -4,7 +4,11 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { redactSecretText } from './handoff-fsm-rpc.mjs';
+import { redactSecretText, resolveAllowedWorkspaceRoots } from './handoff-fsm-rpc.mjs';
+
+const CORE_UNIVERSAL_PLUGINS = new Set(['obsidian-prism', 'personal-studio', 'agent-skills', 'context7', 'browse']);
+const LOOPBACK_IDB_RE = /^https?_(?:127\.0\.0\.1|localhost)_(\d+)\.indexeddb\.leveldb$/i;
+const DEFAULT_IDB_MIN_AGE_MS = 24 * 60 * 60 * 1000;
 
 export const STUDIO_ACTIONS = Object.freeze({
   PROJECT_STAMPS: 'studio.projectStamps',
@@ -44,6 +48,12 @@ const STAMPS_BY_ARCHETYPE = Object.freeze({
     { id: 'prompt-guide', label: '提示词导读', accent: 'burgundy', prompt: '请优化我接下来的需求提示词，并附带相关领域核心概念与常见避坑简明导读。' },
     { id: 'brief-summary', label: '进展提炼', accent: 'zhuqing', prompt: '请将当前工作区近期交付与未完结事项提炼为一页可执行摘要。' },
     { id: 'handoff-sync', label: '交接续接', accent: 'zheshi', prompt: '请读取或更新当前工作区 HANDOFF.md，确认断点并列出下一步行动。' },
+  ],
+  'science-lab': [
+    { id: 'lit-review', label: '文献综述', accent: 'huaqing', prompt: '请基于权威论文与一手来源核验当前研究假设，并列出引用清单。' },
+    { id: 'exp-log', label: '实验记录', accent: 'zhuqing', prompt: '请将本轮实验参数、对照组结果与误差分析整理为可复现实验日志。' },
+    { id: 'idea-refine', label: '假设推演', accent: 'burgundy', prompt: '请对当前实验设计进行对抗式压力测试，找出潜在偏差与盲区。' },
+    { id: 'handoff-now', label: '交接归档', accent: 'zheshi', prompt: '请更新 HANDOFF.md（<=80 行、零密钥）以便跨会话无损续接。' },
   ],
   general: [
     { id: 'prompt-guide', label: '提示词导读', accent: 'burgundy', prompt: '请优化当前任务提示词，并给出关键背景概念与执行前注意事项。' },
@@ -88,10 +98,134 @@ function inferArchetype(nameOrPath) {
   const hay = String(nameOrPath || '').toLowerCase();
   if (/视频|video|film|gflow/.test(hay)) return 'video-studio';
   if (/网站|web|site|frontend/.test(hay)) return 'web-builder';
+  if (/科研|论文|science|lab|bio|chem|arxiv/.test(hay)) return 'science-lab';
   if (/github|维护|maint|repo|suite/.test(hay)) return 'github-maint';
   if (/创意|实验|creative|design/.test(hay)) return 'creative-lab';
   if (/日常|daily|docs|notes/.test(hay)) return 'daily-ops';
   return 'general';
+}
+
+function listNonHiddenDirs(fsApi, dirPath) {
+  try {
+    if (!dirPath || !fsApi.existsSync(dirPath)) return [];
+    return fsApi.readdirSync(dirPath, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
+      .map((e) => e.name)
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+function scanRealAllocatorAndHygiene(fsApi, env = process.env) {
+  const home = env.USERPROFILE || env.HOME || '';
+  const pluginsDir = home ? path.join(home, '.gemini', 'config', 'plugins') : '';
+  const libDir = home ? path.join(home, '.gemini', 'library', 'plugins') : '';
+  const globalDirs = listNonHiddenDirs(fsApi, pluginsDir);
+  const libDirs = listNonHiddenDirs(fsApi, libDir);
+  const libSet = new Set(libDirs);
+  const kept = globalDirs.filter((n) => CORE_UNIVERSAL_PLUGINS.has(n));
+  const nonCore = globalDirs.filter((n) => !CORE_UNIVERSAL_PLUGINS.has(n));
+  const conflicts = nonCore.filter((n) => libSet.has(n));
+  const toMove = nonCore.filter((n) => !libSet.has(n));
+
+  const appData = env.APPDATA || (home ? path.join(home, 'AppData', 'Roaming') : '');
+  const idbDir = appData ? path.join(appData, 'Antigravity', 'IndexedDB') : '';
+  const protectedPorts = new Set();
+  const lsMatch = /:(\d+)(?:\/|$)/.exec(String(env.ANTIGRAVITY_LS_ADDRESS || ''));
+  if (lsMatch) protectedPorts.add(Number(lsMatch[1]));
+  try {
+    const logPath = pluginsDir ? path.join(pluginsDir, 'obsidian-prism', 'daemon.log') : '';
+    if (logPath) {
+      const st = fsApi.lstatSync(logPath);
+      if (!st.isSymbolicLink() && st.isFile() && st.size > 0) {
+        let txt = '';
+        if (typeof fsApi.openSync === 'function' && typeof fsApi.readSync === 'function' && typeof fsApi.closeSync === 'function') {
+          const len = Math.min(st.size, 32768);
+          const fd = fsApi.openSync(logPath, 'r');
+          try {
+            const buf = Buffer.allocUnsafe(len);
+            const n = fsApi.readSync(fd, buf, 0, len, Math.max(0, st.size - len));
+            txt = buf.subarray(0, n).toString('utf8');
+          } finally {
+            try { fsApi.closeSync(fd); } catch {}
+          }
+        } else {
+          txt = fsApi.readFileSync(logPath, 'utf8').slice(-32768);
+        }
+        for (const m of txt.matchAll(/(?:activePort=|127\.0\.0\.1:|localhost:)(\d{4,5})/gi)) protectedPorts.add(Number(m[1]));
+      }
+    }
+  } catch {}
+
+  let totalLoopbackDirs = 0;
+  let reclaimableCount = 0;
+  let reclaimableBytes = 0;
+  const nowMs = Date.now();
+  const dirBytesAndMtime = (dir) => {
+    let bytes = 0, latest = 0;
+    const stack = [dir];
+    let visited = 0;
+    while (stack.length && visited < 4000) {
+      const cur = stack.pop();
+      visited += 1;
+      let ents;
+      try { ents = fsApi.readdirSync(cur, { withFileTypes: true }); } catch { continue; }
+      for (const ent of ents) {
+        const full = path.join(cur, ent.name);
+        let st;
+        try { st = fsApi.lstatSync(full); } catch { continue; }
+        if (st.isSymbolicLink()) continue;
+        if (st.mtimeMs > latest) latest = st.mtimeMs;
+        if (st.isDirectory()) stack.push(full);
+        else if (st.isFile()) bytes += st.size;
+      }
+    }
+    return { bytes, latest };
+  };
+  try {
+    if (idbDir && fsApi.existsSync(idbDir)) {
+      for (const ent of fsApi.readdirSync(idbDir, { withFileTypes: true })) {
+        const m = LOOPBACK_IDB_RE.exec(ent.name);
+        if (!m) continue;
+        totalLoopbackDirs += 1;
+        const port = Number(m[1]);
+        const full = path.join(idbDir, ent.name);
+        let st;
+        try { st = fsApi.lstatSync(full); } catch { continue; }
+        if (st.isSymbolicLink() || !st.isDirectory()) continue;
+        if (protectedPorts.has(port)) continue;
+        const info = dirBytesAndMtime(full);
+        const ageMs = Math.max(0, nowMs - (info.latest || st.mtimeMs));
+        if (ageMs >= DEFAULT_IDB_MIN_AGE_MS) {
+          reclaimableCount += 1;
+          reclaimableBytes += info.bytes;
+        }
+      }
+    }
+  } catch {}
+
+  return {
+    allocator: {
+      plan: {
+        conflicts,
+        summary: {
+          keptInGlobalCount: kept.length,
+          alreadyInLibraryCount: libDirs.length,
+          moveToLibraryCount: toMove.length,
+          conflictCount: conflicts.length,
+        },
+      },
+    },
+    hygiene: {
+      scan: {
+        totalLoopbackDirs,
+        reclaimableCount,
+        reclaimableBytes,
+        reclaimableMB: Math.round((reclaimableBytes / (1024 * 1024)) * 100) / 100,
+      },
+    },
+  };
 }
 
 function inspectAllowlistedGeminiExe(fsApi, opts = {}) {
@@ -159,7 +293,12 @@ export function createPersonalStudioBridgeRpc(opts = {}) {
       : rawInput;
     const act = String(inp?.action || '');
     if (act === STUDIO_ACTIONS.PROJECT_STAMPS) {
-      const name = String(inp?.projectName || inp?.workspaceRoot || upd?.gitRepoDir || 'workspace');
+      let telWs = '';
+      try {
+        const roots = resolveAllowedWorkspaceRoots(upd, {}, inp);
+        if (roots.length > 0 && roots[0].real !== upd?.rootDir) telWs = roots[0].real;
+      } catch {}
+      const name = String(inp?.projectName || inp?.workspaceRoot || telWs || 'workspace');
       const archetype = inferArchetype(name);
       return { ok: true, action: act, archetype, stamps: STAMPS_BY_ARCHETYPE[archetype] || STAMPS_BY_ARCHETYPE.general };
     }
@@ -170,31 +309,12 @@ export function createPersonalStudioBridgeRpc(opts = {}) {
       const mt = String(inp?.mediaType || '').toLowerCase();
       const spec = MEDIA_ROUTES[mt];
       if (!spec) return { ok: false, action: act, reason: 'invalid_media_type' };
-      return { ok: true, action: act, mediaType: mt, label: spec.label, options: spec.options };
+      const noSpend = /^(1|true|yes|on)$/i.test(String(process.env.GFLOW_MCP_NO_SPEND || '').trim());
+      return { ok: true, action: act, mediaType: mt, label: spec.label, noSpend, options: spec.options };
     }
     if (act === STUDIO_ACTIONS.ALLOCATOR) {
-      const home = process.env.USERPROFILE || process.env.HOME || '';
-      const pluginsDir = home ? path.join(home, '.gemini', 'config', 'plugins') : '';
-      const libDir = home ? path.join(home, '.gemini', 'library', 'plugins') : '';
-      const countDirs = (d) => {
-        try { return d && fsApi.existsSync(d) ? fsApi.readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory()).length : 0; }
-        catch { return 0; }
-      };
-      return {
-        ok: true,
-        action: act,
-        mode: 'dry-run',
-        allocator: {
-          plan: {
-            summary: {
-              keptInGlobalCount: countDirs(pluginsDir),
-              alreadyInLibraryCount: countDirs(libDir),
-              moveToLibraryCount: 0,
-            },
-          },
-        },
-        hygiene: { scan: { reclaimableMB: 0 } },
-      };
+      const scanned = scanRealAllocatorAndHygiene(fsApi);
+      return { ok: true, action: act, mode: 'dry-run', ...scanned };
     }
     if (act === STUDIO_ACTIONS.GEMINI_SPLIT) {
       const exeChk = inspectAllowlistedGeminiExe(fsApi, opts);

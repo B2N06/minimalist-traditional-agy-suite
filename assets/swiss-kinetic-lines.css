@@ -8,7 +8,7 @@ html[data-ag-cs-style]:not(#_):not([data-ag-cs-palette="host"]) :is(.ag-cs-rippl
 }
 
 /* Base positioning & Swiss grid card surface contract (SPEC-v1.md 5.1) */
-html[data-ag-cs-style]:not(#_):not([data-ag-cs-palette="host"]) :is(.swiss-grid-card,.ag-cs-quota-card,[data-testid="changed-files-card-header"],[data-testid="agent-input-box"],[data-testid="model-selector-trigger"],[data-testid="permissions-selector-trigger"],[data-testid="input-send-button"],.swiss-trace-btn,[data-swiss-trace]) {
+html[data-ag-cs-style]:not(#_):not([data-ag-cs-palette="host"]) :is(.swiss-grid-card,.ag-cs-quota-card,[data-testid="step-plan"],[data-testid="changed-files-card-header"],[data-testid="conversation-navigator-group-card"],[data-testid="agent-input-box"],[data-testid="model-selector-trigger"],[data-testid="permissions-selector-trigger"],[data-testid="input-send-button"],[data-testid="send-button"],.swiss-trace-btn,[data-swiss-trace]) {
   position: relative;
 }
 
@@ -87,7 +87,7 @@ html[data-ag-cs-style]:not(#_):not([data-ag-cs-palette="host"]) :is([data-testid
   }
 }
 
-html[data-ag-cs-style]:not(#_):not([data-ag-cs-palette="host"])[data-ag-swiss-kinetic="1"][data-ag-cs-stream-active="1"]:not([data-ag-cs-win-blur="1"]):not([data-ag-cs-doc-hidden="1"]) :is([data-testid="conversation-view"],.surface-composer-card)::before {
+html[data-ag-cs-style]:not(#_):not([data-ag-cs-palette="host"])[data-ag-swiss-kinetic="1"][data-ag-cs-stream-active="1"]:not([data-ag-cs-win-blur="1"]):not([data-ag-cs-doc-hidden="1"]) [data-testid="conversation-view"]::before {
   content: "";
   position: absolute;
   inset: -1px 0 auto 0;

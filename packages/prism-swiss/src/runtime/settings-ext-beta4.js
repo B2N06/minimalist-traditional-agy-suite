@@ -522,6 +522,7 @@
       (!qs(rootEl, '[data-ag-cs-row="telemetryModule"]') || qs(rootEl, '[data-ag-cs-row="telemetryQuotaMode"]')) &&
       (!qs(rootEl, '[data-ag-cs-row="sidebarNavFold"]') || qs(rootEl, '[data-ag-cs-row="projectPartitions"]'))
     ) {
+      try { (G.__agPrismSwissSettingsSuite || (typeof window !== 'undefined' && window.__agPrismSwissSettingsSuite))?.sync?.(rootEl, ctx); } catch {}
       return true;
     }
 

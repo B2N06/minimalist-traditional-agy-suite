@@ -238,3 +238,48 @@ test('4. Project adaptive Swiss stamps return 4 traditional-color stamps per arc
   assert.equal(gh.stamps.length, 4);
   assert.ok(gh.stamps.some((s) => s.id === 'security-audit'));
 });
+
+test('5. Library allocator never deletes source plugin on EPERM locked move', () => {
+  const base = makeTempDir('studio-eperm-');
+  try {
+    const pluginsDir = path.join(base, 'config', 'plugins');
+    const libraryPluginsDir = path.join(base, 'library', 'plugins');
+    const projectsDir = path.join(base, 'config', 'projects');
+    const stateDir = path.join(base, 'state');
+    const hostConfigPath = path.join(base, 'config', 'config.json');
+    for (const d of [pluginsDir, projectsDir, stateDir]) fs.mkdirSync(d, { recursive: true });
+    fs.writeFileSync(hostConfigPath, JSON.stringify({ theme: 'swiss' }), 'utf8');
+    const lockedDir = path.join(pluginsDir, 'locked-plugin');
+    fs.mkdirSync(lockedDir, { recursive: true });
+    fs.writeFileSync(path.join(lockedDir, 'plugin.json'), '{"name":"locked-plugin"}', 'utf8');
+
+    const fakeFs = {
+      ...fs,
+      renameSync: (src, dst) => {
+        if (src === lockedDir) {
+          const e = new Error('EPERM: operation not permitted');
+          e.code = 'EPERM';
+          throw e;
+        }
+        return fs.renameSync(src, dst);
+      },
+    };
+    const res = applyLibraryAllocation({
+      pluginsDir,
+      libraryPluginsDir,
+      projectsDir,
+      stateDir,
+      hostConfigPath,
+      projects: [],
+      dryRun: false,
+      skipLocked: true,
+      fs: fakeFs,
+    });
+    assert.equal(res.ok, true);
+    assert.equal(res.lockedCount, 1);
+    assert.equal(fs.existsSync(path.join(lockedDir, 'plugin.json')), true, 'locked source plugin must remain intact on EPERM');
+    assert.equal(fs.existsSync(path.join(libraryPluginsDir, 'locked-plugin')), false, 'locked plugin must not be partially copied to library');
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});

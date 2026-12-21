@@ -8,7 +8,8 @@ import { MEDIA_TYPES } from './media-router.mjs';
 
 const VAULT_REL_SEGS = Object.freeze(['assets', 'studio-vault']);
 const SAFE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-const SAFE_MEDIA_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
+const SAFE_MEDIA_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+const MAX_META_BYTES = 256 * 1024;
 export const MAX_ASSET_BYTES = 50 * 1024 * 1024;
 
 function isBadPath(s) {
@@ -69,7 +70,8 @@ function assertNoSymlinkChain(rootReal, relSegments, fsApi = fs) {
 
 function safeFileName(rawName, fallbackExt = '.bin') {
   const base = path.basename(String(rawName || 'asset')).replace(/[^A-Za-z0-9._\-\u4e00-\u9fff]/g, '_');
-  const cleaned = base.replace(/^\.+/, '') || 'asset';
+  let cleaned = base.replace(/^\.+/, '').slice(0, 96) || 'asset';
+  if (cleaned.toLowerCase().endsWith('.meta.json')) cleaned += '.dat';
   return path.extname(cleaned) ? cleaned : cleaned + fallbackExt;
 }
 
@@ -119,7 +121,11 @@ export function recordVaultAsset(projectRoot, entry = {}, opts = {}) {
 
   const allowedSourceRoots = [
     rootReal,
-    ...(Array.isArray(opts.allowedSourceRoots) ? opts.allowedSourceRoots.map((r) => path.resolve(r)) : []),
+    ...(Array.isArray(opts.allowedSourceRoots)
+      ? opts.allowedSourceRoots.map((r) => {
+          try { return fsApi.realpathSync(path.resolve(r)); } catch { return path.resolve(r); }
+        })
+      : []),
   ];
 
   let storedFilePath = '';
@@ -231,8 +237,10 @@ export function listVaultAssets(projectRoot, filter = {}, opts = {}) {
       const mp = path.join(sub, ent.name);
       try {
         const mSt = fsApi.lstatSync(mp);
-        if (mSt.isSymbolicLink()) continue;
-        const meta = JSON.parse(fsApi.readFileSync(mp, 'utf8'));
+        if (mSt.isSymbolicLink() || !mSt.isFile() || mSt.size > MAX_META_BYTES) continue;
+        const parsed = JSON.parse(fsApi.readFileSync(mp, 'utf8'));
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) continue;
+        const meta = redactRecursive(parsed);
         if (wantEngine && String(meta.engine || '').toLowerCase() !== wantEngine) continue;
         if (query) {
           const hay = `${meta.id} ${meta.prompt} ${meta.model} ${meta.flowMediaId || ''}`.toLowerCase();
@@ -252,7 +260,8 @@ export function buildAssetFollowupAction(meta, action) {
   const act = String(action || '').trim().toLowerCase();
   const safePrompt = redactSecrets(String(meta.prompt || '')).replace(/[\0\r\n]+/g, ' ').trim();
   const safeMediaId = meta.flowMediaId && SAFE_MEDIA_ID_RE.test(String(meta.flowMediaId)) ? String(meta.flowMediaId) : null;
-  const safePath = !isBadPath(meta.filePath) ? String(meta.filePath).trim() : '';
+  const rawPath = !isBadPath(meta.filePath) ? String(meta.filePath).trim() : '';
+  const safePath = rawPath && path.isAbsolute(rawPath) && !rawPath.startsWith('-') ? rawPath : '';
   const targetSubcmd = String(meta.mediaType || '').toLowerCase() === 'video' ? 'video' : 'image';
 
   if (act === 'reuse_prompt') {
@@ -275,7 +284,7 @@ export function buildAssetFollowupAction(meta, action) {
   }
   if (act === 'flow_i2v') {
     if (!safePath) return { ok: false, action: act, reason: 'missing_source_image_path', sourceAssetId: meta.id };
-    const promptArg = safePrompt.slice(0, 240) || 'Animate this frame smoothly';
+    const promptArg = safePrompt.replace(/^-+/, '').trim().slice(0, 240) || 'Animate this frame smoothly';
     const argv = ['gflow', 'video', 'generate', promptArg, '--initial-frame', safePath];
     return {
       ok: true,

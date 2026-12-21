@@ -529,10 +529,18 @@ export async function executeRepoAction(upd, rawInput = {}, secondArg = undefine
     rawInput?.action === 'handoff.pollStatus' ||
     rawInput?.action === 'handoff.launchGeminiEscape'
   ) {
-    return handleHandoffRepoAction(upd, rawInput);
+    try {
+      return await handleHandoffRepoAction(upd, rawInput);
+    } catch (err) {
+      return { ok: false, action: rawInput.action, error: sanitizeSecretText(err?.message || 'handoff_rpc_error'), reason: 'handoff_rpc_error' };
+    }
   }
   if (typeof rawInput?.action === 'string' && rawInput.action.startsWith('studio.')) {
-    return handleStudioRepoAction(upd, rawInput);
+    try {
+      return await handleStudioRepoAction(upd, rawInput);
+    } catch (err) {
+      return { ok: false, action: rawInput.action, error: sanitizeSecretText(err?.message || 'studio_rpc_error'), reason: 'studio_rpc_error' };
+    }
   }
   if (
     rawInput?.action === 'storage-health' ||

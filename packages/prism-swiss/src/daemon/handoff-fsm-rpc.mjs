@@ -144,17 +144,68 @@ function makeFsApi(opts = {}) {
   };
 }
 
-export function resolveAllowedWorkspaceRoots(upd, opts = {}) {
-  const fsApi = makeFsApi(opts);
-  const rawList = [];
-  if (Array.isArray(opts.allowedRoots)) {
-    rawList.push(...opts.allowedRoots);
-  } else {
+function toLocalWorkspaceDir(raw) {
+  let s = typeof raw === 'string' ? raw.trim() : '';
+  if (!s) return '';
+  if (/^file:\/\//i.test(s)) {
+    try {
+      const u = new URL(s);
+      if (u.protocol !== 'file:' || (u.hostname && u.hostname.toLowerCase() !== 'localhost')) return '';
+      let p = decodeURIComponent(u.pathname || '');
+      if (process.platform === 'win32' && /^\/[A-Za-z]:(?:\/|$)/.test(p)) p = p.slice(1);
+      s = process.platform === 'win32' ? p.replace(/\//g, '\\') : p;
+    } catch { return ''; }
+  }
+  return isBadPath(s) || hasDotDot(s) || !path.isAbsolute(s) ? '' : s;
+}
+
+function collectTelemetryWorkspaceRoots(upd, rawInput = {}) {
+  const tel = upd?.telemetry;
+  if (!tel || typeof tel !== 'object') return [];
+  const rawCid = typeof rawInput?.cascadeId === 'string' ? rawInput.cascadeId.trim() : '';
+  const cid = rawCid.toLowerCase();
+  const pri = [], rest = [];
+  const push = (it, hit) => {
+    if (!it || typeof it !== 'object') return;
+    const arr = Array.isArray(it.workspaces) ? it.workspaces : (Array.isArray(it.trajectoryMetadata?.workspaces) ? it.trajectoryMetadata.workspaces : []);
+    for (const u of [...arr, it.workspaceUri, it.workspacePath, it.trajectoryMetadata?.workspaceUri]) {
+      const p = toLocalWorkspaceDir(typeof u === 'string' ? u : (u?.workspaceFolderAbsoluteUri || u?.gitRootAbsoluteUri || u?.uri || u?.path || ''));
+      if (p) (hit ? pri : rest).push(p);
+    }
+  };
+  const scanPack = (pk) => {
+    if (!pk || typeof pk !== 'object') return;
+    if (cid && pk.byId instanceof Map) push(pk.byId.get(rawCid) || pk.byId.get(cid), true);
+    if (Array.isArray(pk.list)) for (const it of pk.list.slice(0, 32)) push(it, Boolean(cid && String(it?.id || '').toLowerCase() === cid));
+  };
+  for (const cache of [tel._backendSummariesCache, tel._scopedSummariesCache]) {
+    if (!cache || typeof cache !== 'object') continue;
+    if (cache instanceof Map) {
+      for (const e of [...cache.values()].sort((a, b) => (Number(b?.at) || 0) - (Number(a?.at) || 0))) scanPack(e?.pack || e);
+    } else scanPack(cache);
+  }
+  try {
+    const warm = typeof tel.getWarmReaderSummaries === 'function' ? tel.getWarmReaderSummaries() : null;
+    if (warm && typeof warm === 'object') {
+      const ents = warm instanceof Map ? [...warm.entries()] : Object.entries(warm);
+      for (const [k, s] of ents.slice(0, 64)) push(s, Boolean(cid && (String(k).toLowerCase() === cid || String(s?.cascadeId || s?.id || '').toLowerCase() === cid)));
+    }
+  } catch {}
+  return pri.concat(rest);
+}
+
+export function resolveAllowedWorkspaceRoots(upd, opts = {}, rawInput = {}) {
+  const fsApi = makeFsApi(opts), rawList = [];
+  if (Array.isArray(opts.allowedRoots)) rawList.push(...opts.allowedRoots);
+  else {
+    rawList.push(...collectTelemetryWorkspaceRoots(upd, rawInput));
     if (Array.isArray(upd?.allowedWorkspaceRoots)) rawList.push(...upd.allowedWorkspaceRoots);
     if (Array.isArray(upd?.handoffAllowedRoots)) rawList.push(...upd.handoffAllowedRoots);
-    try { const g = typeof upd?.resolveGitRepoDir === 'function' ? upd.resolveGitRepoDir() : null; if (g) rawList.push(g); } catch {}
-    if (typeof upd?.gitRepoDir === 'string' && upd.gitRepoDir.trim()) rawList.push(upd.gitRepoDir);
-    if (typeof upd?.rootDir === 'string' && upd.rootDir.trim()) rawList.push(upd.rootDir);
+    if (!rawList.length) {
+      try { const g = typeof upd?.resolveGitRepoDir === 'function' ? upd.resolveGitRepoDir() : null; if (g) rawList.push(g); } catch {}
+      if (typeof upd?.gitRepoDir === 'string' && upd.gitRepoDir.trim()) rawList.push(upd.gitRepoDir);
+      if (typeof upd?.rootDir === 'string' && upd.rootDir.trim()) rawList.push(upd.rootDir);
+    }
   }
   const seen = new Set(), out = [];
   for (const cand of rawList) {
@@ -235,11 +286,13 @@ function ensureSafeSubdirs(fsApi, workspaceReal, segments) {
     try { st = fsApi.lstatSync(cur); } catch (e) { if (e?.code !== 'ENOENT') return { ok: false, reason: 'mkdir_stat_failed' }; }
     if (!st) {
       try { fsApi.mkdirSync(cur); } catch (e) { if (e?.code !== 'EEXIST') return { ok: false, reason: 'mkdir_failed' }; }
-      st = fsApi.lstatSync(cur);
+      try { st = fsApi.lstatSync(cur); } catch { return { ok: false, reason: 'mkdir_stat_failed' }; }
     }
     if (st.isSymbolicLink()) return { ok: false, reason: 'symlink_rejected' };
     if (!st.isDirectory()) return { ok: false, reason: 'not_a_directory' };
-    if (!isInside(workspaceReal, fsApi.realpathSync(cur), true)) return { ok: false, reason: 'path_traversal' };
+    let realCur;
+    try { realCur = fsApi.realpathSync(cur); } catch { return { ok: false, reason: 'realpath_failed' }; }
+    if (!isInside(workspaceReal, realCur, true)) return { ok: false, reason: 'path_traversal' };
   }
   return { ok: true, dirPath: cur };
 }
@@ -267,8 +320,15 @@ function readSafeFile(fsApi, workspaceReal, segments) {
   const chk = inspectChildChain(fsApi, workspaceReal, segments, 'file');
   if (!chk.ok) return chk;
   if (!chk.exists) return { ok: true, exists: false, mtimeMs: 0, sha256: '', size: 0, text: '' };
-  const buf = fsApi.readFileSync(chk.targetPath);
-  return { ok: true, exists: true, mtimeMs: Number(chk.stat.mtimeMs) || 0, sha256: sha256Buf(buf), size: buf.length, buf, text: buf.subarray(0, MAX_SCAN_BYTES).toString('utf8') };
+  if (Number(chk.stat?.size) > MAX_SCAN_BYTES) return { ok: false, reason: 'file_too_large' };
+  let buf;
+  try {
+    buf = fsApi.readFileSync(chk.targetPath);
+  } catch (e) {
+    return { ok: false, reason: e?.code === 'ENOENT' ? 'file_disappeared' : 'read_failed' };
+  }
+  if (buf.length > MAX_SCAN_BYTES) return { ok: false, reason: 'file_too_large' };
+  return { ok: true, exists: true, mtimeMs: Number(chk.stat.mtimeMs) || 0, sha256: sha256Buf(buf), size: buf.length, buf, text: buf.toString('utf8') };
 }
 
 export function createHandoffFsmRpc(opts = {}) {
@@ -277,9 +337,15 @@ export function createHandoffFsmRpc(opts = {}) {
   const fsApi = makeFsApi(opts);
   const spawnFn = typeof opts.spawn === 'function' ? opts.spawn : spawn;
 
-  function prepareArchive(upd, rawInput = {}) {
+  const unwrapInput = (rawInput = {}) =>
+    rawInput?.input && typeof rawInput.input === 'object' && !Array.isArray(rawInput.input)
+      ? { ...rawInput.input, ...rawInput }
+      : rawInput;
+
+  function prepareArchive(upd, rawArg = {}) {
+    const rawInput = unwrapInput(rawArg);
     const act = HANDOFF_ACTIONS.PREPARE_ARCHIVE;
-    const ws = validateWorkspaceRoot(rawInput?.workspaceRoot, resolveAllowedWorkspaceRoots(upd, opts), fsApi);
+    const ws = validateWorkspaceRoot(rawInput?.workspaceRoot, resolveAllowedWorkspaceRoots(upd, opts, rawInput), fsApi);
     if (!ws.ok) return failRes(act, ws.reason);
     const root = ws.workspaceReal;
     const hSnap = readSafeFile(fsApi, root, ['HANDOFF.md']);
@@ -311,10 +377,11 @@ export function createHandoffFsmRpc(opts = {}) {
     };
   }
 
-  function pollStatus(upd, rawInput = {}) {
+  function pollStatus(upd, rawArg = {}) {
+    const rawInput = unwrapInput(rawArg);
     const act = HANDOFF_ACTIONS.POLL_STATUS;
     const runId = typeof rawInput?.runId === 'string' ? rawInput.runId.trim() : '';
-    const ws = validateWorkspaceRoot(rawInput?.workspaceRoot, resolveAllowedWorkspaceRoots(upd, opts), fsApi);
+    const ws = validateWorkspaceRoot(rawInput?.workspaceRoot, resolveAllowedWorkspaceRoots(upd, opts, rawInput), fsApi);
     if (!ws.ok) return failRes(act, ws.reason, { runId });
     const root = ws.workspaceReal;
     const hSnap = readSafeFile(fsApi, root, ['HANDOFF.md']);
@@ -324,7 +391,7 @@ export function createHandoffFsmRpc(opts = {}) {
 
     const base = rawInput?.baseline && typeof rawInput.baseline === 'object' ? rawInput.baseline : {};
     const baseExisted = Boolean(base.existed), baseMtime = Number(base.mtimeMs) || 0, baseSha = String(base.sha256 || '');
-    const lBaseEx = Boolean(base.lessonsExisted), lBaseMt = Number(base.lessonsMtimeMs) || baseMtime, lBaseSha = String(base.lessonsSha256 || '');
+    const lBaseEx = Boolean(base.lessonsExisted), lBaseMt = Number.isFinite(Number(base.lessonsMtimeMs)) && Number(base.lessonsMtimeMs) > 0 ? Number(base.lessonsMtimeMs) : 0, lBaseSha = String(base.lessonsSha256 || '');
     const lessonsUpdated = Boolean(lSnap.exists && lSnap.size > 0 && (!lBaseEx || (lSnap.mtimeMs >= lBaseMt && lSnap.sha256 !== lBaseSha)));
 
     const lSec = lessonsUpdated ? scanSecretPatterns(lSnap.text) : { detected: false };
@@ -357,10 +424,11 @@ export function createHandoffFsmRpc(opts = {}) {
     return { ok: true, action: act, runId, ready, stable, mtimeMs: hSnap.mtimeMs, sha256: hSnap.sha256, size: hSnap.size, secretWarning, lessonsUpdated, observation, reason };
   }
 
-  function launchGeminiEscape(upd, rawInput = {}) {
+  function launchGeminiEscape(upd, rawArg = {}) {
+    const rawInput = unwrapInput(rawArg);
     const act = HANDOFF_ACTIONS.LAUNCH_GEMINI_ESCAPE;
     const exeChk = inspectGeminiExe(fsApi, opts);
-    const ws = validateWorkspaceRoot(rawInput?.workspaceRoot, resolveAllowedWorkspaceRoots(upd, opts), fsApi);
+    const ws = validateWorkspaceRoot(rawInput?.workspaceRoot, resolveAllowedWorkspaceRoots(upd, opts, rawInput), fsApi);
     if (!ws.ok) {
       return failRes(act, ws.reason, { launched: false, geminiInstalled: exeChk.installed, handoffFresh: false, brief: '' });
     }
@@ -373,38 +441,21 @@ export function createHandoffFsmRpc(opts = {}) {
     const handoffFresh = Boolean(hSnap.exists && nowAt - hSnap.mtimeMs <= HANDOFF_FRESH_MS);
     const brief = buildEscapeBrief(root, hSnap, nowAt, rawInput);
     if (rawInput?.dryCheck === true) {
-      return {
-        ok: true,
-        action: act,
-        launched: false,
-        geminiInstalled: exeChk.installed,
-        handoffFresh,
-        brief,
-        reason: exeChk.installed ? (handoffFresh ? 'fresh_ready' : 'stale_or_missing') : exeChk.reason,
-      };
+      return { ok: true, action: act, launched: false, geminiInstalled: exeChk.installed, handoffFresh, brief, reason: exeChk.installed ? (handoffFresh ? 'fresh_ready' : 'stale_or_missing') : exeChk.reason };
     }
-    if (!exeChk.installed) {
-      return failRes(act, exeChk.reason, { launched: false, geminiInstalled: false, handoffFresh, brief });
-    }
+    if (!exeChk.installed) return failRes(act, exeChk.reason, { launched: false, geminiInstalled: false, handoffFresh, brief });
     try {
       const child = spawnFn(exeChk.exePath, [], { detached: true, stdio: 'ignore', windowsHide: false });
-      if (typeof child?.on === 'function') child.on('error', () => {});
+      child?.on?.('error', () => {});
       child?.unref?.();
     } catch {
       return failRes(act, 'spawn_failed', { launched: false, geminiInstalled: true, handoffFresh, brief });
     }
-    return {
-      ok: true,
-      action: act,
-      launched: true,
-      geminiInstalled: true,
-      handoffFresh,
-      brief,
-      reason: 'launched',
-    };
+    return { ok: true, action: act, launched: true, geminiInstalled: true, handoffFresh, brief, reason: 'launched' };
   }
 
-  const handleAction = (upd, rawInput = {}) => {
+  const handleAction = (upd, rawArg = {}) => {
+    const rawInput = unwrapInput(rawArg);
     if (rawInput?.action === HANDOFF_ACTIONS.PREPARE_ARCHIVE) return prepareArchive(upd, rawInput);
     if (rawInput?.action === HANDOFF_ACTIONS.POLL_STATUS) return pollStatus(upd, rawInput);
     if (rawInput?.action === HANDOFF_ACTIONS.LAUNCH_GEMINI_ESCAPE) return launchGeminiEscape(upd, rawInput);

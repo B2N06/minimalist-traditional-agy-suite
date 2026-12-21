@@ -1,9 +1,40 @@
 // Minimalist Traditional-Color agy suite — Phase 3 Pinned Single-Session Gemini Web Prompt Enhancer & Concept Guide.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 import { redactSecrets } from '../hooks/session-handoff-detect.mjs';
+
+function assertNoSymlinkAncestors(targetPath, fsApi = fs) {
+  const abs = path.resolve(targetPath);
+  const { root } = path.parse(abs);
+  const segs = abs.slice(root.length).split(path.sep).filter(Boolean);
+  let cur = root;
+  for (const seg of segs) {
+    cur = path.join(cur, seg);
+    let st;
+    try { st = fsApi.lstatSync(cur); } catch (e) { if (e?.code === 'ENOENT') return; throw e; }
+    if (st.isSymbolicLink()) throw new Error('symlink_rejected');
+  }
+}
+
+function redactRecursive(val, depth = 0) {
+  if (depth > 8 || val === null || val === undefined) return val;
+  if (typeof val === 'string') return redactSecrets(val);
+  if (Array.isArray(val)) return val.slice(0, 64).map((x) => redactRecursive(x, depth + 1));
+  if (typeof val === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(val)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+      out[k] = redactRecursive(v, depth + 1);
+    }
+    return out;
+  }
+  return val;
+}
+
+const normCount = (v) => Math.max(0, Math.trunc(Number(v) || 0));
 
 export const DEFAULT_GEMINI_WEB_SESSION_URL = 'https://gemini.google.com/app';
 
@@ -56,6 +87,7 @@ function validateGeminiWebUrl(rawUrl) {
 }
 
 function writeJsonAtomicSafe(filePath, obj, fsApi = fs) {
+  assertNoSymlinkAncestors(filePath, fsApi);
   fsApi.mkdirSync(path.dirname(filePath), { recursive: true });
   try {
     const st = fsApi.lstatSync(filePath);
@@ -63,9 +95,14 @@ function writeJsonAtomicSafe(filePath, obj, fsApi = fs) {
   } catch (e) {
     if (e?.code !== 'ENOENT') throw e;
   }
-  const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}`;
-  fsApi.writeFileSync(tmp, JSON.stringify(obj, null, 2) + '\n', 'utf8');
-  fsApi.renameSync(tmp, filePath);
+  const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+  try {
+    fsApi.writeFileSync(tmp, JSON.stringify(obj, null, 2) + '\n', 'utf8');
+    fsApi.renameSync(tmp, filePath);
+  } catch (err) {
+    try { fsApi.unlinkSync(tmp); } catch {}
+    throw err;
+  }
 }
 
 export function loadPinnedSession(opts = {}) {
@@ -73,11 +110,12 @@ export function loadPinnedSession(opts = {}) {
   const stateDir = opts.stateDir || path.join(os.homedir(), '.gemini', 'config', 'plugins', 'personal-studio', 'state');
   const filePath = path.join(stateDir, 'gemini-web-session.json');
   try {
+    assertNoSymlinkAncestors(filePath, fsApi);
     const st = fsApi.lstatSync(filePath);
     if (!st.isSymbolicLink() && st.isFile()) {
       const data = JSON.parse(fsApi.readFileSync(filePath, 'utf8'));
       const valid = validateGeminiWebUrl(data?.sessionUrl);
-      if (valid) return { ...data, sessionUrl: valid, filePath };
+      if (valid) return { ...data, sessionUrl: valid, reusedCount: normCount(data?.reusedCount), filePath };
     }
   } catch {}
   const optValid = validateGeminiWebUrl(opts.sessionUrl) || DEFAULT_GEMINI_WEB_SESSION_URL;
@@ -95,7 +133,7 @@ export function savePinnedSession(sessionData, opts = {}) {
   const next = {
     sessionUrl: url,
     pinned: true,
-    reusedCount: Number(sessionData?.reusedCount || 0),
+    reusedCount: normCount(sessionData?.reusedCount),
     updatedAt: typeof opts.now === 'function' ? opts.now() : Date.now(),
   };
   writeJsonAtomicSafe(filePath, next, fsApi);
@@ -133,7 +171,7 @@ export async function enhancePromptWithGuide(rawInput, opts = {}) {
       const live = await opts.liveRunner({ prompt: sanitized, sessionUrl: session.sessionUrl, projectName });
       if (live && typeof live.optimizedPrompt === 'string' && live.optimizedPrompt.trim()) {
         const nextUrl = validateGeminiWebUrl(live.sessionUrl) || session.sessionUrl;
-        const nextCount = (session.reusedCount || 0) + 1;
+        const nextCount = normCount(session.reusedCount) + 1;
         const nextSession = opts.persist !== false
           ? savePinnedSession({ sessionUrl: nextUrl, reusedCount: nextCount }, opts)
           : { ...session, sessionUrl: nextUrl, reusedCount: nextCount };
@@ -144,7 +182,7 @@ export async function enhancePromptWithGuide(rawInput, opts = {}) {
           sessionUrl: nextSession.sessionUrl,
           reusedCount: nextSession.reusedCount,
           optimizedPrompt: redactSecrets(live.optimizedPrompt.trim()),
-          conceptGuide: live.conceptGuide || {
+          conceptGuide: live.conceptGuide ? redactRecursive(live.conceptGuide) : {
             domain: profile.label,
             summary: `围绕「${profile.label}」提炼核心概念与执行防线。`,
             coreConcepts: profile.concepts,
@@ -168,8 +206,8 @@ export async function enhancePromptWithGuide(rawInput, opts = {}) {
     .join('\n');
 
   const nextSession = opts.persist !== false
-    ? savePinnedSession({ sessionUrl: session.sessionUrl, reusedCount: (session.reusedCount || 0) + 1 }, opts)
-    : { ...session, reusedCount: (session.reusedCount || 0) + 1 };
+    ? savePinnedSession({ sessionUrl: session.sessionUrl, reusedCount: normCount(session.reusedCount) + 1 }, opts)
+    : { ...session, reusedCount: normCount(session.reusedCount) + 1 };
 
   return {
     ok: true,

@@ -8,7 +8,7 @@
 })(typeof globalThis < 'u' ? globalThis : window, function (G) {
   'use strict';
   const BAR_ID = 'ag-prism-swiss-studio-bar', CSS_ID = BAR_ID + '-css', CARD_ID = BAR_ID + '-card';
-  const STUDIO_CSS = '.ag-sb,.ag-sb-c{border:1px solid var(--s-border-hairline,#D5CEC0);border-radius:2px;backdrop-filter:none!important;box-shadow:none!important;font:11.5px/1.35 sans-serif;font-variant-numeric:tabular-nums;pointer-events:auto!important}.ag-sb{position:relative;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:4px 8px;margin:0 0 6px;background:var(--s-surface-card,#FAF8F3);color:var(--s-text-primary,#1E1D1B);--a-burgundy:#7A2432;--a-zhuqing:#3B5E4B;--a-zheshi:#87562B;--a-huaqing:#35566B}[data-ag-cs-theme="dark"] .ag-sb,[data-ag-cs-theme="dark"] .ag-sb-c{background:var(--s-surface-card,#1C1A18);color:var(--s-text-primary,#E8E3D9);border-color:var(--s-border-hairline,#3A3530);--a-burgundy:#CE6A7B;--a-zhuqing:#78A68C;--a-zheshi:#D49B6A;--a-huaqing:#6B9AB8}.ag-sb-p{position:relative;border:1px solid var(--s-border-hairline,#D5CEC0);background:var(--s-surface-sidebar,#EFEAE0);color:inherit;padding:2px 7px;border-radius:2px;cursor:pointer;font-size:11px;pointer-events:auto!important;transition:transform .2s cubic-bezier(.22,1,.36,1)}[data-ag-cs-theme="dark"] .ag-sb-p,[data-ag-cs-theme="dark"] .ag-sb-col{background:var(--s-surface-sidebar,#25221F);border-color:var(--s-border-hairline,#3A3530)}.ag-sb-p::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--ac,var(--a-burgundy));transform:scaleX(0);transform-origin:0 50%;transition:transform .22s cubic-bezier(.22,1,.36,1)}.ag-sb-p:hover::after,.ag-sb-p:focus-visible::after{transform:scaleX(1)}.ag-sb-sep{width:1px;height:14px;background:var(--s-border-hairline,#D5CEC0);margin:0 2px}.ag-sb-c{position:fixed;right:18px;bottom:132px;z-index:2147483000!important;width:min(560px,92vw);max-height:70vh;overflow:auto;padding:10px 12px;background:var(--s-surface-card,#FAF8F3);color:var(--s-text-primary,#1E1D1B);pointer-events:auto!important}.ag-sb-g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.ag-sb-col{border:1px solid var(--s-border-hairline,#D5CEC0);padding:8px;background:var(--s-surface-sidebar,#EFEAE0)}.ag-sb-h{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--a-burgundy,#7A2432);padding-bottom:4px;font-weight:600}.ag-sb-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:8px}@media(prefers-reduced-motion:reduce){.ag-sb-p,.ag-sb-p::after{transition:none}}';
+  const STUDIO_CSS = '.ag-sb,.ag-sb-c{border:1px solid var(--s-border-hairline,#D5CEC0);border-radius:2px;backdrop-filter:none!important;box-shadow:none!important;font:11.5px/1.35 sans-serif;font-variant-numeric:tabular-nums;pointer-events:auto!important}.ag-sb{position:relative;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:4px 8px;margin:0 0 6px;background:var(--s-surface-card,#FAF8F3);color:var(--s-text-primary,#1E1D1B);--a-burgundy:#7A2432;--a-zhuqing:#3B5E4B;--a-zheshi:#87562B;--a-huaqing:#35566B}[data-ag-cs-theme="dark"] .ag-sb,[data-ag-cs-theme="dark"] .ag-sb-c{background:var(--s-surface-card,#1C1A18);color:var(--s-text-primary,#E8E3D9);border-color:var(--s-border-hairline,#3A3530);--a-burgundy:#CE6A7B;--a-zhuqing:#78A68C;--a-zheshi:#D49B6A;--a-huaqing:#6B9AB8}.ag-sb-p{position:relative;border:1px solid var(--s-border-hairline,#D5CEC0);background:var(--s-surface-sidebar,#EFEAE0);color:inherit;padding:2px 7px;border-radius:2px;cursor:pointer;font-size:11px;pointer-events:auto!important;transition:transform .2s cubic-bezier(.22,1,.36,1)}[data-ag-cs-theme="dark"] .ag-sb-p,[data-ag-cs-theme="dark"] .ag-sb-col{background:var(--s-surface-sidebar,#25221F);border-color:var(--s-border-hairline,#3A3530)}.ag-sb-p::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--ac,var(--a-burgundy));transform:scaleX(0);transform-origin:0 50%;transition:transform .22s cubic-bezier(.22,1,.36,1)}.ag-sb-p:hover::after,.ag-sb-p:focus-visible::after{transform:scaleX(1)}.ag-sb-sep{width:1px;height:14px;background:var(--s-border-hairline,#D5CEC0);margin:0 2px}.ag-sb-c{position:fixed;right:18px;bottom:148px;z-index:2147483000!important;width:min(560px,92vw);max-height:70vh;overflow:auto;padding:10px 12px;background:var(--s-surface-card,#FAF8F3);color:var(--s-text-primary,#1E1D1B);pointer-events:auto!important}.ag-sb-g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.ag-sb-col{border:1px solid var(--s-border-hairline,#D5CEC0);padding:8px;background:var(--s-surface-sidebar,#EFEAE0)}.ag-sb-h{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--a-burgundy,#7A2432);padding-bottom:4px;font-weight:600}.ag-sb-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:8px}@media(prefers-reduced-motion:reduce){.ag-sb-p,.ag-sb-p::after{transition:none}}';
   const DEF_STAMPS = [
     { id: 'prompt-guide', label: '提示词导读', accent: 'burgundy', prompt: '请优化当前任务提示词，并给出关键背景概念与执行前注意事项。' },
     { id: 'plan-slice', label: '切片规划', accent: 'huaqing', prompt: '请将当前需求拆解为可独立验证的最小垂直切片，并明确验收门禁。' },
@@ -26,7 +26,7 @@
 
   function createStudioBarController(opts = {}) {
     const W = opts.win || G, D = opts.doc || W?.document;
-    let destroyed = !1, barEl = null, styleEl = null, cardEl = null, cardKey = '', cardCleanups = [], stamps = DEF_STAMPS.slice(), lastGuide = null;
+    let destroyed = !1, barEl = null, styleEl = null, cardEl = null, cardKey = '', mountedHost = null, cardCleanups = [], stamps = DEF_STAMPS.slice(), lastGuide = null;
 
     const mk = (tag, cls, text, parent) => {
       const e = D.createElement(tag);
@@ -41,16 +41,20 @@
       const p = { action, input: { ...data } };
       return typeof b === 'function' ? Promise.resolve(b(p)) : b?.call ? Promise.resolve(b.call(p)) : Promise.resolve({ ok: !1, reason: 'repo_bridge_unavailable' });
     };
-    const clipUtf8 = (s, maxBytes = 2800) => {
+    const clipForRepoJson = (s, maxJsonChars = 2400) => {
       const str = String(s || '');
-      if (str.length * 3 <= maxBytes) return str;
-      let bytes = 0, out = '';
-      for (const ch of str) {
-        const b = ch.codePointAt(0) > 0x7ff ? 3 : ch.codePointAt(0) > 0x7f ? 2 : 1;
-        if (bytes + b > maxBytes) break;
-        bytes += b; out += ch;
+      try {
+        if (JSON.stringify(str).length <= maxJsonChars) return str;
+      } catch {
+        return str.slice(0, 600);
       }
-      return out;
+      let lo = 0, hi = str.length;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (JSON.stringify(str.slice(0, mid)).length <= maxJsonChars) lo = mid;
+        else hi = mid - 1;
+      }
+      return str.slice(0, lo);
     };
     const copyText = async (x) => {
       if (!x) return !1;
@@ -94,10 +98,10 @@
     const openCard = (title, buildBody, key = '') => {
       closeCard();
       if (destroyed || !D) return null;
-      const portal = D.getElementById?.('ag-prism-overlay-portal') || D.body || D.documentElement;
-      if (!portal) return null;
+      const mountRoot = D.body || D.documentElement;
+      if (!mountRoot) return null;
       cardKey = String(key || '');
-      cardEl = own(mk('div', 'ag-sb-c', null, portal));
+      cardEl = own(mk('div', 'ag-sb-c', null, mountRoot));
       cardEl.setAttribute('id', CARD_ID);
       cardEl.setAttribute('data-testid', CARD_ID);
       cardEl.setAttribute('role', 'dialog');
@@ -134,11 +138,19 @@
       return cardEl;
     };
 
+    const showRpcError = (title, res, key) => {
+      const reason = String(res?.reason || res?.error || (res?.timeout ? 'rpc_timeout' : 'bridge_offline'));
+      openCard(title, (root) => {
+        mk('div', 'ag-sb-col', `操作未完成：${reason}（请确认守护进程在线后重试）`, root);
+      }, key);
+    };
+
     const runPromptGuide = async (overrideText = '') => {
       if (cardEl && cardKey === 'prompt-guide' && !overrideText) { closeCard(); return { ok: !0, toggledClosed: !0 }; }
-      const draft = clipUtf8(overrideText || readDraft(), 2600);
-      const res = await callRepo('studio.promptGuide', { prompt: draft || '请帮我优化接下来的任务指令', projectName: clipUtf8(D?.title || '', 180) });
-      if (destroyed || !res?.ok) return res;
+      const draft = clipForRepoJson(overrideText || readDraft(), 2400);
+      const res = await callRepo('studio.promptGuide', { prompt: draft || '请帮我优化接下来的任务指令', projectName: clipForRepoJson(D?.title || '', 180) });
+      if (destroyed) return res;
+      if (!res?.ok) { showRpcError('提示词优化与导读 · 异常', res, 'prompt-guide-err'); return res; }
       lastGuide = res;
       openCard(`提示词优化与导读 · ${res.conceptGuide?.domain || ''}`, (root) => {
         const g = mk('div', 'ag-sb-g', null, root);
@@ -163,13 +175,19 @@
     };
 
     const runGeminiSplit = async (overrideText = '') => {
-      const text = clipUtf8(overrideText || readDraft(), 2600);
+      const text = clipForRepoJson(overrideText || readDraft(), 2400);
       // Dry-run first to get secret-redacted payload & copy while Antigravity still holds window focus, then spawn Gemini.exe
       const pre = await callRepo('studio.geminiSplit', { draft: text, dryRun: !0 });
       if (destroyed) return { ok: !1, reason: 'destroyed' };
       const copied = await copyText(pre?.payload || '');
       if (destroyed) return { ok: !1, reason: 'destroyed' };
+      if (!pre?.ok || pre?.geminiInstalled === !1) {
+        const failRes = { ...pre, ok: !1, copied };
+        showRpcError('Gemini 分屏 · 未能启动', failRes, 'gemini-split-err');
+        return failRes;
+      }
       const res = await callRepo('studio.geminiSplit', { draft: text });
+      if (!destroyed && !res?.ok) showRpcError('Gemini 分屏 · 未能启动', res, 'gemini-split-err');
       return { ...res, copied };
     };
 
@@ -177,8 +195,12 @@
       const key = `media:${mediaType}`;
       if (cardEl && cardKey === key) { closeCard(); return { ok: !0, toggledClosed: !0 }; }
       const res = await callRepo('studio.routeMedia', { mediaType });
-      if (destroyed || !res?.ok) return res;
+      if (destroyed) return res;
+      if (!res?.ok) { showRpcError('媒体引擎路由 · 异常', res, key + '-err'); return res; }
       openCard(`${res.label} · 选择生成引擎（每次询问）`, (root) => {
+        if (res.noSpend) {
+          mk('div', 'ag-sb-col', '已启用 GFLOW_MCP_NO_SPEND 零消耗保护：付费 Flow 积分通道将被门禁拦截。', root);
+        }
         const acts = mk('div', 'ag-sb-acts', null, root);
         for (const opt of res.options || []) {
           const b = mk('button', 'ag-sb-p', opt.label, acts);
@@ -196,16 +218,22 @@
 
     const renderBar = () => {
       if (destroyed || !D || !isSwiss(D, opts)) return !1;
-      const host = opts.hostEl || D.querySelector?.('[data-testid="agent-input-box"]') || D.body;
+      const host = opts.hostEl || D.querySelector?.('[data-testid="agent-input-box"],[data-testid="composer-editor"],.surface-composer') || null;
       if (!host) return !1;
       if (!styleEl || !styleEl.isConnected) {
-        styleEl = own(mk('style', '', STUDIO_CSS, D.head || D.body || host));
-        styleEl.id = CSS_ID;
+        styleEl = D.getElementById?.(CSS_ID) || null;
+        if (!styleEl) {
+          styleEl = own(mk('style', '', STUDIO_CSS, D.head || D.body || host));
+          styleEl.id = CSS_ID;
+        } else if (styleEl.textContent !== STUDIO_CSS) {
+          styleEl.textContent = STUDIO_CSS;
+        }
       }
       if (barEl && barEl.isConnected) barEl.remove();
       barEl = own(mk('div', 'ag-sb', null, null));
       barEl.id = BAR_ID;
       barEl.setAttribute('data-testid', BAR_ID);
+      mountedHost = host;
 
       for (const s of stamps) {
         const b = mk('button', 'ag-sb-p', s.label, barEl);
@@ -247,8 +275,10 @@
     const syncProjectStamps = async (projectName = '') => {
       const res = await callRepo('studio.projectStamps', { projectName: projectName || D?.title || '' });
       if (!destroyed && res?.ok && Array.isArray(res.stamps) && res.stamps.length) {
+        const sig = (arr) => arr.map((s) => `${s?.id || ''}:${s?.label || ''}:${s?.accent || ''}`).join('|');
+        const changed = sig(res.stamps) !== sig(stamps);
         stamps = res.stamps;
-        renderBar();
+        if (changed || !barEl || !barEl.isConnected) renderBar();
       }
       return res;
     };
@@ -257,7 +287,7 @@
       destroyed = !0;
       closeCard();
       try { barEl?.remove?.(); styleEl?.remove?.(); } catch {}
-      barEl = styleEl = null;
+      barEl = styleEl = mountedHost = null;
     };
 
     return {
@@ -268,7 +298,7 @@
       runMediaChooser,
       closeCard,
       destroy,
-      getDebugState: () => ({ mounted: !!(barEl && barEl.isConnected), cardOpen: !!(cardEl && cardEl.isConnected), stampCount: stamps.length, lastGuide }),
+      getDebugState: () => ({ mounted: !!(barEl && barEl.isConnected && (!mountedHost || mountedHost.isConnected !== !1)), cardOpen: !!(cardEl && cardEl.isConnected), stampCount: stamps.length, lastGuide }),
     };
   }
 

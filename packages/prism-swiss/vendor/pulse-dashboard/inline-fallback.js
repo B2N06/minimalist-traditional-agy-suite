@@ -339,13 +339,14 @@
       if (res.px !== null) pxM = res.px;
       if (res.resched && pTm !== null) sPl();
     };
+    let prevMetricsRes = null;
     const bHk = () => {
       const w = gW();
       if (!w) return;
       if (!mRes) {
         mRes = (id, pl) => {
           const it = PD.get(id);
-          if (!it) return;
+          if (!it) { if (isFn(prevMetricsRes) && prevMetricsRes !== mRes) prevMetricsRes(id, pl); return; }
           clrT(it.timer); PD.delete(id);
           const fin = (v) => { it.onSettle?.(); it.resolve(v); }, cache = gLm(), ctx = pl?.[QC];
           const prev = cache.get(it.cid || '')?.snap, gPv = () => (it.cid && SC.get(it.cid)) || (!it.cid ? lS : null);
@@ -385,10 +386,19 @@
               if ((it.cid ? (ins.cid === it.cid && lc === it.cid && (ml || !it.ne || it.ne === nav.nEp)) : (!ml && !ins.cid)) && ins.snap !== sy) apSn(ins, sy);
             }
           }
+          if (sy?.flowCredits && IS.size > 0 && (!sy.speed?.context || it.flowRefresh)) {
+            for (const ins of iV()) {
+              if (!isConn(gD(), ins.host)) continue;
+              if (ins.snap && ins.snap.flowCredits !== sy.flowCredits) apSn(ins, { ...ins.snap, flowCredits: sy.flowCredits });
+            }
+          }
           fin(sy);
         };
       }
-      if (w.__agPrismMetricsResolve !== mRes) w.__agPrismMetricsResolve = mRes;
+      if (w.__agPrismMetricsResolve !== mRes) {
+        if (isFn(w.__agPrismMetricsResolve)) prevMetricsRes = w.__agPrismMetricsResolve;
+        w.__agPrismMetricsResolve = mRes;
+      }
     };
 
     const cWt = () => { wTm = clrT(wTm); rTm = clrT(rTm); };
@@ -578,7 +588,7 @@
       return snap;
     };
     const gFb = (c, sc) => (c && SC.get(c)) || (!c && lS) || eSn(sc, c);
-    const iBy = (o) => !!(o?.force || o?.freshContext || o?.quotaRefresh);
+    const iBy = (o) => !!(o?.force || o?.freshContext || o?.quotaRefresh || o?.flowRefresh);
     const rSn = (inp, scN = null, onS = null, sUi = !1) => {
       const w = gW();
       bHk();
@@ -595,8 +605,8 @@
         return new Promise((resolve) => {
           if (PD.size >= mx(8, IS.size * 3)) { onS?.(); resolve(fb()); return; }
           const id = ++reqSeq;
-          const timer = setTimeout(() => { PD.delete(id); onS?.(); resolve(fb()); }, si.force || si.quotaRefresh ? 10000 : 4500);
-          PD.set(id, { resolve, timer, cid, context: gLm()[QC], onSettle: onS, syncUi: sUi, inc, ne: nav.nEp });
+          const timer = setTimeout(() => { PD.delete(id); onS?.(); resolve(fb()); }, si.flowRefresh ? 21000 : si.force || si.quotaRefresh ? 10000 : 4500);
+          PD.set(id, { resolve, timer, cid, context: gLm()[QC], onSettle: onS, syncUi: sUi, inc, ne: nav.nEp, flowRefresh: Boolean(si.flowRefresh) });
           try { w[MB](JSON.stringify({ id, input: si })); }
           catch { clrT(timer); PD.delete(id); onS?.(); resolve(fb()); }
         });

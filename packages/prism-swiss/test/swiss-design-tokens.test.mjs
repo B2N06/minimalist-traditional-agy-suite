@@ -382,7 +382,9 @@ test('4. 彻底去毛玻璃、哑光表面收敛、瑞士网格圆角/等宽数�
   assert.deepEqual(consumed, [
     '--c-accent-line',
     '--p-color-canghui-600',
+    '--p-color-moxian-800',
     '--p-color-shahui-300',
+    '--p-color-suhui-400',
     '--s-surface-canvas',
     '--s-surface-sidebar',
     '--s-text-primary',
