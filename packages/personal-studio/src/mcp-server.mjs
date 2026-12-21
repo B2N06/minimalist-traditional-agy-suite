@@ -121,8 +121,8 @@ const GFLOW_DIRECT_WIRE_PY = [
   '            raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.STORE_UNREADABLE)',
   '        headers = {"user-agent": ua, "accept-language": "en-US,en;q=0.9", "cookie": "; ".join(f"{n}={v}" for n, v in cookies)}',
   '        try:',
-  '            async with asyncio.timeout(12.5):',
-  '                async with httpx.AsyncClient(follow_redirects=False, trust_env=True, proxy=_resolve_proxy(), timeout=httpx.Timeout(6.0, connect=3.5), cookies=CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))) as client:',
+  '            async with asyncio.timeout(18.0):',
+  '                async with httpx.AsyncClient(follow_redirects=False, trust_env=True, proxy=_resolve_proxy(), timeout=httpx.Timeout(14.0, connect=6.0), cookies=CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))) as client:',
   '                    tokens = await flow_wire.shell_tokens(client, profile_dir, headers, "nzlxg")',
   '                    req = flow_wire.build_rpc_request("nzlxg", tokens, headers)',
   '                    resp = await client.send(req)',
@@ -199,7 +199,7 @@ export function parseGflowJsonOutput(rawText) {
 export function readLocalGflowCreditsWire(gflowBin, opts = {}) {
   const fsApi = opts.fs || fs;
   const spawnFn = typeof opts.spawn === 'function' ? opts.spawn : spawn;
-  const timeoutMs = Number.isFinite(opts.timeoutMs) && opts.timeoutMs > 0 ? opts.timeoutMs : 15000;
+  const timeoutMs = Number.isFinite(opts.timeoutMs) && opts.timeoutMs > 0 ? opts.timeoutMs : 20000;
   return new Promise((resolve) => {
     if (!gflowBin || !fsApi.existsSync(gflowBin)) {
       resolve({ ok: false, status: 'missing', reason: 'gflow_not_found', credits: null });

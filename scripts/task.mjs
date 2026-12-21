@@ -165,6 +165,10 @@ const TASKS = {
     desc: 'Run prism-swiss Ch23 Swiss Studio Bar & daemon studio.* bridge tests (Phases 2-4)',
     runs: [{ cwd: REPO_ROOT, args: ['--test', 'packages/prism-swiss/test/swiss-studio-bar.test.mjs'] }],
   },
+  'test:settings-suite': {
+    desc: 'Run prism-swiss Ch9 Personal Swiss Settings Suite & Dock slot tests',
+    runs: [{ cwd: REPO_ROOT, args: ['--test', 'packages/prism-swiss/test/swiss-settings-suite.test.mjs'] }],
+  },
   'allocator:dry-run': {
     desc: 'Preview 3-day central library plugin allocation & orphan IndexedDB cache hygiene (read-only)',
     runs: [{ cwd: REPO_ROOT, args: ['packages/personal-studio/bin/allocator-cli.mjs', '--dry-run'], passthrough: true }],
@@ -191,8 +195,8 @@ const TASKS = {
     runs: [{ cwd: REPO_ROOT, args: ['--test', 'tests/sync-live.test.mjs'] }],
   },
   test: {
-    desc: 'Run full Phase 1-4 verification suites (test:gates + tokens:validate + test:tokens + test:kinetic + test:telemetry + test:handoff + test:escape + test:hook + test:studio-bar + test:shortcut + test:fallback + test:studio + test:sync)',
-    sequence: ['test:gates', 'tokens:validate', 'test:tokens', 'test:kinetic', 'test:telemetry', 'test:handoff', 'test:escape', 'test:hook', 'test:studio-bar', 'test:shortcut', 'test:fallback', 'test:studio', 'test:sync'],
+    desc: 'Run full Phase 1-4 verification suites (test:gates + tokens:validate + test:tokens + test:kinetic + test:telemetry + test:handoff + test:escape + test:hook + test:studio-bar + test:settings-suite + test:shortcut + test:fallback + test:studio + test:sync)',
+    sequence: ['test:gates', 'tokens:validate', 'test:tokens', 'test:kinetic', 'test:telemetry', 'test:handoff', 'test:escape', 'test:hook', 'test:studio-bar', 'test:settings-suite', 'test:shortcut', 'test:fallback', 'test:studio', 'test:sync'],
   },
   'shortcut:dry-run': {
     desc: 'Preview Antigravity shortcut CDP flag matches & planned args (read-only, 0 disk writes)',

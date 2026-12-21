@@ -170,30 +170,28 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
   function readCompiledSettingsChannelAssets(opts = null) {
     const locPath = path.join(rootDir, 'i18n-locales.js');
     const setPath = path.join(rootDir, 'settings-panel.js');
-    if (!fs.existsSync(locPath) || !fs.existsSync(setPath)) {
-      return { sig: '', minRuntime: '', codeHash: '' };
-    }
-    const locTrPath = path.join(rootDir, 'src', 'runtime', 'i18n-tr-locale.js');
-    const brandPath = path.join(rootDir, 'assets', 'brand-mark-svg.js');
-    const i18nExtPath = path.join(rootDir, 'src', 'runtime', 'i18n-ext-beta4.js');
-    const setExtPath = path.join(rootDir, 'src', 'runtime', 'settings-ext-beta4.js');
-    const hasLocTr = fs.existsSync(locTrPath);
-    const hasBrand = fs.existsSync(brandPath);
-    const hasI18nExt = fs.existsSync(i18nExtPath);
-    const hasSetExt = fs.existsSync(setExtPath);
-    const sig = `${hasLocTr ? getFileSig(locTrPath) : '0'}|${getFileSig(locPath)}|${hasBrand ? getFileSig(brandPath) : '0'}|${getFileSig(setPath)}|${hasI18nExt ? getFileSig(i18nExtPath) : '0'}|${hasSetExt ? getFileSig(setExtPath) : '0'}`;
+    if (!fs.existsSync(locPath) || !fs.existsSync(setPath)) return { sig: '', minRuntime: '', codeHash: '' };
+    const rt = (...s) => path.join(rootDir, ...s);
+    const optFiles = [
+      ['locTr', 'src/runtime/i18n-tr-locale.js', rt('src', 'runtime', 'i18n-tr-locale.js')],
+      ['brand', 'assets/brand-mark-svg.js', rt('assets', 'brand-mark-svg.js')],
+      ['i18nExt', 'src/runtime/i18n-ext-beta4.js', rt('src', 'runtime', 'i18n-ext-beta4.js')],
+      ['setExt', 'src/runtime/settings-ext-beta4.js', rt('src', 'runtime', 'settings-ext-beta4.js')],
+      ['swissSet', 'src/runtime/swiss-settings-suite.js', rt('src', 'runtime', 'swiss-settings-suite.js')],
+    ].map(([k, rel, fp]) => [k, rel, fp, fs.existsSync(fp)]);
+    const byK = Object.fromEntries(optFiles.map(([k, rel, fp, ok]) => [k, { rel, fp, ok }]));
+    const sig = `${optFiles.map(([, , fp, ok]) => (ok ? getFileSig(fp) : '0')).join('|')}|${getFileSig(locPath)}|${getFileSig(setPath)}`;
     const cachePath = resolveBundleCachePathOption(opts);
     const curMem = bundleCache.getChannelMemCache('settings');
-    if (!cachePath && curMem && curMem.sig === sig && curMem.codeHash) {
-      return curMem;
-    }
+    if (!cachePath && curMem && curMem.sig === sig && curMem.codeHash) return curMem;
     const fileEntries = [];
-    if (hasLocTr) fileEntries.push({ rel: 'src/runtime/i18n-tr-locale.js', fullPath: locTrPath });
+    if (byK.locTr.ok) fileEntries.push({ rel: byK.locTr.rel, fullPath: byK.locTr.fp });
     fileEntries.push({ rel: 'i18n-locales.js', fullPath: locPath });
-    if (hasBrand) fileEntries.push({ rel: 'assets/brand-mark-svg.js', fullPath: brandPath });
-    if (hasI18nExt) fileEntries.push({ rel: 'src/runtime/i18n-ext-beta4.js', fullPath: i18nExtPath });
+    if (byK.brand.ok) fileEntries.push({ rel: byK.brand.rel, fullPath: byK.brand.fp });
+    if (byK.i18nExt.ok) fileEntries.push({ rel: byK.i18nExt.rel, fullPath: byK.i18nExt.fp });
     fileEntries.push({ rel: 'settings-panel.js', fullPath: setPath });
-    if (hasSetExt) fileEntries.push({ rel: 'src/runtime/settings-ext-beta4.js', fullPath: setExtPath });
+    if (byK.setExt.ok) fileEntries.push({ rel: byK.setExt.rel, fullPath: byK.setExt.fp });
+    if (byK.swissSet.ok) fileEntries.push({ rel: byK.swissSet.rel, fullPath: byK.swissSet.fp });
     return bundleCache.resolveChannelAssetsWithDiskCache({
       channelName: 'settings',
       sig,
@@ -201,24 +199,21 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
       opts,
       compileFn: () => {
         const parts = [];
-        if (hasLocTr) {
-          try { delete require.cache[require.resolve(locTrPath)]; } catch {}
-          const trData = require(locTrPath);
-          const trJson = JSON.stringify(trData).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-          const packedTr = packTextJsExpr(trJson, 5600);
-          parts.push(`globalThis.__agPrismI18nTr=JSON.parse(${packedTr});if(typeof window!=="undefined")window.__agPrismI18nTr=globalThis.__agPrismI18nTr`);
+        if (byK.locTr.ok) {
+          try { delete require.cache[require.resolve(byK.locTr.fp)]; } catch {}
+          const trJson = JSON.stringify(require(byK.locTr.fp)).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+          parts.push(`globalThis.__agPrismI18nTr=JSON.parse(${packTextJsExpr(trJson, 5600)});if(typeof window!=="undefined")window.__agPrismI18nTr=globalThis.__agPrismI18nTr`);
         }
         parts.push(minifySingleSource(fs.readFileSync(locPath, 'utf8'), { allowMemberProps: false }));
-        if (hasBrand) parts.push(minifySingleSource(fs.readFileSync(brandPath, 'utf8'), { allowMemberProps: false }));
-        if (hasI18nExt) {
-          try { delete require.cache[require.resolve(i18nExtPath)]; } catch {}
-          const extMod = require(i18nExtPath);
-          const extJson = JSON.stringify(extMod.TABLE).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-          const packedExt = packTextJsExpr(extJson, 5600);
-          parts.push(`(()=>{const L=['zh-CN','zh-TW','en','ja','ko','es','fr','de','tr'],I=Object.fromEntries(L.map((l,i)=>[l,i])),T=JSON.parse(${packedExt}),n=l=>{const r=typeof l==='string'?l.trim().toLowerCase().replace(/_/g,'-'):'';if(!r||r==='auto')return'en';if(r==='zh-tw'||r==='zh-hk'||r==='zh-mo'||r==='zh-hant'||r.startsWith('zh-hant-'))return'zh-TW';if(r==='zh'||r==='zh-cn'||r==='zh-hans'||r.startsWith('zh-')||r==='yue'||r.startsWith('yue-'))return'zh-CN';if(r==='tr'||r.startsWith('tr-')||r==='turkish'||r==='t\\u00fcrk\\u00e7e'||r==='turkce')return'tr';for(const c of['ja','ko','es','fr','de'])if(r===c||r.startsWith(c+'-'))return c;return'en'},g=l=>{const x=I[n(l)]??2,o={};for(const k of Object.keys(T))o[k]=T[k][x];return o},a={LOCALES:L,TABLE:T,normalizeLocale:n,getStrings:g,mergeIntoUiStrings:(b,l)=>Object.assign({},b||{},g(l))};globalThis.__agPrismI18nExtBeta4=a;if(typeof window!=='undefined')window.__agPrismI18nExtBeta4=a})()`);
+        if (byK.brand.ok) parts.push(minifySingleSource(fs.readFileSync(byK.brand.fp, 'utf8'), { allowMemberProps: false }));
+        if (byK.i18nExt.ok) {
+          try { delete require.cache[require.resolve(byK.i18nExt.fp)]; } catch {}
+          const extJson = JSON.stringify(require(byK.i18nExt.fp).TABLE).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+          parts.push(`(()=>{const L=['zh-CN','zh-TW','en','ja','ko','es','fr','de','tr'],I=Object.fromEntries(L.map((l,i)=>[l,i])),T=JSON.parse(${packTextJsExpr(extJson, 5600)}),n=l=>{const r=typeof l==='string'?l.trim().toLowerCase().replace(/_/g,'-'):'';if(!r||r==='auto')return'en';if(r==='zh-tw'||r==='zh-hk'||r==='zh-mo'||r==='zh-hant'||r.startsWith('zh-hant-'))return'zh-TW';if(r==='zh'||r==='zh-cn'||r==='zh-hans'||r.startsWith('zh-')||r==='yue'||r.startsWith('yue-'))return'zh-CN';if(r==='tr'||r.startsWith('tr-')||r==='turkish'||r==='t\\u00fcrk\\u00e7e'||r==='turkce')return'tr';for(const c of['ja','ko','es','fr','de'])if(r===c||r.startsWith(c+'-'))return c;return'en'},g=l=>{const x=I[n(l)]??2,o={};for(const k of Object.keys(T))o[k]=T[k][x];return o},a={LOCALES:L,TABLE:T,normalizeLocale:n,getStrings:g,mergeIntoUiStrings:(b,l)=>Object.assign({},b||{},g(l))};globalThis.__agPrismI18nExtBeta4=a;if(typeof window!=='undefined')window.__agPrismI18nExtBeta4=a})()`);
         }
         parts.push(minifySingleSource(fs.readFileSync(setPath, 'utf8'), { allowMemberProps: false }));
-        if (hasSetExt) parts.push(minifySingleSource(fs.readFileSync(setExtPath, 'utf8'), { allowMemberProps: false }));
+        if (byK.setExt.ok) parts.push(minifySingleSource(fs.readFileSync(byK.setExt.fp, 'utf8'), { allowMemberProps: false }));
+        if (byK.swissSet.ok) parts.push(minifySingleSource(fs.readFileSync(byK.swissSet.fp, 'utf8'), { allowMemberProps: false }));
         const minRuntime = parts.join(';\n');
         const codeHash = computeHash(minRuntime);
         return { minRuntime, codeHash };

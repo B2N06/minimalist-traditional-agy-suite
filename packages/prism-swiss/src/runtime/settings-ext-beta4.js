@@ -699,6 +699,7 @@
 
     rootEl.__extBeta4Sig = extSig;
     rootEl.__extBeta4Vals = { perfMode, ignoreRm, chatFont, chatFontCustom, codeFont, codeFontCustom, telQuotaMode };
+    try { (G.__agPrismSwissSettingsSuite || (typeof window !== 'undefined' && window.__agPrismSwissSettingsSuite))?.sync?.(rootEl, ctx); } catch {}
     return true;
   }
 
@@ -723,6 +724,7 @@
   function dispose(docOverride) {
     const doc = docOverride || (typeof document !== 'undefined' ? document : null);
     if (!doc) return;
+    try { (G.__agPrismSwissSettingsSuite || (typeof window !== 'undefined' && window.__agPrismSwissSettingsSuite))?.dispose?.(doc); } catch {}
     try { doc.getElementById?.(STYLE_ID)?.remove?.(); } catch {}
     try { doc.getElementById?.(DATALIST_ID)?.remove?.(); } catch {}
     try { doc.querySelectorAll?.('[data-ag-cs-ext-owned="1"], [data-ag-cs-ext-custom]')?.forEach?.((n) => n.remove?.()); } catch {}

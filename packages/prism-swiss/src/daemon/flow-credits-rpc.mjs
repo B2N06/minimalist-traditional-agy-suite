@@ -103,12 +103,12 @@ const READONLY_WIRE_PROBE_PY = [
   '        }',
   '        resolved_proxy = _resolve_proxy()',
   '        try:',
-  '            async with asyncio.timeout(12.5):',
+  '            async with asyncio.timeout(18.0):',
   '                async with httpx.AsyncClient(',
   '                    follow_redirects=False,',
   '                    trust_env=True,',
   '                    proxy=resolved_proxy,',
-  '                    timeout=httpx.Timeout(6.0, connect=3.5),',
+  '                    timeout=httpx.Timeout(14.0, connect=6.0),',
   '                    cookies=CookieJar(policy=DefaultCookiePolicy(allowed_domains=[])),',
   '                ) as client:',
   '                    tokens = await flow_wire.shell_tokens(client, profile_dir, headers, "nzlxg")',
@@ -470,7 +470,7 @@ export function createFlowCreditsController(opts = {}) {
 
 let defaultController = null;
 export function getDefaultFlowCreditsController() {
-  if (!defaultController) defaultController = createFlowCreditsController({ timeoutMs: 15_000 });
+  if (!defaultController) defaultController = createFlowCreditsController({ timeoutMs: 20_000 });
   return defaultController;
 }
 

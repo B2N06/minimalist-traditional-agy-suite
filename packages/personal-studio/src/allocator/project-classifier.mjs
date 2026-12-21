@@ -18,7 +18,7 @@ export const ARCHETYPE_PLUGIN_MAP = Object.freeze({
   'video-studio': ['gemini-api', 'ui-ux-pro-max', 'demolab'],
   'web-builder': ['ui-ux-pro-max', 'taste-skill', 'cloudflare', 'chrome-devtools-plugin', 'stitch-design', 'stitch-build', 'stitch-utilities'],
   'github-maint': ['egm', 'sonarqube', 'cloudflare', 'chrome-devtools-plugin', 'qodo'],
-  'daily-ops': ['gcalendar', 'gdocs', 'gdrive', 'gslides'],
+  'daily-ops': ['gcalendar', 'gdocs', 'gdrive', 'gsheets', 'gslides'],
   'science-lab': ['chemistry', 'genomics', 'science-overview', 'scientific-literature', 'structural-biology'],
   general: ['gemini-api'],
 });
