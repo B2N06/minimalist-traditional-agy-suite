@@ -33,10 +33,12 @@ function makeFakeDom() {
     }
     get id() { return this.attrs.get('id') || ''; }
     set id(v) { this.attrs.set('id', String(v || '')); }
+    get parentElement() { return this.parentNode; }
     get isConnected() { let c = this; while (c) { if (c === root) return true; c = c.parentNode; } return false; }
     setAttribute(k, v) { this.attrs.set(String(k), String(v)); }
     getAttribute(k) { return this.attrs.has(String(k)) ? this.attrs.get(String(k)) : null; }
     hasAttribute(k) { return this.attrs.has(String(k)); }
+    removeAttribute(k) { this.attrs.delete(String(k)); }
     appendChild(ch) { ch.parentNode = this; this.children.push(ch); return ch; }
     insertBefore(ch, ref) { ch.parentNode = this; const i = this.children.indexOf(ref); if (i >= 0) this.children.splice(i, 0, ch); else this.children.push(ch); return ch; }
     remove() { if (!this.parentNode) return; const i = this.parentNode.children.indexOf(this); if (i >= 0) this.parentNode.children.splice(i, 1); this.parentNode = null; }
@@ -49,6 +51,7 @@ function makeFakeDom() {
       return String(sel).split(',').some((p) => {
         const s = p.trim();
         if (s === 'textarea') return this.tagName === 'TEXTAREA';
+        if (s.startsWith('.')) return (this.className || '').split(/\s+/).includes(s.slice(1));
         const m = /^\[([^=\]]+)(?:="([^"]*)")?\]$/.exec(s);
         return Boolean(m && this.hasAttribute(m[1]) && (m[2] === undefined || this.getAttribute(m[1]) === m[2]));
       });
@@ -314,4 +317,88 @@ test('5. studio.allocator keeps all 7 CORE_UNIVERSAL_PLUGINS (incl. codex-migrat
   assert.equal(res.ok, true);
   assert.equal(res.allocator.plan.summary.keptInGlobalCount, 7, 'All 7 core universal plugins must remain in global');
   assert.equal(res.allocator.plan.summary.moveToLibraryCount, 1, 'Only cloudflare should be planned to move; symlink-evil ignored');
+});
+
+test('6. Vertical right utility rail pins send button far right, mirrors live telemetry/Flow & Enhance, supports fold & clean teardown', async () => {
+  const env = makeFakeDom();
+  const mkN = (tag, parent) => { const n = env.doc.createElement(tag); parent.appendChild(n); return n; };
+  // Add composer footer with left controls + right send wrapper
+  const footer = mkN('div', env.box);
+  footer.className = 'agy-composer-footer';
+  mkN('div', footer);
+  const sendWrap = mkN('div', footer);
+  const sendBtn = mkN('button', sendWrap);
+  sendBtn.setAttribute('data-testid', 'send-button');
+
+  let prevBridgeCalled = 0;
+  env.win.__agPulseExternalBridge = () => { prevBridgeCalled += 1; };
+  let flowRefreshCalls = 0;
+  env.win.__agPrismMetricsBridge = {
+    getMetrics: async (inp) => {
+      if (inp?.flowRefresh) flowRefreshCalls += 1;
+      return {
+        speed: { context: { usedFraction: 0.42, usedTokens: 42000, maxTokens: 100000, model: 'Gemini 3.1 Pro' }, tps: 55.2 },
+        groups: [{ name: 'Pro', windows: { '5h': { remainingFraction: 0.86 }, weekly: { remainingFraction: 0.91 } } }],
+        flowCredits: { ok: true, credits: 77, profile: 'default' },
+      };
+    },
+  };
+  let enhanceTriggered = 0;
+  const ctl = studioBar.createStudioBarController({
+    win: env.win,
+    doc: env.doc,
+    hostEl: env.box,
+    findEditor: () => env.editor,
+    repoBridge: (req) => executeRepoAction({}, req),
+    triggerEnhancement: () => { enhanceTriggered += 1; },
+  });
+
+  assert.equal(ctl.mount(), true);
+  const rail = env.doc.getElementById('ag-prism-swiss-studio-bar');
+  assert.ok(rail && rail.tagName === 'ASIDE' && rail.parentNode === env.body, 'Vertical rail must mount as standalone <aside> in body');
+  assert.equal(env.doc.documentElement.getAttribute(studioBar.RAIL_ATTR), '1');
+  assert.equal(sendWrap.getAttribute(studioBar.SEND_ATTR), '1', 'Send button wrapper must be tagged for far-right pinning');
+  assert.ok(studioBar.STUDIO_CSS.includes('order:99!important') && studioBar.STUDIO_CSS.includes('margin-left:auto!important'));
+
+  // Live telemetry event chains existing __agPulseExternalBridge and paints vertical meters
+  env.win.__agPulseExternalBridge({
+    event: 'render',
+    data: {
+      speed: { context: { usedFraction: 0.38, usedTokens: 38000, maxTokens: 100000, model: 'Gemini 3.1 Pro' } },
+      groups: [{ name: 'Pro', windows: { '5h': { remainingFraction: 0.82 }, weekly: { remainingFraction: 0.94 } } }],
+      flowCredits: { ok: true, credits: 53, profile: 'default' },
+    },
+  });
+  assert.equal(prevBridgeCalled, 1, 'Must chain pre-existing __agPulseExternalBridge');
+  assert.equal(env.doc.querySelector('[data-sb-tel="ctx"]').querySelector('.ag-sb-mv').textContent, '38%');
+  assert.equal(env.doc.querySelector('[data-sb-tel="five"]').querySelector('.ag-sb-mv').textContent, '82%');
+  assert.equal(env.doc.querySelector('[data-sb-tel="week"]').querySelector('.ag-sb-mv').textContent, '94%');
+  assert.equal(env.doc.querySelector('[data-sb-tel="flow"]').querySelector('.ag-sb-mv').textContent, '53 cr');
+
+  // Clicking Flow meter triggers live Flow refresh and updates readout
+  await ctl.refreshFlowAndQuota();
+  assert.equal(flowRefreshCalls, 1);
+  assert.equal(env.doc.querySelector('[data-sb-tel="flow"]').querySelector('.ag-sb-mv').textContent, '77 cr');
+
+  // Clicking Context meter opens left-aligned telemetry detail card
+  env.doc.querySelector('[data-sb-tel="ctx"]').click();
+  assert.equal(ctl.getDebugState().cardOpen, true);
+  assert.ok(env.doc.getElementById('ag-prism-swiss-studio-bar-card'));
+
+  // Clicking Enhance button triggers wired prompt enhancer
+  env.doc.querySelector('[data-sb-act="enhance"]').click();
+  assert.equal(enhanceTriggered, 1);
+
+  // Fold / unfold toggle works cleanly
+  env.doc.querySelector('[data-sb-act="toggle-fold"]').click();
+  assert.equal(ctl.getDebugState().collapsed, true);
+  env.doc.querySelector('[data-sb-act="toggle-fold"]').click();
+  assert.equal(ctl.getDebugState().collapsed, false);
+
+  // Clean destroy restores __agPulseExternalBridge & removes rail/send attributes
+  ctl.destroy();
+  assert.equal(env.doc.documentElement.getAttribute(studioBar.RAIL_ATTR), null);
+  assert.equal(sendWrap.getAttribute(studioBar.SEND_ATTR), null);
+  env.win.__agPulseExternalBridge({ event: 'render', data: {} });
+  assert.equal(prevBridgeCalled, 2, 'Destroy must restore original __agPulseExternalBridge');
 });

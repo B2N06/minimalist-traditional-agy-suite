@@ -316,20 +316,28 @@
     }
 
     const clearTimer = (e) => { if (e?.msgTimer) { clearTimeout(e.msgTimer); e.msgTimer = null; } };
+    const sSb = (p) => sbCtl?.syncEnhancerState?.(p);
     function setStatus(e, text, tone, ms) {
       if (!e?.statusEl) return;
       clearTimer(e);
+      sSb({ status: text || '', tone: tone || '' });
       if (!text) { e.statusEl.textContent = ''; setHidden(e.statusEl, true); e.statusEl.removeAttribute?.('data-tone'); return; }
       e.statusEl.textContent = text; setHidden(e.statusEl, false);
       tone ? e.statusEl.setAttribute('data-tone', tone) : e.statusEl.removeAttribute?.('data-tone');
       const dur = typeof ms === 'number' ? ms : MSG_DURATION_MS;
       if (dur > 0) {
-        e.msgTimer = setTimeout(() => { e.msgTimer = null; if (!destroyed && e.statusEl) { e.statusEl.textContent = ''; setHidden(e.statusEl, true); } }, dur);
+        e.msgTimer = setTimeout(() => {
+          e.msgTimer = null;
+          if (!destroyed && e.statusEl) { e.statusEl.textContent = ''; setHidden(e.statusEl, true); sSb({ status: '', tone: '' }); }
+        }, dur);
         e.msgTimer?.unref?.();
       }
     }
 
-    const setRestoreVis = (e, vis) => { if (e?.restoreBtn) { setHidden(e.restoreBtn, !vis); if (vis) e.restoreBtn.disabled = false; } };
+    const setRestoreVis = (e, vis) => {
+      if (e?.restoreBtn) { setHidden(e.restoreBtn, !vis); if (vis) e.restoreBtn.disabled = false; }
+      sSb({ hasUndo: Boolean(vis) });
+    };
     function syncEntryBtn(e) {
       if (!e?.enhanceBtn) return;
       const l = getLabels(), ld = Boolean(activeReq && activeReq.root === e.root);
@@ -337,6 +345,7 @@
       if (e.enhanceLabelEl) e.enhanceLabelEl.textContent = ld ? l.loading : l.button;
       setAttrs(e.restoreBtn, { title: l.restoreTitle, 'aria-label': l.restoreTitle });
       if (e.restoreLabelEl) e.restoreLabelEl.textContent = l.restore;
+      sSb({ loading: ld });
     }
 
     function hydrateUndo(e) {
@@ -662,10 +671,15 @@
           win, doc,
           readDraft: () => { const e = resolveTarget({}); return e?.editor ? readEditor(e.editor) : ''; },
           writeDraft: (t) => { const e = resolveTarget({}); return e?.editor ? writeEditor(doc, win, e.editor, t) : false; },
+          triggerEnhancement: () => triggerEnhancement({}),
+          cancelEnhancement: () => cancelActiveRequest('user-cancel'),
+          restoreDraft: () => restoreDraft({}),
         });
         if (sbCtl.mount()) void sbCtl.syncProjectStamps();
       } else if (!sbCtl.getDebugState().mounted) {
         if (sbCtl.mount()) void sbCtl.syncProjectStamps();
+      } else {
+        sbCtl.syncSendWrap?.();
       }
     };
     const reconcileActive = () => { if (!active) activate(); else { ensureStyle(); subscribeDom(); reconcile(); } refreshLabels(); syncStudioBar(); };

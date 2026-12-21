@@ -61,6 +61,8 @@ const PROMPT_ENHANCER_CLEANUP_SNIPPET = `
       try { document.getElementById?.('ag-prism-prompt-enhancer-css')?.remove?.(); } catch {}
       try { document.getElementById?.('ag-prism-swiss-studio-bar-css')?.remove?.(); } catch {}
       try { document.documentElement?.removeAttribute?.('data-ag-prism-prompt-enhancer'); } catch {}
+      try { document.documentElement?.removeAttribute?.('data-ag-swiss-rail'); } catch {}
+      try { document.querySelectorAll?.('[data-ag-swiss-send-wrap]')?.forEach?.((n) => n.removeAttribute?.('data-ag-swiss-send-wrap')); } catch {}
       try { document.querySelectorAll?.('[data-testid^="prism-prompt-enhancer-"],[data-testid^="ag-prism-swiss-studio-bar"],[data-ag-prism-pe-owned="1"]')?.forEach?.((n) => n.remove?.()); } catch {}
       if (clearUndo) {
         try {
