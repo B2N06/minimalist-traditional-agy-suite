@@ -11,6 +11,7 @@ export const STUDIO_ACTIONS = Object.freeze({
   GEMINI_SPLIT: 'studio.geminiSplit',
   PROMPT_GUIDE: 'studio.promptGuide',
   ROUTE_MEDIA: 'studio.routeMedia',
+  ALLOCATOR: 'studio.allocator',
 });
 
 const STAMPS_BY_ARCHETYPE = Object.freeze({
@@ -153,25 +154,52 @@ export function createPersonalStudioBridgeRpc(opts = {}) {
   const spawnFn = typeof opts.spawn === 'function' ? opts.spawn : spawn;
 
   function handleAction(upd, rawInput = {}) {
-    const act = String(rawInput?.action || '');
+    const inp = rawInput?.input && typeof rawInput.input === 'object' && !Array.isArray(rawInput.input)
+      ? { ...rawInput.input, ...rawInput }
+      : rawInput;
+    const act = String(inp?.action || '');
     if (act === STUDIO_ACTIONS.PROJECT_STAMPS) {
-      const name = String(rawInput?.projectName || rawInput?.workspaceRoot || upd?.gitRepoDir || 'workspace');
+      const name = String(inp?.projectName || inp?.workspaceRoot || upd?.gitRepoDir || 'workspace');
       const archetype = inferArchetype(name);
       return { ok: true, action: act, archetype, stamps: STAMPS_BY_ARCHETYPE[archetype] || STAMPS_BY_ARCHETYPE.general };
     }
     if (act === STUDIO_ACTIONS.PROMPT_GUIDE) {
-      return buildStructuredPromptGuide(rawInput?.prompt || rawInput?.draft, String(rawInput?.projectName || ''));
+      return buildStructuredPromptGuide(inp?.prompt || inp?.draft, String(inp?.projectName || ''));
     }
     if (act === STUDIO_ACTIONS.ROUTE_MEDIA) {
-      const mt = String(rawInput?.mediaType || '').toLowerCase();
+      const mt = String(inp?.mediaType || '').toLowerCase();
       const spec = MEDIA_ROUTES[mt];
       if (!spec) return { ok: false, action: act, reason: 'invalid_media_type' };
       return { ok: true, action: act, mediaType: mt, label: spec.label, options: spec.options };
     }
+    if (act === STUDIO_ACTIONS.ALLOCATOR) {
+      const home = process.env.USERPROFILE || process.env.HOME || '';
+      const pluginsDir = home ? path.join(home, '.gemini', 'config', 'plugins') : '';
+      const libDir = home ? path.join(home, '.gemini', 'library', 'plugins') : '';
+      const countDirs = (d) => {
+        try { return d && fsApi.existsSync(d) ? fsApi.readdirSync(d, { withFileTypes: true }).filter((e) => e.isDirectory()).length : 0; }
+        catch { return 0; }
+      };
+      return {
+        ok: true,
+        action: act,
+        mode: 'dry-run',
+        allocator: {
+          plan: {
+            summary: {
+              keptInGlobalCount: countDirs(pluginsDir),
+              alreadyInLibraryCount: countDirs(libDir),
+              moveToLibraryCount: 0,
+            },
+          },
+        },
+        hygiene: { scan: { reclaimableMB: 0 } },
+      };
+    }
     if (act === STUDIO_ACTIONS.GEMINI_SPLIT) {
       const exeChk = inspectAllowlistedGeminiExe(fsApi, opts);
-      const payload = redactSecretText(String(rawInput?.draft || '').trim()).slice(0, 8000);
-      if (rawInput?.dryRun === true) {
+      const payload = redactSecretText(String(inp?.draft || '').trim()).slice(0, 8000);
+      if (inp?.dryRun === true) {
         return { ok: true, action: act, launched: false, geminiInstalled: exeChk.installed, payload, reason: exeChk.reason };
       }
       if (!exeChk.installed) {

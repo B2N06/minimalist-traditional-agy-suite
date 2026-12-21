@@ -279,8 +279,13 @@
   function callStudioAction(win, action, input, onResult) {
     const bridge = win?.__agPrismRepoBridge || G.__agPrismRepoBridge;
     const rawFn = win?.__agPrismRepo || G.__agPrismRepo;
+    const payload = { action, input: input || {} };
+    if (typeof bridge === 'function') {
+      void Promise.resolve(bridge(payload)).then((r) => onResult(r), (e) => onResult({ ok: false, reason: String(e?.message || e) }));
+      return;
+    }
     if (bridge && typeof bridge.call === 'function') {
-      void Promise.resolve(bridge.call(action, input || {})).then((r) => onResult(r), (e) => onResult({ ok: false, reason: String(e?.message || e) }));
+      void Promise.resolve(bridge.call(payload)).then((r) => onResult(r), (e) => onResult({ ok: false, reason: String(e?.message || e) }));
       return;
     }
     if (typeof rawFn === 'function') {

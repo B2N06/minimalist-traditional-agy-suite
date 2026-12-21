@@ -605,7 +605,19 @@
         return { ok: false, cancelled: true, reason: sameIdentity ? 'cancelled' : 'session-changed' };
       }
       activeReq = null; syncEntryBtn(e);
-      if (!res?.ok) { const msg = res?.reason === 'bridge-offline' ? l.bridgeOffline : res?.error || l.failed; setStatus(e, msg, 'error'); return { ok: false, reason: res?.reason || 'enhance-failed', error: msg }; }
+      if (!res?.ok) {
+        const errTag = String(res?.reason || res?.code || res?.error || '');
+        if (/provider_profile_not_found|no[_-]?profile/i.test(errTag) && sbCtl && isFn(sbCtl.runPromptGuide)) {
+          const guideRes = await sbCtl.runPromptGuide(reqState.original);
+          if (guideRes?.ok && isStr(guideRes.optimizedPrompt)) {
+            setStatus(e, '已打开瑞士提示词优化与导读卡片', 'ok');
+            return { ok: true, fallback: 'swiss-prompt-guide', original: reqState.original, enhanced: guideRes.optimizedPrompt };
+          }
+        }
+        const msg = res?.reason === 'bridge-offline' ? l.bridgeOffline : res?.error || l.failed;
+        setStatus(e, msg, 'error');
+        return { ok: false, reason: res?.reason || 'enhance-failed', error: msg };
+      }
       const enhanced = sanitizeEnhancedText(res.enhanced || res.text || res.result || '');
       if (!enhanced) { setStatus(e, l.failed, 'error'); return { ok: false, reason: 'empty-result' }; }
 

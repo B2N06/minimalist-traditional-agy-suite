@@ -8,7 +8,7 @@
 })(typeof globalThis < 'u' ? globalThis : window, function (G) {
   'use strict';
   const BAR_ID = 'ag-prism-swiss-studio-bar', CSS_ID = BAR_ID + '-css', CARD_ID = BAR_ID + '-card';
-  const STUDIO_CSS = '.ag-sb,.ag-sb-c{border:1px solid var(--s-border-hairline,#D5CEC0);border-radius:2px;backdrop-filter:none!important;box-shadow:none!important;font:11.5px/1.35 sans-serif;font-variant-numeric:tabular-nums}.ag-sb{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:4px 8px;margin:0 0 6px;background:var(--s-surface-card,#FAF8F3);color:var(--s-text-primary,#1E1D1B);--a-burgundy:#7A2432;--a-zhuqing:#3B5E4B;--a-zheshi:#87562B;--a-huaqing:#35566B}[data-ag-cs-theme="dark"] .ag-sb,[data-ag-cs-theme="dark"] .ag-sb-c{--a-burgundy:#CE6A7B;--a-zhuqing:#78A68C;--a-zheshi:#D49B6A;--a-huaqing:#6B9AB8}.ag-sb-p{position:relative;border:1px solid var(--s-border-hairline,#D5CEC0);background:var(--s-surface-sidebar,#EFEAE0);color:inherit;padding:2px 7px;border-radius:2px;cursor:pointer;font-size:11px;transition:transform .2s cubic-bezier(.22,1,.36,1)}.ag-sb-p::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--ac,var(--a-burgundy));transform:scaleX(0);transform-origin:0 50%;transition:transform .22s cubic-bezier(.22,1,.36,1)}.ag-sb-p:hover::after,.ag-sb-p:focus-visible::after{transform:scaleX(1)}.ag-sb-sep{width:1px;height:14px;background:var(--s-border-hairline,#D5CEC0);margin:0 2px}.ag-sb-c{position:fixed;right:18px;bottom:132px;z-index:9998;width:min(560px,92vw);padding:10px 12px;background:var(--s-surface-card,#FAF8F3);color:var(--s-text-primary,#1E1D1B)}.ag-sb-g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.ag-sb-col{border:1px solid var(--s-border-hairline,#D5CEC0);padding:8px;background:var(--s-surface-sidebar,#EFEAE0)}.ag-sb-h{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--a-burgundy,#7A2432);padding-bottom:4px;font-weight:600}.ag-sb-acts{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}@media(prefers-reduced-motion:reduce){.ag-sb-p,.ag-sb-p::after{transition:none}}';
+  const STUDIO_CSS = '.ag-sb,.ag-sb-c{border:1px solid var(--s-border-hairline,#D5CEC0);border-radius:2px;backdrop-filter:none!important;box-shadow:none!important;font:11.5px/1.35 sans-serif;font-variant-numeric:tabular-nums;pointer-events:auto!important}.ag-sb{position:relative;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:4px 8px;margin:0 0 6px;background:var(--s-surface-card,#FAF8F3);color:var(--s-text-primary,#1E1D1B);--a-burgundy:#7A2432;--a-zhuqing:#3B5E4B;--a-zheshi:#87562B;--a-huaqing:#35566B}[data-ag-cs-theme="dark"] .ag-sb,[data-ag-cs-theme="dark"] .ag-sb-c{background:var(--s-surface-card,#1C1A18);color:var(--s-text-primary,#E8E3D9);border-color:var(--s-border-hairline,#3A3530);--a-burgundy:#CE6A7B;--a-zhuqing:#78A68C;--a-zheshi:#D49B6A;--a-huaqing:#6B9AB8}.ag-sb-p{position:relative;border:1px solid var(--s-border-hairline,#D5CEC0);background:var(--s-surface-sidebar,#EFEAE0);color:inherit;padding:2px 7px;border-radius:2px;cursor:pointer;font-size:11px;pointer-events:auto!important;transition:transform .2s cubic-bezier(.22,1,.36,1)}[data-ag-cs-theme="dark"] .ag-sb-p,[data-ag-cs-theme="dark"] .ag-sb-col{background:var(--s-surface-sidebar,#25221F);border-color:var(--s-border-hairline,#3A3530)}.ag-sb-p::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--ac,var(--a-burgundy));transform:scaleX(0);transform-origin:0 50%;transition:transform .22s cubic-bezier(.22,1,.36,1)}.ag-sb-p:hover::after,.ag-sb-p:focus-visible::after{transform:scaleX(1)}.ag-sb-sep{width:1px;height:14px;background:var(--s-border-hairline,#D5CEC0);margin:0 2px}.ag-sb-c{position:fixed;right:18px;bottom:132px;z-index:2147483000!important;width:min(560px,92vw);max-height:70vh;overflow:auto;padding:10px 12px;background:var(--s-surface-card,#FAF8F3);color:var(--s-text-primary,#1E1D1B);pointer-events:auto!important}.ag-sb-g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.ag-sb-col{border:1px solid var(--s-border-hairline,#D5CEC0);padding:8px;background:var(--s-surface-sidebar,#EFEAE0)}.ag-sb-h{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--a-burgundy,#7A2432);padding-bottom:4px;font-weight:600}.ag-sb-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:8px}@media(prefers-reduced-motion:reduce){.ag-sb-p,.ag-sb-p::after{transition:none}}';
   const DEF_STAMPS = [
     { id: 'prompt-guide', label: '提示词导读', accent: 'burgundy', prompt: '请优化当前任务提示词，并给出关键背景概念与执行前注意事项。' },
     { id: 'plan-slice', label: '切片规划', accent: 'huaqing', prompt: '请将当前需求拆解为可独立验证的最小垂直切片，并明确验收门禁。' },
@@ -26,7 +26,7 @@
 
   function createStudioBarController(opts = {}) {
     const W = opts.win || G, D = opts.doc || W?.document;
-    let destroyed = !1, barEl = null, styleEl = null, cardEl = null, stamps = DEF_STAMPS.slice(), lastGuide = null;
+    let destroyed = !1, barEl = null, styleEl = null, cardEl = null, cardKey = '', cardCleanups = [], stamps = DEF_STAMPS.slice(), lastGuide = null;
 
     const mk = (tag, cls, text, parent) => {
       const e = D.createElement(tag);
@@ -38,7 +38,7 @@
     const own = (e) => { e.setAttribute('data-ag-prism-pe-owned', '1'); return e; };
     const callRepo = (action, data = {}) => {
       const b = opts.repoBridge || W?.__agPrismRepoBridge;
-      const p = { ...data, action };
+      const p = { action, input: { ...data } };
       return typeof b === 'function' ? Promise.resolve(b(p)) : b?.call ? Promise.resolve(b.call(p)) : Promise.resolve({ ok: !1, reason: 'repo_bridge_unavailable' });
     };
     const clipUtf8 = (s, maxBytes = 2800) => {
@@ -77,27 +77,66 @@
       try { ed.dispatchEvent?.(new (W.Event || Event)('input', { bubbles: !0 })); } catch {}
       return !0;
     };
-    const closeCard = () => { try { cardEl?.remove?.(); } catch {} cardEl = null; };
+    const bindBtn = (btn, fn) => {
+      const stop = (ev) => { ev?.preventDefault?.(); ev?.stopPropagation?.(); };
+      btn.addEventListener('pointerdown', stop);
+      btn.addEventListener('click', (ev) => { stop(ev); fn(ev); });
+      return btn;
+    };
+    const clearCardListeners = () => { while (cardCleanups.length) { try { cardCleanups.pop()(); } catch {} } };
+    const closeCard = () => {
+      clearCardListeners();
+      try { cardEl?.remove?.(); } catch {}
+      cardEl = null;
+      cardKey = '';
+    };
 
-    const openCard = (title, buildBody) => {
+    const openCard = (title, buildBody, key = '') => {
       closeCard();
       if (destroyed || !D) return null;
       const portal = D.getElementById?.('ag-prism-overlay-portal') || D.body || D.documentElement;
       if (!portal) return null;
+      cardKey = String(key || '');
       cardEl = own(mk('div', 'ag-sb-c', null, portal));
       cardEl.setAttribute('id', CARD_ID);
       cardEl.setAttribute('data-testid', CARD_ID);
+      cardEl.setAttribute('role', 'dialog');
+      if (cardEl.style) { cardEl.style.pointerEvents = 'auto'; }
       const hdr = mk('div', 'ag-sb-h', null, cardEl);
       mk('span', '', title, hdr);
       const clsBtn = mk('button', 'ag-sb-p', '关闭', hdr);
       clsBtn.type = 'button';
-      clsBtn.addEventListener('click', closeCard);
+      clsBtn.setAttribute('data-sb-act', 'close-card');
+      bindBtn(clsBtn, closeCard);
       buildBody(cardEl);
+
+      if (typeof D.addEventListener === 'function') {
+        const onKey = (ev) => {
+          if (ev?.key === 'Escape' && cardEl) { ev.preventDefault?.(); ev.stopPropagation?.(); closeCard(); }
+        };
+        D.addEventListener('keydown', onKey, true);
+        cardCleanups.push(() => D.removeEventListener?.('keydown', onKey, true));
+
+        const onOutside = (ev) => {
+          if (!cardEl) return;
+          const t = ev?.target;
+          if (t && (cardEl.contains?.(t) || barEl?.contains?.(t))) return;
+          closeCard();
+        };
+        const armTimer = setTimeout(() => {
+          if (destroyed || !cardEl) return;
+          D.addEventListener('pointerdown', onOutside, true);
+          cardCleanups.push(() => D.removeEventListener?.('pointerdown', onOutside, true));
+        }, 0);
+        armTimer?.unref?.();
+        cardCleanups.push(() => clearTimeout(armTimer));
+      }
       return cardEl;
     };
 
-    const runPromptGuide = async () => {
-      const draft = clipUtf8(readDraft(), 2600);
+    const runPromptGuide = async (overrideText = '') => {
+      if (cardEl && cardKey === 'prompt-guide' && !overrideText) { closeCard(); return { ok: !0, toggledClosed: !0 }; }
+      const draft = clipUtf8(overrideText || readDraft(), 2600);
       const res = await callRepo('studio.promptGuide', { prompt: draft || '请帮我优化接下来的任务指令', projectName: clipUtf8(D?.title || '', 180) });
       if (destroyed || !res?.ok) return res;
       lastGuide = res;
@@ -114,12 +153,12 @@
         const bUse = mk('button', 'ag-sb-p', '替换草稿', acts);
         bUse.type = 'button';
         bUse.setAttribute('data-sb-act', 'apply-guide');
-        bUse.addEventListener('click', () => { writeDraft(res.optimizedPrompt); closeCard(); });
+        bindBtn(bUse, () => { writeDraft(res.optimizedPrompt); closeCard(); });
         const bGem = mk('button', 'ag-sb-p', '送 Gemini 分屏', acts);
         bGem.type = 'button';
         bGem.setAttribute('data-sb-act', 'send-gemini');
-        bGem.addEventListener('click', () => { void runGeminiSplit(res.optimizedPrompt); closeCard(); });
-      });
+        bindBtn(bGem, () => { void runGeminiSplit(res.optimizedPrompt); closeCard(); });
+      }, 'prompt-guide');
       return res;
     };
 
@@ -135,6 +174,8 @@
     };
 
     const runMediaChooser = async (mediaType) => {
+      const key = `media:${mediaType}`;
+      if (cardEl && cardKey === key) { closeCard(); return { ok: !0, toggledClosed: !0 }; }
       const res = await callRepo('studio.routeMedia', { mediaType });
       if (destroyed || !res?.ok) return res;
       openCard(`${res.label} · 选择生成引擎（每次询问）`, (root) => {
@@ -143,13 +184,13 @@
           const b = mk('button', 'ag-sb-p', opt.label, acts);
           b.type = 'button';
           b.setAttribute('data-sb-media-opt', opt.id);
-          b.addEventListener('click', () => {
+          bindBtn(b, () => {
             const cur = readDraft();
             writeDraft(cur ? `${opt.directive}\n\n${cur}` : opt.directive);
             closeCard();
           });
         }
-      });
+      }, key);
       return res;
     };
 
@@ -171,20 +212,20 @@
         b.type = 'button';
         b.setAttribute('data-sb-stamp', s.id);
         b.style?.setProperty?.('--ac', `var(--a-${s.accent || 'burgundy'})`);
-        b.addEventListener('click', () => writeDraft(s.prompt));
+        bindBtn(b, () => writeDraft(s.prompt));
       }
       mk('span', 'ag-sb-sep', null, barEl);
       const bGem = mk('button', 'ag-sb-p', 'Gemini 分屏', barEl);
       bGem.type = 'button';
       bGem.setAttribute('data-sb-act', 'gemini-split');
       bGem.style?.setProperty?.('--ac', 'var(--a-huaqing)');
-      bGem.addEventListener('click', () => void runGeminiSplit());
+      bindBtn(bGem, () => void runGeminiSplit());
 
       const bGuide = mk('button', 'ag-sb-p', '提示词导读', barEl);
       bGuide.type = 'button';
       bGuide.setAttribute('data-sb-act', 'prompt-guide');
       bGuide.style?.setProperty?.('--ac', 'var(--a-burgundy)');
-      bGuide.addEventListener('click', () => void runPromptGuide());
+      bindBtn(bGuide, () => void runPromptGuide());
 
       mk('span', 'ag-sb-sep', null, barEl);
       for (const [mt, lbl, ac] of MEDIA_BTNS) {
@@ -192,7 +233,7 @@
         b.type = 'button';
         b.setAttribute('data-sb-media', mt);
         b.style?.setProperty?.('--ac', `var(--a-${ac})`);
-        b.addEventListener('click', () => void runMediaChooser(mt));
+        bindBtn(b, () => void runMediaChooser(mt));
       }
 
       if (host.parentNode && host !== D.body && typeof host.parentNode.insertBefore === 'function') {

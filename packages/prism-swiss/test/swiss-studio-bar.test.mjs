@@ -6,14 +6,17 @@ import path from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
 
+import { REPO_BINDING } from '../src/daemon/constants.mjs';
 import { mergeHostPlanFlowCredits } from '../src/daemon/flow-credits-rpc.mjs';
 import { STUDIO_ACTIONS, createPersonalStudioBridgeRpc } from '../src/daemon/personal-studio-bridge-rpc.mjs';
 import { executeRepoAction } from '../src/daemon/repo-update-coordinator.mjs';
+import { RpcDispatcher } from '../src/daemon/rpc-dispatcher.mjs';
 
 const require = createRequire(import.meta.url);
 const PKG_ROOT = path.resolve(import.meta.dirname, '..');
 const builders = require(path.join(PKG_ROOT, 'src', 'channels', 'builders-ch23-ch24.cjs'));
 const studioBar = require(path.join(PKG_ROOT, 'vendor', 'prompt-enhancer', 'swiss-studio-bar.js'));
+const enhancerClient = require(path.join(PKG_ROOT, 'vendor', 'prompt-enhancer', 'prompt-enhancer-client.js'));
 
 function makeFakeDom() {
   class El {
@@ -38,17 +41,25 @@ function makeFakeDom() {
     insertBefore(ch, ref) { ch.parentNode = this; const i = this.children.indexOf(ref); if (i >= 0) this.children.splice(i, 0, ch); else this.children.push(ch); return ch; }
     remove() { if (!this.parentNode) return; const i = this.parentNode.children.indexOf(this); if (i >= 0) this.parentNode.children.splice(i, 1); this.parentNode = null; }
     addEventListener(ev, fn) { if (!this.listeners.has(ev)) this.listeners.set(ev, []); this.listeners.get(ev).push(fn); }
+    removeEventListener(ev, fn) { if (!this.listeners.has(ev)) return; this.listeners.set(ev, this.listeners.get(ev).filter((f) => f !== fn)); }
+    contains(other) { let c = other; while (c) { if (c === this) return true; c = c.parentNode; } return false; }
     click() { for (const fn of this.listeners.get('click') || []) fn({ preventDefault() {}, stopPropagation() {} }); }
     dispatchEvent() { return true; }
+    matches(sel) {
+      return String(sel).split(',').some((p) => {
+        const s = p.trim();
+        if (s === 'textarea') return this.tagName === 'TEXTAREA';
+        const m = /^\[([^=\]]+)(?:="([^"]*)")?\]$/.exec(s);
+        return Boolean(m && this.hasAttribute(m[1]) && (m[2] === undefined || this.getAttribute(m[1]) === m[2]));
+      });
+    }
+    closest(sel) { let c = this; while (c) { if (c.matches?.(sel)) return c; c = c.parentNode; } return null; }
     querySelectorAll(sel) {
+      const parts = String(sel).split(',').map((s) => s.trim()).filter(Boolean);
       const out = [];
       const walk = (n) => {
         for (const c of n.children) {
-          if (sel.startsWith('#') && c.id === sel.slice(1)) out.push(c);
-          else if (sel.startsWith('[')) {
-            const m = /^\[([^=\]]+)(?:="([^"]*)")?\]$/.exec(sel);
-            if (m && c.hasAttribute(m[1]) && (m[2] === undefined || c.getAttribute(m[1]) === m[2])) out.push(c);
-          }
+          if (parts.some((p) => (p.startsWith('#') ? c.id === p.slice(1) : c.matches(p)))) out.push(c);
           walk(c);
         }
       };
@@ -62,13 +73,17 @@ function makeFakeDom() {
   root.setAttribute('data-ag-cs-palette', 'xuan-paper');
   const head = new El('head');
   const body = new El('body');
+  const portal = new El('div');
+  portal.id = 'ag-prism-overlay-portal';
   const box = new El('div');
   box.setAttribute('data-testid', 'agent-input-box');
   const editor = new El('textarea');
   box.appendChild(editor);
   body.appendChild(box);
+  body.appendChild(portal);
   root.appendChild(head);
   root.appendChild(body);
+  const docListeners = new Map();
   const doc = {
     title: '视频 - Antigravity',
     documentElement: root,
@@ -78,10 +93,13 @@ function makeFakeDom() {
     getElementById: (id) => root.querySelector(`#${id}`),
     querySelector: (s) => root.querySelector(s),
     querySelectorAll: (s) => root.querySelectorAll(s),
+    addEventListener(ev, fn) { if (!docListeners.has(ev)) docListeners.set(ev, []); docListeners.get(ev).push(fn); },
+    removeEventListener(ev, fn) { if (!docListeners.has(ev)) return; docListeners.set(ev, docListeners.get(ev).filter((f) => f !== fn)); },
+    emit(ev, payload) { for (const fn of [...(docListeners.get(ev) || [])]) fn(payload); },
   };
   let copied = '';
-  const win = { document: doc, navigator: { clipboard: { writeText: async (t) => { copied = t; } } } };
-  return { doc, win, editor, box, getCopied: () => copied };
+  const win = { document: doc, navigator: { clipboard: { writeText: async (t) => { copied = t; } } }, Date };
+  return { doc, win, editor, box, portal, body, getCopied: () => copied };
 }
 
 test('1. Personal studio daemon bridge routes studio.* via repo-update-coordinator & enforces Gemini.exe security', async () => {
@@ -153,15 +171,88 @@ test('2. Swiss Studio Bar renders stamps, dual-column prompt guide card, Gemini 
   assert.ok(env.editor.value.includes('【目标】'));
   assert.equal(ctl.getDebugState().cardOpen, false);
 
-  // 4-Media chooser opens "每次询问" card & writes engine directive
+  // 4-Media chooser opens "每次询问" card with pointer-events:auto & writes engine directive, closes on select/close/Escape/outside
   await ctl.runMediaChooser('video');
+  const card = env.doc.getElementById('ag-prism-swiss-studio-bar-card');
+  assert.ok(card && card.style.pointerEvents === 'auto', 'Overlay card inside pointer-events:none portal must force pointer-events:auto');
+  assert.ok(studioBar.STUDIO_CSS.includes('pointer-events:auto!important'), 'STUDIO_CSS must declare pointer-events:auto!important');
   const flowOpt = env.doc.querySelector('[data-sb-media-opt="flow"]');
   assert.ok(flowOpt);
   flowOpt.click();
   assert.ok(env.editor.value.includes('Google Flow'));
+  assert.equal(ctl.getDebugState().cardOpen, false, 'Selecting media option must close card');
+
+  // Escape & close button & outside pointerdown all close the open card
+  await ctl.runMediaChooser('image');
+  assert.equal(ctl.getDebugState().cardOpen, true);
+  env.doc.emit('keydown', { key: 'Escape', preventDefault() {}, stopPropagation() {} });
+  assert.equal(ctl.getDebugState().cardOpen, false, 'Escape must close studio card');
+
+  await ctl.runMediaChooser('ppt');
+  assert.equal(ctl.getDebugState().cardOpen, true);
+  await new Promise((r) => setTimeout(r, 15));
+  env.doc.emit('pointerdown', { target: env.body });
+  assert.equal(ctl.getDebugState().cardOpen, false, 'Outside pointerdown must close studio card');
 
   ctl.destroy();
   assert.equal(ctl.getDebugState().mounted, false);
+});
+
+test('4. Real RpcDispatcher REPO_BINDING preserves studio.* input params & Enhance falls back from provider_profile_not_found to Swiss Prompt Guide', async () => {
+  // 4a) Verify real RpcDispatcher#handleBindingCall(REPO_BINDING) delivers studio.routeMedia & studio.promptGuide intact
+  let lastReply = null;
+  const dispatcher = new RpcDispatcher({
+    invokeExecuteRepoAction: (p) => executeRepoAction({}, p),
+  });
+  const fakeEntry = {
+    mainFrameId: 'f1',
+    contextFrames: new Map([[1, { frameId: 'f1', isDefault: true }]]),
+    session: {
+      closed: false,
+      send: async (_m, params) => {
+        const m = /const r = (\{[\s\S]*?\});/.exec(params?.expression || '');
+        if (m) lastReply = JSON.parse(m[1]);
+      },
+    },
+  };
+  await dispatcher.handleBindingCall(fakeEntry, {
+    name: REPO_BINDING,
+    payload: JSON.stringify({ id: 7, action: 'studio.routeMedia', input: { mediaType: 'video' } }),
+    executionContextId: 1,
+  });
+  assert.equal(lastReply?.ok, true, 'RpcDispatcher must preserve input.mediaType for studio.routeMedia');
+  assert.equal(lastReply?.options?.length, 2);
+
+  await dispatcher.handleBindingCall(fakeEntry, {
+    name: REPO_BINDING,
+    payload: JSON.stringify({ id: 8, action: 'studio.promptGuide', input: { prompt: '优化瑞士风格按钮交互', projectName: '创意实验' } }),
+    executionContextId: 1,
+  });
+  assert.equal(lastReply?.ok, true, 'RpcDispatcher must preserve input.prompt for studio.promptGuide');
+  assert.ok(lastReply?.optimizedPrompt?.includes('优化瑞士风格按钮交互'));
+
+  // 4b) Clicking Enhance when backend returns provider_profile_not_found seamlessly opens Swiss Prompt Guide card in Swiss mode
+  const env = makeFakeDom();
+  env.editor.value = '把我的工作台改成极简瑞士传统色';
+  env.win.__agPrismSwissStudioBar = studioBar;
+  env.win.__agPrismRepoBridge = (req) => executeRepoAction({}, req);
+  const rt = enhancerClient.createRuntime({
+    win: env.win,
+    doc: env.doc,
+    config: { enabled: true, promptEnhancer: 'on', lang: 'zh-CN' },
+    call: async (act) => (act === 'enhance' ? { ok: false, reason: 'provider_profile_not_found', error: 'provider_profile_not_found' } : { ok: true }),
+  });
+  const res = await rt.triggerEnhancement();
+  assert.equal(res.ok, true, 'Swiss mode must fall back cleanly instead of showing provider_profile_not_found');
+  assert.equal(res.fallback, 'swiss-prompt-guide');
+  const guideCard = env.doc.getElementById('ag-prism-swiss-studio-bar-card');
+  assert.ok(guideCard, 'Swiss prompt guide card must open on provider_profile_not_found fallback');
+  const applyBtn = env.doc.querySelector('[data-sb-act="apply-guide"]');
+  assert.ok(applyBtn);
+  applyBtn.click();
+  assert.ok(env.editor.value.includes('【目标】'));
+  assert.equal(env.doc.getElementById('ag-prism-swiss-studio-bar-card'), null);
+  rt.destroy();
 });
 
 test('3. Ch23 compiled bundle stays within 65,536 B across all locales, cleans up with 0 residue & Flow credits merges n2ns/antigravity-panel fallback', () => {
