@@ -258,7 +258,10 @@ test('3. Settings row copy rewrites Obsidian Prism rows to Swiss Traditional Col
   sec.id = 'ag-cs-settings-sec';
   const h3 = mkNode('h3');
   h3.textContent = 'Obsidian Prism';
+  const topDeck = mkNode('div');
+  topDeck.className = 'ag-cs-settings-topdeck';
   sec.appendChild(h3);
+  sec.appendChild(topDeck);
 
   const mkRow = (key, title, desc, opts = [], withDot = false) => {
     const row = mkNode('div');
@@ -301,10 +304,12 @@ test('3. Settings row copy rewrites Obsidian Prism rows to Swiss Traditional Col
   const rAura = mkRow('darkAura', '深色极光浓度', '调节极光亮度', [['subtle', '静谧'], ['balanced', '均衡'], ['vivid', '绚丽']]);
   body.appendChild(sec);
 
-  const cfg = { palette: 'obsidian', themeOverride: 'dark', lightPreset: 'crystal', ambientIntensity: '70', darkAura: 'balanced', darkAuraStyle: 'prism' };
+  const cfg = { palette: 'obsidian', themeOverride: 'dark', lightPreset: 'crystal', accentTone: 'iris', ambientIntensity: '70', darkAura: 'balanced', darkAuraStyle: 'prism' };
   const ctx = { doc, win, lang: 'zh-CN', effVal: (k) => cfg[k], saveSettingsBatch: (p) => Object.assign(cfg, p) };
 
   assert.equal(suite.sync(sec, ctx), true);
+  assert.equal(sec.querySelector('[data-ag-swiss-suite-card="1"]').getAttribute('data-sw-ac'), 'iris', 'Settings card must mirror active accentTone');
+  assert.ok(doc.getElementById(suite.STYLE_ID).textContent.includes('var(--sw-ac)'), 'Settings card & active buttons must bind to --sw-ac');
   assert.equal(rPal.t.textContent, '套件配色基调');
   assert.equal(rPal.btns.obsidian.textContent, '玄墨宣纸');
   assert.equal(rPal.btns.warm.textContent, '焦茶暖墨');

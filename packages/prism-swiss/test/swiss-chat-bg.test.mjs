@@ -353,6 +353,24 @@ test('2. Strict 0-rAF sleep on hidden, win-blur, motion=off, reduced-motion, amb
   assert.equal(ctl.getDebugState().mounted, false);
   assert.equal(env.rafQueue.size, 0);
 
+  // Accent tone dynamically syncs --s-accent-line / --s-accent-text even when ambient=0, and clears on follow or host
+  env.html.setAttribute('data-ag-cs-palette', 'obsidian');
+  env.html.setAttribute('data-ag-cs-theme', 'dark');
+  env.html.setAttribute('data-ag-cs-ambient', '0');
+  env.html.setAttribute('data-ag-cs-accent', 'iris');
+  env.triggerAttrMutation();
+  assert.equal(ctl.getDebugState().mounted, false);
+  const irisCss = env.doc.getElementById(chatBg.STYLE_ID)?.textContent || '';
+  assert.ok(irisCss.includes('--s-accent-line:#9F8EC4!important') && irisCss.includes('--s-accent-text:#9F8EC4!important'));
+  env.html.setAttribute('data-ag-cs-theme', 'light');
+  env.html.setAttribute('data-ag-cs-accent', 'cobalt');
+  env.triggerAttrMutation();
+  const cobaltCss = env.doc.getElementById(chatBg.STYLE_ID)?.textContent || '';
+  assert.ok(cobaltCss.includes('--s-accent-line:#35566B!important'));
+  env.html.setAttribute('data-ag-cs-accent', 'follow');
+  env.triggerAttrMutation();
+  assert.equal(env.doc.getElementById(chatBg.STYLE_ID), null, 'follow + ambient=0 removes style cleanly');
+
   chatBg.dispose(env.doc, env.win);
   assert.equal(env.doc.getElementById(chatBg.STYLE_ID), null);
 });

@@ -222,11 +222,12 @@ test('3. IndexedDB orphan cache hygiene: protects active ports, recent (<24h) & 
   }
 });
 
-test('4. Project adaptive Swiss stamps return 4 traditional-color stamps per archetype', () => {
+test('4. Project adaptive Swiss stamps omit removed Live2D QC stamp & return traditional-color stamps per archetype', () => {
   const creative = resolveStampsForWorkspace('D:\\创意实验');
   assert.equal(creative.archetype, 'creative-lab');
-  assert.equal(creative.stamps.length, 4);
+  assert.equal(creative.stamps.length, 3);
   assert.ok(creative.stamps.some((s) => s.id === 'taste-gate'));
+  assert.equal(creative.stamps.some((s) => s.id === 'live2d-qa'), false, 'Live2D QC stamp must be removed');
 
   const video = resolveStampsForWorkspace('D:\\视频');
   assert.equal(video.archetype, 'video-studio');

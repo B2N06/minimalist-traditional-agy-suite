@@ -5,7 +5,6 @@ import { classifyProject } from '../allocator/project-classifier.mjs';
 export const STAMP_CATALOG = Object.freeze({
   'creative-lab': [
     { id: 'taste-gate', label: '品味门禁', accent: 'burgundy', prompt: '请用 design-taste-frontend 审查当前界面的留白、排版与去模板化质量，给出可执行修复。' },
-    { id: 'live2d-qa', label: 'Live2D 质检', accent: 'huaqing', prompt: '请按 nb3-live2d-studio 验收当前模型网格、物理摆动与视觉截图门禁。' },
     { id: 'idea-refine', label: '方案推演', accent: 'zhuqing', prompt: '请先对当前构想做一轮结构化发散与收敛评估，暴露高风险假设。' },
     { id: 'handoff-now', label: '交接归档', accent: 'zheshi', prompt: '请更新当前项目 HANDOFF.md（<=80 行、零密钥）并总结下一步起始动作。' },
   ],

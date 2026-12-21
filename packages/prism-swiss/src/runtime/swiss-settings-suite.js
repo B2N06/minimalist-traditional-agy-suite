@@ -169,17 +169,21 @@
   const SUITE_CSS = [
     '#ag-cs-settings-sec[data-ag-swiss-suite="1"]{border-radius:2px!important;backdrop-filter:none!important;box-shadow:none!important}',
     '#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-preset-btn,#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-subtabs,#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-cfg-footer{border-radius:2px!important;box-shadow:none!important;backdrop-filter:none!important}',
-    '.ag-swiss-suite-card{display:flex;flex-direction:column;gap:10px;padding:12px 14px;margin:4px 0 10px;border:1px solid var(--ag-cs-border-1,#D5CEC0);border-top:2px solid #7A2432;border-radius:2px;background:var(--card,#FAF8F3);font-variant-numeric:tabular-nums}',
-    'html[data-ag-cs-theme="dark"] .ag-swiss-suite-card,:host([data-theme="dark"]) .ag-swiss-suite-card{background:#1C1A18;border-color:#2E2A26;border-top-color:#CE6A7B}',
+    '.ag-swiss-suite-card{--sw-ac:var(--c-accent-line,#7A2432);--sw-on:var(--s-accent-on-fill,#FAF8F3);display:flex;flex-direction:column;gap:10px;padding:12px 14px;margin:4px 0 10px;border:1px solid var(--ag-cs-border-1,#D5CEC0);border-top:2px solid var(--sw-ac);border-radius:2px;background:var(--card,#FAF8F3);font-variant-numeric:tabular-nums}',
+    'html[data-ag-cs-theme="dark"] .ag-swiss-suite-card,:host([data-theme="dark"]) .ag-swiss-suite-card{--sw-ac:var(--c-accent-line,#CE6A7B);--sw-on:var(--s-accent-on-fill,#141312);background:#1C1A18;border-color:#2E2A26;border-top-color:var(--sw-ac)}',
+    '.ag-swiss-suite-card[data-sw-ac="cobalt"]{--sw-ac:#35566B}.ag-swiss-suite-card[data-sw-ac="iris"]{--sw-ac:#5B4B7A}.ag-swiss-suite-card[data-sw-ac="amber"]{--sw-ac:#87562B}.ag-swiss-suite-card[data-sw-ac="mono"]{--sw-ac:#5E584F}',
+    'html[data-ag-cs-theme="dark"] .ag-swiss-suite-card[data-sw-ac="cobalt"],:host([data-theme="dark"]) .ag-swiss-suite-card[data-sw-ac="cobalt"]{--sw-ac:#6B9AB8}',
+    'html[data-ag-cs-theme="dark"] .ag-swiss-suite-card[data-sw-ac="iris"],:host([data-theme="dark"]) .ag-swiss-suite-card[data-sw-ac="iris"]{--sw-ac:#9F8EC4}',
+    'html[data-ag-cs-theme="dark"] .ag-swiss-suite-card[data-sw-ac="amber"],:host([data-theme="dark"]) .ag-swiss-suite-card[data-sw-ac="amber"]{--sw-ac:#D49B6A}',
+    'html[data-ag-cs-theme="dark"] .ag-swiss-suite-card[data-sw-ac="mono"],:host([data-theme="dark"]) .ag-swiss-suite-card[data-sw-ac="mono"]{--sw-ac:#8C857A}',
     '.ag-swiss-suite-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px solid var(--ag-cs-border-1,#D5CEC0)}',
     '.ag-swiss-suite-title{font-size:13.5px;font-weight:700;letter-spacing:.02em;color:var(--foreground)}',
     '.ag-swiss-suite-sub{font-size:11px;color:var(--muted-foreground)}',
     '.ag-swiss-suite-presets{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}',
     '.ag-swiss-suite-pills{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}',
     '.ag-swiss-btn{appearance:none;height:26px;padding:0 10px;border-radius:2px;border:1px solid var(--ag-cs-border-1,#D5CEC0);background:var(--ag-cs-pill-bg,transparent);color:var(--foreground);font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap}',
-    '.ag-swiss-btn:hover{border-color:#7A2432}',
-    '.ag-swiss-btn[data-active="1"]{background:#7A2432;border-color:#7A2432;color:#FAF8F3;font-weight:600}',
-    'html[data-ag-cs-theme="dark"] .ag-swiss-btn[data-active="1"],:host([data-theme="dark"]) .ag-swiss-btn[data-active="1"]{background:#9E3B4C;border-color:#CE6A7B;color:#FAF8F3}',
+    '.ag-swiss-btn:hover{border-color:var(--sw-ac)}',
+    '.ag-swiss-btn[data-active="1"]{background:var(--sw-ac);border-color:var(--sw-ac);color:var(--sw-on);font-weight:600}',
     '.ag-swiss-suite-rows{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--ag-cs-border-1,#D5CEC0)}',
     '.ag-swiss-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--ag-cs-border-1,#D5CEC0)}',
     '.ag-swiss-row:last-child{border-bottom:0;padding-bottom:2px}',
@@ -379,6 +383,8 @@
     const lang = ctx.lang || 'zh-CN';
     const card = mk(doc, 'div', 'ag-swiss-suite-card');
     card.setAttribute(SUITE_CARD_ATTR, '1');
+    const accTone = String(readCfgVal(ctx, 'accentTone', doc?.documentElement?.getAttribute?.('data-ag-cs-accent') || 'follow'));
+    if (accTone && accTone !== 'follow') card.setAttribute('data-sw-ac', accTone);
 
     const hdr = mk(doc, 'div', 'ag-swiss-suite-hdr');
     hdr.appendChild(mk(doc, 'span', 'ag-swiss-suite-title', tx(lang, 'brand')));
