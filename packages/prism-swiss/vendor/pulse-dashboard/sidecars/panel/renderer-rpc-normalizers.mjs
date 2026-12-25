@@ -176,16 +176,16 @@ export function normalizeRendererQuotaSummary(raw) {
           const out = { bucketId: strOr(b.bucketId), displayName: strOr(b.displayName), description: strOr(b.description), disabled: b.disabled === true };
           if (typeof b.window === 'string') out.window = b.window;
           if (isObj(b.remaining)) {
-            if (b.remaining.case === 'remainingFraction' && b.remaining.value !== undefined) out.remainingFraction = b.remaining.value;
-            else if (b.remaining.case === 'remainingAmount' && b.remaining.value !== undefined) out.remainingAmount = b.remaining.value;
+            if (b.remaining.case === 'remainingFraction' && b.remaining.value != null) out.remainingFraction = b.remaining.value;
+            else if (b.remaining.case === 'remainingAmount' && b.remaining.value != null) out.remainingAmount = b.remaining.value;
             else {
-              if (b.remaining.remainingFraction !== undefined) out.remainingFraction = b.remaining.remainingFraction;
-              if (b.remaining.remainingAmount !== undefined) out.remainingAmount = b.remaining.remainingAmount;
+              if (b.remaining.remainingFraction != null) out.remainingFraction = b.remaining.remainingFraction;
+              if (b.remaining.remainingAmount != null) out.remainingAmount = b.remaining.remainingAmount;
             }
           }
-          if (b.remainingFraction !== undefined) out.remainingFraction = b.remainingFraction;
-          if (b.remainingAmount !== undefined) out.remainingAmount = b.remainingAmount;
-          const iso = protoTimestampToIso(b.resetTime);
+          if (b.remainingFraction != null) out.remainingFraction = b.remainingFraction;
+          if (b.remainingAmount != null) out.remainingAmount = b.remainingAmount;
+          const iso = protoTimestampToIso(b.resetTime) || protoTimestampToIso(b.resetAt);
           if (iso) out.resetTime = iso;
           return out;
         }) : [],

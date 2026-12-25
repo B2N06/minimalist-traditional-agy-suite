@@ -522,7 +522,7 @@ export async function invokeRendererLsRpc(tel, method, body = {}, opts = null) {
       }
       if (method === 'RetrieveUserQuotaSummary') {
         const normalized = normalizeRendererQuotaSummary(raw);
-        const fetchedAt = tel._quotaForceRefreshGuard.recordSuccess(normalized, context);
+        const fetchedAt = raw?.staleFallback ? Date.now() : tel._quotaForceRefreshGuard.recordSuccess(normalized, context);
         const result = { ...normalized, fetchedAt };
         if (isValidQuotaSuccess(normalized)) {
           dispatchedQuota = true;

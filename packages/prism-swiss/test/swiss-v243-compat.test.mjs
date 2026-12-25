@@ -5,7 +5,10 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import vm from 'node:vm';
 import { computeCoreEsmSignature } from '../src/daemon/update-storage-subsystem.mjs';
+import { buildRendererRpcExpression } from '../vendor/pulse-dashboard/sidecars/panel/renderer-rpc-adapter.mjs';
+import { normalizeRendererQuotaSummary } from '../vendor/pulse-dashboard/sidecars/panel/renderer-rpc-normalizers.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -24,11 +27,16 @@ function makeMiniEnv({ shadow = true } = {}) {
       parentNode: null,
       textContent: '',
       shadowRoot: null,
+      style: { setProperty() {} },
+      get isConnected() { return !!n.parentNode || n.tagName === 'HTML'; },
       get id() { return attrs.get('id') || ''; },
       set id(v) { attrs.set('id', String(v)); },
       setAttribute(k, v) { attrs.set(k, String(v)); },
       getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+      hasAttribute(k) { return attrs.has(k); },
       removeAttribute(k) { attrs.delete(k); },
+      addEventListener() {},
+      removeEventListener() {},
       appendChild(c) { c.parentNode = n; n.children.push(c); return c; },
       remove() {
         if (!n.parentNode) return;
@@ -177,4 +185,295 @@ test('2. Antigravity 2.43.1 Onyx >body bindings, switch contrast, Dock specifici
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('3. Antigravity 2.43.1 quota pipeline: Redux modelQuotaApi fallback + swiss-studio-bar remaining/resetAt parsing', async () => {
+  // 3a) renderer-rpc-adapter RetrieveUserQuotaSummary falls back to Redux modelQuotaApi when activeLs lacks retrieveUserQuotaSummary
+  let receivedForceArg = 'unset';
+  const fakeStore = {
+    getState: () => ({
+      modelQuotaApi: {
+        queries: {
+          all: {
+            originalArgs: {
+              retrieveUserQuotaSummary: async (force) => {
+                receivedForceArg = force;
+                return {
+                  groups: [
+                    {
+                      displayName: 'Gemini Models',
+                      buckets: [
+                        { bucketId: 'gemini-weekly', window: 'weekly', remaining: { case: 'remainingFraction', value: 0.84 }, resetTime: { seconds: '1798461404', nanos: 0 } },
+                        { bucketId: 'gemini-5h', window: '5h', remaining: { case: 'remainingFraction', value: 0.36 }, resetTime: { seconds: '1798185701', nanos: 0 } },
+                      ],
+                    },
+                  ],
+                };
+              },
+            },
+          },
+        },
+      },
+    }),
+  };
+  const fakeRoot = {
+    __reactContainer$test: {
+      memoizedProps: {
+        store: fakeStore,
+        value: { getUserStatus: async () => ({}), getCascadeTrajectory: async () => ({}) },
+      },
+    },
+  };
+  const sandbox = {
+    globalThis: {},
+    window: {},
+    document: {
+      body: fakeRoot,
+      getElementById: (id) => (id === 'root' ? fakeRoot : null),
+      querySelectorAll: () => [],
+    },
+    Date,
+    Object,
+    Array,
+    Set,
+    Map,
+    Promise,
+    Number,
+    String,
+    Boolean,
+  };
+  sandbox.globalThis = sandbox;
+  sandbox.window = sandbox;
+  const rpcExpr = buildRendererRpcExpression('RetrieveUserQuotaSummary', { forceRefresh: false });
+  const rpcRes = await vm.runInNewContext(rpcExpr, sandbox);
+  assert.equal(rpcRes.ok, true);
+  assert.equal(receivedForceArg, false);
+  assert.equal(rpcRes.data.response.groups[0].buckets[0].remaining.value, 0.84);
+  assert.equal(rpcRes.data.response.groups[0].buckets[1].remaining.value, 0.36);
+
+  // 3b) swiss-studio-bar paints 5h and weekly remaining fractions from normalized telemetry snapshot (w.remaining + w.resetAt)
+  const { doc, docEl, body } = makeMiniEnv();
+  docEl.setAttribute('data-ag-swiss-kinetic', '1');
+  const hostBox = doc.createElement('div');
+  hostBox.setAttribute('data-testid', 'agent-input-box');
+  body.appendChild(hostBox);
+  const ctl = studioBar.createStudioBarController({
+    doc,
+    win: { document: doc, navigator: {}, setTimeout, clearTimeout },
+    hostEl: hostBox,
+    studioBarMode: 'swiss',
+  });
+  assert.equal(ctl.mount(), true);
+  const fut5h = new Date(Date.now() + 3_600_000).toISOString();
+  const futWeek = new Date(Date.now() + 3 * 86_400_000).toISOString();
+  ctl.paintTelemetry({
+    groups: [
+      {
+        id: 'gemini',
+        name: 'Gemini',
+        windows: {
+          '5h': { available: true, remaining: 0.3612, resetAt: fut5h },
+          weekly: { available: true, remaining: 0.8395, resetAt: futWeek },
+        },
+      },
+    ],
+    speed: { context: { usedFraction: 0.07, usedTokens: 35840, maxTokens: 512000, model: 'Gemini Neon (High)' } },
+  });
+  const bar = doc.getElementById('ag-prism-swiss-studio-bar');
+  const collectText = (n) => (n.children?.length ? n.children.map(collectText).join('|') : n.textContent || '');
+  const txt = collectText(bar);
+  assert.ok(txt.includes('5h 额|36%'), `Expected 5h 额 36%, got: ${txt}`);
+  assert.ok(txt.includes('周额|84%'), `Expected 周额 84%, got: ${txt}`);
+
+  // Unavailable, disabled, and expired window handling + card refresh keeps card open and preserves speed/context
+  ctl.paintTelemetry({
+    groups: [
+      {
+        id: 'gemini',
+        windows: {
+          '5h': { available: true, remaining: 0.25, expired: true, resetAt: '2020-01-01T00:00:00.000Z' },
+          weekly: { available: true, remaining: 0, disabled: true },
+        },
+      },
+    ],
+    speed: { conversationId: 'cid-123', context: { usedFraction: 0.07, maxTokens: 512000, model: 'Gemini Neon (High)' } },
+  });
+  const txt2 = collectText(bar);
+  assert.ok(txt2.includes('5h 额|100%') && txt2.includes('周额|—'), `Expected expired->100% and disabled->—, got: ${txt2}`);
+
+  // Open detail card, trigger refresh returning partial snapshot without speed -> card stays open & context 7% preserved
+  let gotMetricsInput = null;
+  const win2 = {
+    document: doc,
+    navigator: {},
+    setTimeout,
+    clearTimeout,
+    __agPrismMetricsBridge: {
+      getMetrics: async (q) => {
+        gotMetricsInput = q;
+        return {
+          groups: [{ id: 'gemini', windows: { '5h': { available: true, remaining: 0.5 }, weekly: { available: true, remaining: 0.9 } } }],
+          flowCredits: { ok: false, status: 'warming', reason: 'warming' },
+        };
+      },
+    },
+  };
+  const ctl2 = studioBar.createStudioBarController({ doc, win: win2, hostEl: hostBox, studioBarMode: 'swiss' });
+  ctl2.mount();
+  ctl2.paintTelemetry({
+    groups: [{ id: 'gemini', windows: { '5h': { available: true, remaining: 0.3 }, weekly: { available: true, remaining: 0.8 } } }],
+    speed: { conversationId: 'cid-keep', context: { usedFraction: 0.42, maxTokens: 512000, model: 'Gemini Neon (High)' } },
+  });
+  ctl2.openTelemetryCard();
+  assert.equal(ctl2.getDebugState().cardOpen, true);
+  await ctl2.refreshFlowAndQuota();
+  ctl2.openTelemetryCard(true);
+  assert.equal(gotMetricsInput?.conversationId, 'cid-keep', 'rFQ must pass conversationId to preserve speed/context');
+  assert.equal(ctl2.getDebugState().cardOpen, true, 'Refresh must keep telemetry card open');
+  const txt3 = collectText(doc.getElementById('ag-prism-swiss-studio-bar'));
+  assert.ok(txt3.includes('上下文|42%') && txt3.includes('5h 额|50%') && txt3.includes('周额|90%') && txt3.includes('Flow|…'), `Unexpected post-refresh rail: ${txt3}`);
+
+  // Null remainingFraction in normalizer must not overwrite valid remaining.value
+  const norm = normalizeRendererQuotaSummary({
+    response: {
+      groups: [{
+        displayName: 'Gemini Models',
+        buckets: [{ bucketId: 'gemini-weekly', window: 'weekly', remaining: { case: 'remainingFraction', value: 0.84 }, remainingFraction: null, resetAt: '2026-12-28T12:00:00.000Z' }],
+      }],
+    },
+  });
+  assert.equal(norm.response.groups[0].buckets[0].remainingFraction, 0.84);
+  assert.equal(norm.response.groups[0].buckets[0].resetTime, '2026-12-28T12:00:00.000Z');
+
+  // Non-main sub-store skipped, rejected queries.all bypassed to sibling entry, staleFallback flagged on force error
+  const fakeSubStore = { getState: () => ({ localUiOnly: true }) };
+  const transientCalls = [];
+  const fakeMainStore = {
+    getState: () => ({
+      modelQuotaApi: {
+        queries: {
+          all: { status: 'rejected', data: { groups: [] } },
+          sibling: {
+            originalArgs: { retrieveUserQuotaSummary: async (arg) => { transientCalls.push(arg); throw new Error('transient'); } },
+            data: { groups: [{ displayName: 'Gemini Models', buckets: [{ bucketId: 'gemini-weekly', window: 'weekly', remaining: { remainingFraction: 0.77 }, resetTime: '', resetAt: '2026-12-28T12:00:00.000Z' }] }] },
+          },
+        },
+      },
+    }),
+  };
+  const root2 = {
+    __reactContainer$t2: {
+      memoizedProps: { store: fakeSubStore },
+      child: {
+        memoizedProps: {
+          store: fakeMainStore,
+          value: { getUserStatus: async () => ({}), getCascadeTrajectory: async () => ({}) },
+        },
+      },
+    },
+  };
+  const sb2 = {
+    globalThis: {},
+    window: {},
+    document: { body: root2, getElementById: (id) => (id === 'root' ? root2 : null), querySelectorAll: () => [] },
+    Date, Object, Array, Set, Map, Promise, Number, String, Boolean,
+  };
+  sb2.globalThis = sb2;
+  sb2.window = sb2;
+  const rFallback = await vm.runInNewContext(buildRendererRpcExpression('RetrieveUserQuotaSummary', { forceRefresh: false }), sb2);
+  assert.equal(rFallback.ok, true);
+  assert.equal(rFallback.data.staleFallback, true);
+  assert.deepEqual(transientCalls, [false], 'Transient error on non-force poll must NOT retry with truthy {}');
+  assert.equal(rFallback.data.response.groups[0].buckets[0].remaining.remainingFraction, 0.77);
+  assert.equal(rFallback.data.response.groups[0].buckets[0].resetTime, '2026-12-28T12:00:00.000Z');
+
+  // Round-2: rescan after renderer_quota_summary_unavailable preserves forceRefresh: true; dataEntry-only sets staleFallback: true
+  let rescanCalls = 0;
+  let rescanForceArg = null;
+  const storeAfterRescan = {
+    getState: () => ({
+      modelQuotaApi: {
+        queries: {
+          all: {
+            originalArgs: {
+              retrieveUserQuotaSummary: async (arg) => {
+                rescanForceArg = arg;
+                return { groups: [{ displayName: 'Gemini Models', buckets: [{ bucketId: 'g-5h', window: '5h', remaining: { case: 'remainingFraction', value: 0.65 } }] }] };
+              },
+            },
+          },
+        },
+      },
+    }),
+  };
+  const root3 = {
+    __reactContainer$t3: {
+      memoizedProps: { value: { getUserStatus: async () => ({}), getCascadeTrajectory: async () => ({}) } },
+    },
+  };
+  const sb3 = {
+    globalThis: {},
+    window: {},
+    document: {
+      body: root3,
+      getElementById: (id) => {
+        if (id !== 'root') return null;
+        rescanCalls += 1;
+        if (rescanCalls >= 3) root3.__reactContainer$t3.memoizedProps.store = storeAfterRescan;
+        return root3;
+      },
+      querySelectorAll: () => [],
+    },
+    Date, Object, Array, Set, Map, Promise, Number, String, Boolean,
+  };
+  sb3.globalThis = sb3;
+  sb3.window = sb3;
+  const rRescan = await vm.runInNewContext(buildRendererRpcExpression('RetrieveUserQuotaSummary', { forceRefresh: true }), sb3);
+  assert.equal(rRescan.ok, true);
+  assert.equal(rescanForceArg, true, 'Rescan retry after renderer_quota_summary_unavailable must preserve forceRefresh: true');
+
+  const dataOnlyStore = {
+    getState: () => ({
+      modelQuotaApi: {
+        queries: {
+          all: { data: { groups: [{ displayName: 'Gemini Models', buckets: [{ bucketId: 'g-w', window: 'weekly', remaining: { remainingFraction: 0.91 } }] }] } },
+        },
+      },
+    }),
+  };
+  const root4 = {
+    __reactContainer$t4: {
+      memoizedProps: { store: dataOnlyStore, value: { getUserStatus: async () => ({}), getCascadeTrajectory: async () => ({}) } },
+    },
+  };
+  const sb4 = {
+    globalThis: {},
+    window: {},
+    document: { body: root4, getElementById: (id) => (id === 'root' ? root4 : null), querySelectorAll: () => [] },
+    Date, Object, Array, Set, Map, Promise, Number, String, Boolean,
+  };
+  sb4.globalThis = sb4;
+  sb4.window = sb4;
+  const rDataOnly = await vm.runInNewContext(buildRendererRpcExpression('RetrieveUserQuotaSummary', { forceRefresh: false }), sb4);
+  assert.equal(rDataOnly.ok, true);
+  assert.equal(rDataOnly.data.staleFallback, true, 'dataEntry-only cache must always set staleFallback: true');
+
+  // Round-2: normalizer empty resetTime falls back to resetAt; STUDIO_CSS has valid font shorthand (no font:... inherit)
+  const normEmptyReset = normalizeRendererQuotaSummary({
+    response: { groups: [{ displayName: 'G', buckets: [{ bucketId: 'b', window: '5h', remaining: { case: 'remainingFraction', value: null }, resetTime: '', resetAt: '2026-12-29T00:00:00.000Z' }] }] },
+  });
+  assert.equal(normEmptyReset.response.groups[0].buckets[0].remainingFraction, undefined);
+  assert.equal(normEmptyReset.response.groups[0].buckets[0].resetTime, '2026-12-29T00:00:00.000Z');
+  assert.equal(/font:[^;}]+\s+inherit\b/.test(studioBar.STUDIO_CSS), false, 'STUDIO_CSS must not use invalid font shorthand with inherit');
+
+  // Round-2: speed merge preserves context when partial speed arrives without context, and quotaContext switch clears stale groups
+  ctl2.paintTelemetry({ speed: { tps: 55 }, quotaContext: 'ctx-A' });
+  const txtAfterPartialSpeed = collectText(doc.getElementById('ag-prism-swiss-studio-bar'));
+  assert.ok(txtAfterPartialSpeed.includes('上下文|42%'), `Partial speed without context must preserve 42%, got: ${txtAfterPartialSpeed}`);
+  ctl2.paintTelemetry({ groups: [], quotaContext: 'ctx-B' });
+  const txtAfterCtxSwitch = collectText(doc.getElementById('ag-prism-swiss-studio-bar'));
+  assert.ok(txtAfterCtxSwitch.includes('5h 额|—') && txtAfterCtxSwitch.includes('周额|—'), `Switching quotaContext must not leak stale groups: ${txtAfterCtxSwitch}`);
+
+  ctl2.destroy();
+  ctl.destroy();
 });

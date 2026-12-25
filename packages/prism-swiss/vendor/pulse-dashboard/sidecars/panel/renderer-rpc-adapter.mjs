@@ -214,43 +214,76 @@ const extractReduxSums = (st) => {
   } catch {}
   return null;
 };
-const findReduxSummaries = () => {
+const isMainReduxStore = (st) => {
+  if (!st || typeof st.getState !== 'function') return false;
   try {
-    const cached = readCachedRef('__agPrismStoreRef');
-    const cachedSums = extractReduxSums(cached);
-    if (cachedSums) return cachedSums;
+    const s = st.getState();
+    return Boolean(s && typeof s === 'object' && (s.trajectorySummaries || s.modelQuotaApi));
+  } catch {
+    return false;
+  }
+};
+const findReduxStore = (forceRescan = false) => {
+  if (forceRescan) {
     if (g && g.__agPrismStoreRef) clearCachedRef('__agPrismStoreRef');
-  } catch {}
+  } else {
+    try {
+      const cached = readCachedRef('__agPrismStoreRef');
+      if (isMainReduxStore(cached)) return cached;
+      if (g && g.__agPrismStoreRef) clearCachedRef('__agPrismStoreRef');
+    } catch {}
+  }
   try {
-    if (typeof document === 'undefined' || !document || typeof document.querySelectorAll !== 'function') return null;
-    const anchors = document.querySelectorAll('[data-testid="new-conversation-button"], [data-testid="home-greeting"], [data-testid="agent-input-box"], [data-testid="conversation-view"], [data-testid="conversation-row-sidebar"]');
-    for (let i = 0; i < anchors.length; i += 1) {
-      const el = anchors[i];
-      const fk = el && Object.keys(el).find((k) => k.startsWith('__reactFiber$'));
-      for (let f = fk && el[fk], depth = 0; f && depth < 60; f = f.return, depth += 1) {
-        const mp = f.memoizedProps;
-        if (mp && mp.store && typeof mp.store.getState === 'function') {
-          const sums = extractReduxSums(mp.store);
-          if (sums) {
+    if (typeof document === 'undefined' || !document) return null;
+    if (typeof document.querySelectorAll === 'function') {
+      const anchors = document.querySelectorAll('[data-testid="new-conversation-button"], [data-testid="home-greeting"], [data-testid="agent-input-box"], [data-testid="conversation-view"], [data-testid="conversation-row-sidebar"], [data-testid="settings-sidebar"], .agy-home');
+      for (let i = 0; i < anchors.length; i += 1) {
+        const el = anchors[i];
+        const fk = el && Object.keys(el).find((k) => k.startsWith('__reactFiber$'));
+        for (let f = fk && el[fk], depth = 0; f && depth < 60; f = f.return, depth += 1) {
+          const mp = f.memoizedProps;
+          if (isMainReduxStore(mp && mp.store)) {
             saveCachedStore(mp.store);
-            return sums;
+            return mp.store;
           }
-        }
-        for (let d = f.dependencies && f.dependencies.firstContext; d; d = d.next) {
-          const v = d.memoizedValue;
-          if (v && v.store && typeof v.store.getState === 'function') {
-            const sums = extractReduxSums(v.store);
-            if (sums) {
+          for (let d = f.dependencies && f.dependencies.firstContext; d; d = d.next) {
+            const v = d.memoizedValue;
+            if (isMainReduxStore(v && v.store)) {
               saveCachedStore(v.store);
-              return sums;
+              return v.store;
             }
           }
         }
       }
     }
+    const root = document.getElementById('root') || document.body;
+    const fk = root && Object.keys(root).find((k) => k.startsWith('__reactContainer$') || k.startsWith('__reactFiber$'));
+    if (fk && root[fk]) {
+      const q = [root[fk]], seen = new Set();
+      for (let qi = 0, vis = 0; qi < q.length && vis < fiberMax;) {
+        const f = q[qi++];
+        if (!f || seen.has(f)) continue;
+        seen.add(f); vis += 1;
+        const st = (f.memoizedProps && f.memoizedProps.store) || (f.memoizedProps && f.memoizedProps.value && f.memoizedProps.value.store);
+        if (isMainReduxStore(st)) {
+          saveCachedStore(st);
+          return st;
+        }
+        for (let d = f.dependencies && f.dependencies.firstContext; d; d = d.next) {
+          const dv = d.memoizedValue;
+          if (isMainReduxStore(dv && dv.store)) {
+            saveCachedStore(dv.store);
+            return dv.store;
+          }
+        }
+        if (f.child) q.push(f.child);
+        if (f.sibling) q.push(f.sibling);
+      }
+    }
   } catch {}
   return null;
 };
+const findReduxSummaries = () => extractReduxSums(findReduxStore());
 const findAgentMgr = () => {
   try {
     const c = readCachedRef('__agPrismAgentMgrRef');
@@ -651,7 +684,7 @@ if (params.method === 'GetAllCascadeTrajectories' && params.signalsOnly) {
 let ls = findLs(false);
 if (!ls) return { ok: false, error: 'renderer_ls_unavailable' };
 if (params.method === 'Probe') return { ok: true, data: { available: true } };
-const execWithLs = async (activeLs, retry = false) => {
+const execWithLs = async (activeLs, retry = false, preserveForce = false) => {
   if (params.method === 'GetUserStatus') {
     const r = await activeLs.getUserStatus({});
     const us = (r && r.userStatus) || {};
@@ -675,7 +708,54 @@ const execWithLs = async (activeLs, retry = false) => {
     };
   }
   if (params.method === 'RetrieveUserQuotaSummary') {
-    const r = await activeLs.retrieveUserQuotaSummary(!retry && params.forceRefresh ? { forceRefresh: true } : {});
+    const wantForce = Boolean((!retry || preserveForce) && params.forceRefresh);
+    let r = null;
+    let staleFallback = false;
+    if (typeof activeLs.retrieveUserQuotaSummary === 'function') {
+      r = await activeLs.retrieveUserQuotaSummary(wantForce ? { forceRefresh: true } : {});
+    } else {
+      const st = findReduxStore(retry);
+      const queries = st && typeof st.getState === 'function' ? st.getState()?.modelQuotaApi?.queries : null;
+      const list = queries ? [queries.all, ...Object.values(queries)].filter((q, idx, arr) => q && typeof q === 'object' && arr.indexOf(q) === idx) : [];
+      const fnEntry = list.find((q) => typeof q.originalArgs?.retrieveUserQuotaSummary === 'function') || null;
+      const dataEntry = list.find((q) => Array.isArray(q.data?.groups) && q.data.groups.length > 0) || null;
+      const rqFn = fnEntry ? fnEntry.originalArgs.retrieveUserQuotaSummary : null;
+      if (rqFn) {
+        try {
+          r = await rqFn(wantForce);
+        } catch (err) {
+          const errMsg = String((err && err.message) || err || '');
+          const isArgErr = (err && err.name === 'TypeError') || /cannot encode|expected object|invalid argument|typeerror/i.test(errMsg);
+          if (isArgErr) {
+            try {
+              r = await rqFn({ forceRefresh: wantForce });
+            } catch {
+              if (dataEntry) {
+                r = dataEntry.data;
+                staleFallback = true;
+              } else {
+                throw err;
+              }
+            }
+          } else if (dataEntry) {
+            r = dataEntry.data;
+            staleFallback = true;
+          } else {
+            throw err;
+          }
+        }
+        const liveRoot = (r && r.response) || r || {};
+        if ((!Array.isArray(liveRoot.groups) || liveRoot.groups.length === 0) && dataEntry) {
+          r = dataEntry.data;
+          staleFallback = true;
+        }
+      } else if (dataEntry) {
+        r = dataEntry.data;
+        staleFallback = true;
+      } else {
+        return { ok: false, error: 'renderer_quota_summary_unavailable' };
+      }
+    }
     const root = (r && r.response) || r || {};
     const groups = Array.isArray(root.groups) ? root.groups.map((g) => ({
       displayName: g && g.displayName,
@@ -686,13 +766,19 @@ const execWithLs = async (activeLs, retry = false) => {
         description: b && b.description,
         window: b && b.window,
         disabled: Boolean(b && b.disabled),
-        remaining: b && b.remaining ? { case: b.remaining.case, value: b.remaining.value !== undefined ? numVal(b.remaining.value) : undefined } : undefined,
-        remainingFraction: b && b.remainingFraction,
-        remainingAmount: b && b.remainingAmount !== undefined ? numStr(b.remainingAmount) : undefined,
-        resetTime: ts(b && b.resetTime),
+        remaining: b && b.remaining && typeof b.remaining === 'object'
+          ? {
+              ...(b.remaining.case !== undefined ? { case: b.remaining.case, value: b.remaining.value != null ? numVal(b.remaining.value) : undefined } : {}),
+              ...(b.remaining.remainingFraction != null ? { remainingFraction: numVal(b.remaining.remainingFraction) } : {}),
+              ...(b.remaining.remainingAmount != null ? { remainingAmount: numStr(b.remaining.remainingAmount) } : {}),
+            }
+          : undefined,
+        remainingFraction: b && b.remainingFraction != null ? numVal(b.remainingFraction) : undefined,
+        remainingAmount: b && b.remainingAmount != null ? numStr(b.remainingAmount) : undefined,
+        resetTime: ts(b && (b.resetTime != null && b.resetTime !== '' ? b.resetTime : b.resetAt)),
       })) : [],
     })) : [];
-    return { ok: true, data: { response: { groups } } };
+    return { ok: true, data: { response: { groups }, ...(staleFallback ? { staleFallback: true } : {}) } };
   }
   if (params.method === 'GetAllCascadeTrajectories') {
     const maxEntries = Number.isInteger(params.maxEntries) && params.maxEntries >= 1 && params.maxEntries <= 4096 ? params.maxEntries : 1024;
@@ -1014,10 +1100,11 @@ const execWithLs = async (activeLs, retry = false) => {
 };
 try {
   const firstRes = await execWithLs(ls);
-  if (firstRes && !firstRes.ok && usedCache && firstRes.error === 'renderer_summaries_unavailable') {
-    clearCachedLs();
-    const retryLs = findLs(true);
-    if (retryLs && retryLs !== ls) return await execWithLs(retryLs, true);
+  if (firstRes && !firstRes.ok && (firstRes.error === 'renderer_summaries_unavailable' || firstRes.error === 'renderer_quota_summary_unavailable')) {
+    clearCachedRef('__agPrismStoreRef');
+    if (usedCache) clearCachedLs();
+    const retryLs = usedCache ? findLs(true) || ls : ls;
+    if (retryLs) return await execWithLs(retryLs, true, true);
   }
   return firstRes;
 } catch (err) {

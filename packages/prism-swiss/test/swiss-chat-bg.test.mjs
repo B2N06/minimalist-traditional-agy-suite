@@ -151,6 +151,7 @@ function makeBgEnv(initialAttrs = {}) {
   };
 
   let moCallback = null;
+  const moObserved = [];
   const win = {
     document: doc,
     devicePixelRatio: 2,
@@ -165,7 +166,7 @@ function makeBgEnv(initialAttrs = {}) {
     ResizeObserver: class { observe() {} disconnect() {} },
     MutationObserver: class {
       constructor(cb) { moCallback = cb; }
-      observe() {}
+      observe(target, opts) { moObserved.push({ target, opts }); }
       disconnect() {}
     },
     addEventListener(ev, fn) { if (!winListeners.has(ev)) winListeners.set(ev, []); winListeners.get(ev).push(fn); },
@@ -206,6 +207,7 @@ function makeBgEnv(initialAttrs = {}) {
     getCanvasCalls,
     setReducedMotion: (v) => { reducedMotion = !!v; },
     triggerAttrMutation: () => moCallback?.(),
+    moObserved,
     advanceClock: (ms) => { nowMs += ms; },
   };
 }
@@ -390,4 +392,72 @@ test('2. Strict 0-rAF sleep on hidden, win-blur, motion=off, reduced-motion, amb
 
   chatBg.dispose(env.doc, env.win);
   assert.equal(env.doc.getElementById(chatBg.STYLE_ID), null);
+});
+
+test('3. Yields on homeLayout=off, wallpaper=on, browser-hole, collapsed pane (<24px); Home beats coexisting conversation-view; dispose cleans data-ag-sbg', () => {
+  const env = makeBgEnv({
+    'data-ag-cs-palette': 'obsidian',
+    'data-ag-cs-theme': 'dark',
+    'data-ag-cs-ambient': '0.7',
+  });
+  const home = env.mkNode('div');
+  home.className = 'agy-home';
+  env.body.appendChild(home);
+  const ctl = chatBg.mountSwissChatBg({ doc: env.doc, win: env.win });
+  // Home beats coexisting conversation-view
+  assert.equal(home.getAttribute('data-ag-sbg'), '1');
+  assert.equal(env.stage.getAttribute('data-ag-sbg'), null);
+
+  // homeLayout=off detaches from .agy-home (falls back to conversation-view)
+  env.html.setAttribute('data-ag-cs-home', 'off');
+  env.triggerAttrMutation();
+  assert.equal(home.getAttribute('data-ag-sbg'), null);
+  assert.equal(env.stage.getAttribute('data-ag-sbg'), '1');
+
+  // Wallpaper=on & browser-hole yield with 0 rAF
+  env.html.setAttribute('data-ag-prism-wallpaper', 'on');
+  env.triggerAttrMutation();
+  assert.equal(ctl.getDebugState().mounted, false);
+  assert.equal(ctl.getDebugState().activeRaf, 0);
+  env.html.removeAttribute('data-ag-prism-wallpaper');
+  env.html.setAttribute('data-has-browser-hole', 'true');
+  env.triggerAttrMutation();
+  assert.equal(ctl.getDebugState().mounted, false);
+  env.html.removeAttribute('data-has-browser-hole');
+  env.triggerAttrMutation();
+  assert.equal(ctl.getDebugState().mounted, true);
+
+  // Body drawer browser-hole attribute is observed and yields with 0 rAF
+  assert.ok(env.moObserved.some((o) => o.target === env.body && o.opts?.attributeFilter?.includes('data-has-drawer-browser-hole')));
+  env.body.setAttribute('data-has-drawer-browser-hole', 'true');
+  env.triggerAttrMutation();
+  assert.equal(ctl.getDebugState().mounted, false);
+  assert.equal(ctl.getDebugState().activeRaf, 0);
+  env.body.removeAttribute('data-has-drawer-browser-hole');
+  env.triggerAttrMutation();
+  assert.equal(ctl.getDebugState().mounted, true);
+
+  // Collapsed pane (<24px) stops rAF and pointermove across collapsed strip must NOT restart rAF
+  env.stage.clientWidth = 10;
+  ctl.sync();
+  assert.equal(ctl.getDebugState().activeRaf, 0);
+  env.win.emit('pointermove', { clientX: 5, clientY: 50 });
+  assert.equal(ctl.getDebugState().activeRaf, 0, 'pointermove while collapsed (<24px) must not restart rAF');
+  env.stage.clientWidth = 800;
+  ctl.sync();
+  assert.equal(ctl.getDebugState().activeRaf, 1);
+
+  // Fallback dispose without controller clears data-ag-sbg
+  ctl.destroy();
+  env.stage.setAttribute('data-ag-sbg', '1');
+  const stray = env.mkNode('section');
+  stray.className = chatBg.HOST_CLASS;
+  env.stage.appendChild(stray);
+  env.doc.querySelectorAll = (sel) => {
+    if (sel === '[data-ag-sbg]') return env.stage.hasAttribute('data-ag-sbg') ? [env.stage] : [];
+    if (sel === '.' + chatBg.HOST_CLASS) return env.stage.children.filter((c) => c.className === chatBg.HOST_CLASS);
+    return [];
+  };
+  chatBg.dispose(env.doc, env.win);
+  assert.equal(env.stage.getAttribute('data-ag-sbg'), null);
 });
