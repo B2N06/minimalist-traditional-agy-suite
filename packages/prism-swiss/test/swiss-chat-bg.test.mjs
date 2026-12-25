@@ -128,6 +128,9 @@ function makeBgEnv(initialAttrs = {}) {
       if (sel === '[data-testid="conversation-view"]') {
         return walkFind(body, (n) => n.getAttribute('data-testid') === 'conversation-view')[0] || null;
       }
+      if (sel === '.agy-home') {
+        return walkFind(body, (n) => (n.className || '').split(/\s+/).includes('agy-home'))[0] || null;
+      }
       return null;
     },
     querySelectorAll: (sel) => {
@@ -287,10 +290,24 @@ test('1. Mounts Swiss squares behind conversation-view, stays <= 0.26 alpha acro
   assert.equal(ctl.getDebugState().hot, 0, 'SPA swap must reset hover state to avoid ghost hover');
   assert.equal(stage2.getAttribute('data-ag-sbg'), '1');
 
+  // SPA navigation to Home screen (.agy-home) mounts same Swiss background using non-div host (avoids .agy-home>div layout rules)
+  const home = env.mkNode('div');
+  home.className = 'agy-home';
+  const homeBody = env.mkNode('div');
+  home.appendChild(homeBody);
+  stage2.remove();
+  env.body.appendChild(home);
+  ctl.sync();
+  assert.equal(ctl.getDebugState().mounted, true);
+  assert.equal(home.getAttribute('data-ag-sbg'), '1');
+  assert.equal(home.firstChild.className, chatBg.HOST_CLASS);
+  assert.equal(home.firstChild.tagName, 'SECTION', 'Host must be non-div/non-aside block element so .agy-home>div & aside rules never capture it');
+  assert.equal(stage2.getAttribute('data-ag-sbg'), null);
+
   ctl.destroy();
   assert.equal(ctl.getDebugState().destroyed, true);
   assert.equal(env.doc.getElementById(chatBg.STYLE_ID), null);
-  assert.equal(stage2.getAttribute('data-ag-sbg'), null);
+  assert.equal(home.getAttribute('data-ag-sbg'), null);
   assert.equal(env.rafQueue.size, 0);
 });
 
