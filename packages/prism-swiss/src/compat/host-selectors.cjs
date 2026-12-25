@@ -329,6 +329,18 @@ const HOST_INTERACTION_SELECTORS = Object.freeze({
   composerContainer: '[data-testid="agent-input-box"], [data-testid="composer-editor"], [data-testid="subagent-tab-composer"], .surface-composer-card, .agy-composer, .surface-composer, #antigravity\\.agentSidePanelInputBox',
   composerInputTargets: '[data-testid="composer-editor"] [contenteditable="true"], [data-testid="composer-editor"] textarea, [data-testid="composer-editor"] input, [data-testid="agent-input-box"] [contenteditable="true"], [data-testid="agent-input-box"] textarea, [data-testid="agent-input-box"] input, [data-testid="subagent-tab-composer"] [contenteditable="true"], [data-testid="subagent-tab-composer"] textarea, [data-testid="subagent-tab-composer"] input, .surface-composer-card [contenteditable="true"], .surface-composer-card textarea, .surface-composer-card input, .agy-composer [contenteditable="true"], .agy-composer textarea, .agy-composer input, .surface-composer [contenteditable="true"], .surface-composer textarea, .surface-composer input, .ProseMirror[contenteditable="true"], #antigravity\\.agentSidePanelInputBox',
   composerSendButtons: '[data-testid="input-send-button"], [data-testid="send-button"], [data-testid="agent-input-box"] button[type="submit"], [data-testid="composer-editor"] button[type="submit"], [data-testid="subagent-tab-composer"] button[type="submit"], .surface-composer-card button[type="submit"], .agy-composer button[type="submit"], .surface-composer button[type="submit"]',
+  // Antigravity 2.43.1 Onyx theme, Settings dialog, context usage ring, voice, plugins nav & floating composer anchors (@host-compat)
+  settingsModal: '.settings-modal-container, [role="dialog"][data-ag-cs-settings-dlg="1"]',
+  settingsSidebar: '[data-testid="settings-sidebar"]',
+  settingsMainScroller: '[data-testid="settings-main-scroller"]',
+  settingsSearchInput: '[data-testid="settings-search-input"]',
+  settingsNavItem: '[data-testid^="settings-nav-item-"]',
+  contextUsageIndicator: '[data-testid="context-usage-indicator"]',
+  voiceStartButton: '[data-testid="voice-start-button"]',
+  floatingComposerHost: '.agy-floating-composer-host',
+  pluginNavItems: '[data-testid="plugin-nav-items"]',
+  automationsButton: '[data-testid="automations-button"]',
+  toggleGroup: '[data-slot="toggle-group"]',
 });
 
 module.exports = {

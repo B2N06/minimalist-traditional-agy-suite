@@ -108,7 +108,7 @@
     A_NAV = 'data-ag-cs-settings-nav',
     A_ACT = 'data-ag-cs-nav-active';
   const S_NAV_KW =
-    /\b(?:general|appearance|shortcuts?|keybindings?|account|models?|agent|browser|mcp|notifications?|about|theme|editor|privacy|extensions?|plugins?|rules|workflows?|customiz|keyboard|billing|usage|terminal|voice|audio|skills?)\b|通用|常规|常規|一般|外观|外觀|外観|快捷键|快捷鍵|ショートカット|账户|帳戶|模型|智能体|浏览器|瀏覽器|通知|关于|關於|主题|主題|编辑器|編輯器|隐私|隱私|扩展|擴展|插件|规则|規則|工作流|键盘|鍵盤|用量|终端|終端|语音|語音|技能/i;
+    /\b(?:general|appearance|shortcuts?|keybindings?|account|models?|agent|browser|mcp|notifications?|about|theme|editor|privacy|extensions?|plugins?|rules|workflows?|customiz|keyboard|billing|usage|terminal|voice|audio|skills?|permissions?|credentials?|conversations?|feedback|automations?)\b|通用|常规|常規|一般|外观|外觀|外観|快捷键|快捷鍵|ショートカット|账户|帳戶|账号|帳號|模型|智能体|浏览器|瀏覽器|通知|关于|關於|主题|主題|编辑器|編輯器|隐私|隱私|扩展|擴展|插件|规则|規則|工作流|键盘|鍵盤|用量|终端|終端|语音|語音|技能|权限|權限|运行环境|運行環境|对话|對話|反馈|反饋|凭据|凭证|憑證|自动化|自動化/i;
   const S_ACT_BG = /^(?:(?:dark|light):)?(?:bg-secondary|bg-sidebar-secondary|bg-sidebar-accent|bg-accent|bg-muted)(?:\/\d+)?$/;
   const S_ACT_BG2 = /^(?:(?:dark|light):)?(?:bg-secondary|bg-sidebar-secondary|bg-sidebar-accent)(?:\/\d+)?$/;
   const normLbl = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -117,7 +117,7 @@
 
   function syncSettingsDialogChrome(d, runMut, setA) {
     if (!d?.querySelectorAll) return;
-    const dlgs = qa(d, '[role="dialog"]');
+    const dlgs = qa(d, '[role="dialog"],.settings-modal-container');
     if (!dlgs.length) return;
     const run = typeof runMut === 'function' ? runMut : (f) => f();
     const put = typeof setA === 'function' ? setA : (e, k, v) => { if (e && ga(e, k) !== v) sa(e, k, v); };
@@ -134,31 +134,42 @@
     };
     run(() => {
       for (const dlg of dlgs) {
-        if (!dlg || tagU(dlg) !== 'DIV' || dlg.classList?.contains?.('agy-overlay') || ha(dlg, 'data-hover-card-popup')) continue;
+        if (!dlg || (tagU(dlg) !== 'DIV' && tagU(dlg) !== 'DIALOG') || dlg.classList?.contains?.('agy-overlay') || ha(dlg, 'data-hover-card-popup')) continue;
+        const isVis = (el) => {
+          if (!el || el.hidden || cl(el, '[hidden], .hidden')) return false;
+          if (typeof el.getBoundingClientRect === 'function') {
+            try { const r = el.getBoundingClientRect(); if (r && r.width === 0 && r.height === 0) return false; } catch {}
+          }
+          return true;
+        };
         const cards = Array.from(qa(dlg, '.agy-card')).filter((c) => c.classList?.contains?.('divide-y')), pSec = qs(dlg, '#ag-cs-settings-sec');
-        let panel = null;
-        for (const p of qa(dlg, 'div.p-6')) {
-          if (p.hidden) continue;
-          if (qs(p, '#ag-cs-settings-sec') || qs(p, '.agy-card') || qs(p, 'h2') || qs(p, 'div.space-y-2')) { panel = p; if (qs(p, '#ag-cs-settings-sec') || qs(p, '.agy-card')) break; }
+        let panel = qs(dlg, '[data-testid="settings-main-scroller"]') || null;
+        if (!panel) {
+          for (const p of qa(dlg, 'div.p-6')) {
+            if (!isVis(p)) continue;
+            if (qs(p, '#ag-cs-settings-sec') || qs(p, '.agy-card') || qs(p, 'h2') || qs(p, 'div.space-y-2')) { panel = p; if (qs(p, '#ag-cs-settings-sec') || qs(p, '.agy-card')) break; }
+          }
         }
         if (!panel && cards.length) panel = cl(cards[0], 'div.p-6') || cards[0].parentElement;
         if (!panel && pSec) panel = cl(pSec, 'div.p-6') || pSec.parentElement;
-        if (!panel) { const hs = qa(dlg, 'h2'); for (let j = hs.length - 1; j >= 0; j--) if (!hs[j].hidden && !cl(hs[j], 'nav, aside, #ag-cs-settings-sec')) { panel = hs[j].parentElement; break; } }
+        if (!panel) { const hs = qa(dlg, 'h2'); for (let j = hs.length - 1; j >= 0; j--) if (isVis(hs[j]) && !cl(hs[j], 'nav, aside, #ag-cs-settings-sec')) { panel = hs[j].parentElement; break; } }
         let navCol = null, navBtns = [], rBranch = panel;
         const tryNav = (c) => {
           if (!c || c === dlg || c === panel || (panel && isDescOf(c, panel)) || tagU(c) === 'BUTTON') return false;
           if (c.classList?.contains?.('p-6') && qs(c, 'div.space-y-2')) return false;
           const bs = navBtnsOf(c);
           if (bs.length < 2) return false;
-          if (!/^(?:NAV|ASIDE)$/.test(tagU(c)) && bs.length < 3 && !bs.some((b) => S_NAV_KW.test(b.textContent || ''))) return false;
+          if (!/^(?:NAV|ASIDE)$/.test(tagU(c)) && ga(c, 'data-testid') !== 'settings-sidebar' && bs.length < 3 && !bs.some((b) => S_NAV_KW.test(b.textContent || ''))) return false;
           navCol = c; navBtns = bs; return true;
         };
+        const directSidebar = qs(dlg, '[data-testid="settings-sidebar"]');
+        if (directSidebar) tryNav(directSidebar);
         for (let cur = panel; cur && cur !== dlg && !navCol; cur = cur.parentElement) {
           const ks = cur.parentElement?.children || [];
           for (let k = 0; k < ks.length && ks[k] !== cur; k++) if (tryNav(ks[k])) { rBranch = cur; break; }
         }
         if (!navCol) for (const c of qa(dlg, 'nav, aside')) if (tryNav(c)) break;
-        const hs = Array.from(qa(rBranch || panel || dlg, 'h2')).filter((h) => !h.hidden && !cl(h, '#ag-cs-settings-sec') && (!navCol || !isDescOf(navCol, h)));
+        const hs = Array.from(qa(rBranch || panel || dlg, 'h2')).filter((h) => isVis(h) && !cl(h, '#ag-cs-settings-sec') && (!navCol || !isDescOf(navCol, h)));
         const hTxt = normLbl(hs[0]?.textContent);
         const isSet = Boolean((panel && navCol) || pSec || cards.length || (panel && hs.some((h) => S_NAV_KW.test(h.textContent || '')) && qs(panel, 'div.space-y-2')));
         if (!isSet) { if (ha(dlg, A_DLG)) ra(dlg, A_DLG); clr(dlg, A_NAV, null); clr(dlg, A_ACT, null); continue; }
@@ -171,11 +182,11 @@
             return (ac && ac !== 'false') || ds === 'active' || ds === 'selected' || (da != null && da !== 'false' && da !== '0') || ['aria-selected', 'aria-pressed', 'data-selected'].some((k) => ga(b, k) === 'true');
           });
           if (ah.length) act = (ah.length > 1 && hTxt && ah.find((b) => normLbl(b.textContent) === hTxt)) || ah[0];
-          if (!act && hTxt) act = navBtns.find((b) => normLbl(b.textContent) === hTxt) || null;
           if (!act) {
             const ch = navBtns.filter((b) => hasSCls(b, S_ACT_BG));
             if (ch.length) act = ch.length === 1 ? ch[0] : ch.find((b) => hasSCls(b, S_ACT_BG2)) || ch[0];
           }
+          if (!act && hTxt) act = navBtns.find((b) => normLbl(b.textContent) === hTxt) || null;
           if (!act && hTxt.length >= 2) {
             act = navBtns.find((b) => { const bt = normLbl(b.textContent); return bt.length >= 2 && (hTxt.includes(bt) || bt.includes(hTxt)); }) || null;
           }
@@ -1512,7 +1523,7 @@ if (isFull || flags.c || flags.l || flags.b || flags.r || flags.t || langChanged
 if (isFull || flags.o || flags.c || flags.l || flags.b || flags.r || flags.t || langChanged) syncSubagentRunningAmbient(!!(isFull || flags.o), flags?.o ? null : scanScopes);
 if (isFull || flags.s || flags.r || flags.t || langChanged) syncSidebarOverflowTools();
 if (isFull || flags.o || flags.c || flags.b || flags.r) syncPermissionsMenuState();
-if (isFull || flags.g || flags.o || flags.r) syncSettingsDialogChrome(doc, mut, setA);
+if (isFull || flags.g || flags.o || flags.r || flags.t || flags.l) { try { G.__agPrismSwissV243Compat?.sync?.(doc); } catch {} syncSettingsDialogChrome(doc, mut, setA); }
 if (isFull || flags.c || flags.l || flags.b || flags.r || flags.t || langChanged) {
   try { win?.__agPrismInlineDiff?.sync?.(getConfig(), { t: tFn, getLang, runGuardedMut: mut, setAttrIfChanged: setA, ...(scanScopes ? { scope: scanScopes } : {}) }); } catch {}
 }
@@ -1543,6 +1554,7 @@ lastOutlineStructSig = ''; lastOutlineActiveIdx = -1; activeOutlineBtn = null;
 outlineItemBtnByIdx.clear(); activeOvRun.clear(); lastOutModRes = lastOutModRail = null;
 if (doc?.querySelectorAll) {
 mut(() => {
+try { G.__agPrismSwissV243Compat?.dispose?.(doc); } catch {}
 qa(doc, '.ag-cs-code-fold-btn,.ag-cs-nav-outline-popover,.ag-cs-nav-outline-trigger,.ag-cs-sb-more-wrap').forEach((n) => n.remove());
 for (const k of 'cs-code-folded|cs-code-sticky|perm-selected|perm-sandbox-sep|sub-running|sub-sec-running|overview-running|sp-running|sb-more-hidden|sb-more-item|scrolling|ov-sec-anim|cs-settings-dlg|cs-settings-nav|cs-nav-active'.split('|')) {
 const a = 'data-ag-' + k; qa(doc, `[${a}]`).forEach((el) => ra(el, a));

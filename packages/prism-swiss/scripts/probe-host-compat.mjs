@@ -266,6 +266,17 @@ export const V237_UI_SURFACE_SPECS = Object.freeze([
   Object.freeze({ id: 'overviewDecoratorRow', selector: '[data-testid="overview-decorator-row"]' }),
 ]);
 
+export const V243_UI_SURFACE_SPECS = Object.freeze([
+  Object.freeze({ id: 'contextUsageIndicator', selector: '[data-testid="context-usage-indicator"]' }),
+  Object.freeze({ id: 'voiceStartButton', selector: '[data-testid="voice-start-button"]' }),
+  Object.freeze({ id: 'pluginNavItems', selector: '[data-testid="plugin-nav-items"]' }),
+  Object.freeze({ id: 'automationsButton', selector: '[data-testid="automations-button"]' }),
+  Object.freeze({ id: 'settingsSidebar', selector: '[data-testid="settings-sidebar"]' }),
+  Object.freeze({ id: 'floatingComposerHost', selector: '.agy-floating-composer-host' }),
+  Object.freeze({ id: 'swissV243Css', selector: '#ag-prism-swiss-v243-css' }),
+  Object.freeze({ id: 'swissStudioRail', selector: '#ag-prism-swiss-studio-bar' }),
+]);
+
 export function evaluateV237UiSurfacesInDoc(doc, specs = V237_UI_SURFACE_SPECS) {
   const entries = (Array.isArray(specs) ? specs : V237_UI_SURFACE_SPECS).map((s) => {
     let count = 0;
@@ -325,6 +336,7 @@ export function runSnapshotProbe(htmlPath, opts = {}) {
     ...evaluateSelectorsInDoc(doc, { contracts: opts.contracts || HOST_SELECTOR_CONTRACTS, snapshotShellOnly }),
     settingsBridge: evaluateSettingsBridgeInDoc(doc, HOST_SETTINGS_BRIDGE_SPEC),
     v237UiSurfaces: evaluateV237UiSurfacesInDoc(doc),
+    v243UiSurfaces: evaluateV237UiSurfacesInDoc(doc, V243_UI_SURFACE_SPECS),
   };
 }
 
@@ -366,6 +378,12 @@ export async function runLiveProbe(opts = {}) {
     } catch {
       v237UiSurfaces = { advisory: true, nonGating: true, status: 'UNAVAILABLE', entries: [] };
     }
+    let v243UiSurfaces = null;
+    try {
+      v243UiSurfaces = await session.evaluate(buildLiveV237SurfacesExpression(V243_UI_SURFACE_SPECS), false, 2500);
+    } catch {
+      v243UiSurfaces = { advisory: true, nonGating: true, status: 'UNAVAILABLE', entries: [] };
+    }
     return {
       source: 'live', port, targetTitle: target.title || '',
       browser: versionInfo?.Browser || '',
@@ -373,6 +391,7 @@ export async function runLiveProbe(opts = {}) {
       ...probeRes,
       settingsBridge,
       v237UiSurfaces,
+      v243UiSurfaces,
     };
   } finally {
     session.close();
@@ -406,6 +425,14 @@ export function formatCompatReport(report) {
     const cwcAttr = report.v237UiSurfaces.customWinControlsAttr ? '1' : '0';
     lines.push(`v2.37 UI Surfaces (Advisory / Non-gating) : status=${report.v237UiSurfaces.status || 'IDLE'} customWindowControls=${cwc} attr=${cwcAttr}`);
     for (const s of report.v237UiSurfaces.entries) {
+      const b = s.found ? '[FOUND]' : '[IDLE]';
+      lines.push(`${b.padEnd(11)} ${String(s.id || '').padEnd(24)} n=${Number(s.count || 0)}`);
+    }
+  }
+  if (report.v243UiSurfaces && Array.isArray(report.v243UiSurfaces.entries)) {
+    lines.push('-'.repeat(86));
+    lines.push(`v2.43 UI Surfaces (Advisory / Non-gating) : status=${report.v243UiSurfaces.status || 'IDLE'}`);
+    for (const s of report.v243UiSurfaces.entries) {
       const b = s.found ? '[FOUND]' : '[IDLE]';
       lines.push(`${b.padEnd(11)} ${String(s.id || '').padEnd(24)} n=${Number(s.count || 0)}`);
     }

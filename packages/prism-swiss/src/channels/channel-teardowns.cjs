@@ -606,9 +606,14 @@ const EFFORT_SLIDER_REMOVE_EXPRESSION = `(() => {
 
 const WORKBENCH_ENHANCER_REMOVE_EXPRESSION = `(() => {
   try { (window.__agPrism || window.__agClaudeStyle)?.detachHostEnhancer?.(); } catch {}
+  try { (window.__agPrismSwissV243Compat || globalThis.__agPrismSwissV243Compat)?.dispose?.(document); } catch {}
+  try { document.getElementById?.('ag-prism-swiss-v243-css')?.remove?.(); } catch {}
+  try { const h = document.querySelector?.('[data-testid="ag-prism-dock-host"]'), r = h && (h.shadowRoot || h); (r?.getElementById?.('ag-prism-swiss-dock-css') || r?.querySelector?.('#ag-prism-swiss-dock-css'))?.remove?.(); } catch {}
   try {
     document.querySelectorAll?.('.ag-cs-code-fold-btn,.ag-cs-nav-outline-popover,.ag-cs-nav-outline-trigger,.ag-cs-sb-more-wrap,.ag-cs-mid-scroll-reticle')?.forEach?.((n) => n.remove());
   } catch {}
+  try { delete window.__agPrismSwissV243Compat; } catch {}
+  try { delete globalThis.__agPrismSwissV243Compat; } catch {}
   try { delete window.__agPrismHostEnhancer; } catch {}
   try { delete globalThis.__agPrismHostEnhancer; } catch {}
   try { delete window.__agPrismHostStyleIndex; } catch {}

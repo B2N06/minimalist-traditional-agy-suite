@@ -56,6 +56,13 @@ const CORE_ESM_SCAN_SUBDIRS = Object.freeze([
   ['vendor', 'wallpaper'],
   ['vendor', 'prompt-suggester'],
 ]);
+const CORE_RUNTIME_BUNDLE_SUBDIRS = Object.freeze([
+  ['src', 'channels'],
+  ['src', 'compat'],
+  ['src', 'runtime'],
+  ['vendor', 'prompt-enhancer'],
+]);
+const CORE_RUNTIME_ROOT_FILES = Object.freeze(['host-workbench-enhancer.js']);
 const CORE_DRIFT_CHECK_INTERVAL_MS = 60000;
 const ELECTRON_HOST_BIN_RE = /^(?:antigravity|electron|agy|code|cursor)(?:\.exe)?$/i;
 
@@ -94,7 +101,8 @@ export function computeCoreEsmSignature(rootDir) {
     } catch {}
   };
   record('package.json', path.join(rootDir, 'package.json'));
-  const walkMjs = (dirAbs, relPrefix, depth = 0) => {
+  for (const rel of CORE_RUNTIME_ROOT_FILES) record(rel, path.join(rootDir, rel));
+  const walkFiles = (dirAbs, relPrefix, extRe, depth = 0) => {
     if (depth > 4) return;
     let ents = [];
     try {
@@ -107,12 +115,15 @@ export function computeCoreEsmSignature(rootDir) {
       if (ent.isSymbolicLink()) continue;
       const childAbs = path.join(dirAbs, ent.name);
       const childRel = `${relPrefix}/${ent.name}`;
-      if (ent.isDirectory()) walkMjs(childAbs, childRel, depth + 1);
-      else if (ent.isFile() && ent.name.endsWith('.mjs')) record(childRel, childAbs);
+      if (ent.isDirectory()) walkFiles(childAbs, childRel, extRe, depth + 1);
+      else if (ent.isFile() && extRe.test(ent.name)) record(childRel, childAbs);
     }
   };
   for (const segs of CORE_ESM_SCAN_SUBDIRS) {
-    walkMjs(path.join(rootDir, ...segs), segs.join('/'));
+    walkFiles(path.join(rootDir, ...segs), segs.join('/'), /\.mjs$/);
+  }
+  for (const segs of CORE_RUNTIME_BUNDLE_SUBDIRS) {
+    walkFiles(path.join(rootDir, ...segs), segs.join('/'), /\.(?:cjs|js)$/);
   }
   if (parts.length === 0) return '';
   return crypto.createHash('sha256').update(parts.join('\n')).digest('hex').slice(0, 24);

@@ -121,7 +121,7 @@ function createDockShell(io={}){
  const bUi=()=>{
   if(mnt||!D)return;if(!el)el=B.createEl(D);R.el=el;
   host=R.h=el('div',{'data-ag-owned':'1','data-ag-no-i18n':'1','data-ag-prism-ui':'1',[TI]:'ag-prism-dock-host','data-dock-layout':'overlay',[OPEN]:'0'});
-  sr=R.sr=iF(host.attachShadow)?host.attachShadow({mode:'open'}):host;sty=el('style',{'data-ag-prism-dock-style':'1'});css();sr.appendChild(sty);
+  sr=R.sr=iF(host.attachShadow)?host.attachShadow({mode:'open'}):host;sty=el('style',{'data-ag-prism-dock-style':'1'});css();sr.appendChild(sty);try{W.__agPrismSwissV243Compat?.sync?.(D)}catch{}
   scrim=R.sc=el('div',{class:`dock-backdrop-scrim ${CL}`,onClick:(e)=>{e?.stopPropagation?.();S.open&&S.layout!=='pinned'&&rCl({restoreFocus:!1});}});tit=el('h2',{class:'dock-title',text:t('dockTitle')});
   const mkH=(a,i,x,c='head-btn')=>{const b=bt(c,{'data-dock-action':a,...x}),g=ic(i,15);g&&b.appendChild(g);return b;};
   thB=mkH('theme',S.theme==='light'?'sun':'theme',{onClick:()=>ht.setThemeMode('toggle')});

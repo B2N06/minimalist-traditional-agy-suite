@@ -68,141 +68,67 @@
     btnGeminiSplit: e9('唤起 Gemini 分屏', '喚起 Gemini 分屏', 'Gemini Split'),
     btnScanAlloc: e9('干跑扫描分配与缓存', '乾跑掃描分配與快取', 'Dry-Run Scan'),
     legacyTag: e9('旧特效兼容项', '舊特效相容項', 'Legacy Compatibility'),
+    dockNotice: e9('随时按 Alt+Shift+P 打开右侧瑞士传统色快捷控制侧边栏', '隨時按 Alt+Shift+P 開啟右側瑞士傳統色快捷控制側邊欄', 'Press Alt+Shift+P anytime to open the Swiss Control Sidebar'),
   });
 
   // Settings panel row copy overrides ([zh, en]): preserves every adjustable control/value while replacing Obsidian Prism descriptions.
   const ROW_COPY = Object.freeze({
-    palette: {
-      t: ['套件配色基调', 'Suite Palette Base'],
-      d: ['在「跟随原生」、焦茶暖墨与玄墨宣纸三套极简传统色基调间切换。', 'Switch between Host Native, Warm Ink, and Xuan Ink / Xuan Paper Swiss palettes.'],
-      o: { host: ['跟随原生', 'Host Native'], warm: ['焦茶暖墨', 'Warm Ink'], obsidian: ['玄墨宣纸', 'Xuan Ink / Paper'] },
-    },
-    lightPreset: {
-      t: ['浅色传统纸瓷质感', 'Light Paper & Celadon Surface'],
-      d: ['在宣纸素白与宋瓷汝窑青白两套传统浅色材质间切换。', 'Switch between Xuan Paper warm ivory and Song Celadon pale glaze in light mode.'],
-      dDark: ['当前处于玄墨暗色，切换至浅色模式后生效（宣纸素白 / 宋瓷汝窑）。', 'Currently in dark Xuan Ink mode; applies when switching to light theme.'],
-      o: { crystal: ['宣纸素白', 'Xuan Paper'], alabaster: ['宋瓷汝窑', 'Song Celadon'] },
-    },
-    darkAuraStyle: {
-      t: ['瑞士方块阵列风格', 'Swiss Square Grid Style'],
-      d: ['切换聊天背景瑞士国际主义实色动效方块的配色排布：秩序方阵或四色传统色韵。', 'Choose chat background solid-square arrangement: architectural grid or 4-color traditional palette.'],
-      o: { prism: ['秩序方阵', 'Ordered Grid'], neon: ['传统色韵', 'Traditional Palette'] },
-    },
-    accentTone: {
-      t: ['传统强调色倾向', 'Traditional Accent Tone'],
-      d: ['调节线条高亮、焦点环、刻度指示与聊天背景悬停方块的中国传统色主调。', 'Adjust highlight lines, focus rings, telemetry ticks, and chat background hover accent.'],
-      o: { follow: ['勃艮第红', 'Burgundy'], cobalt: ['花青靛', 'Huaqing Blue'], iris: ['雪青紫', 'Xueqing Iris'], amber: ['赭石暖', 'Zheshi Ochre'], mono: ['玄墨单色', 'Ink Mono'] },
-    },
-    cornerStyle: {
-      t: ['界面几何圆角', 'Geometric Corner Radius'],
-      d: ['统一调节输入框、卡片与弹出面板的瑞士网格几何边角曲率。', 'Adjust Swiss grid geometric corner radius across composer, cards, and popovers.'],
-      o: { sharp: ['瑞士锐角', 'Swiss Sharp'], balanced: ['均衡标准', 'Balanced'], soft: ['柔和圆润', 'Soft'] },
-    },
-    ambientIntensity: {
-      t: ['聊天方块背景透明度', 'Chat Square Background Opacity'],
-      d: ['控制聊天界面瑞士国际主义实色动效方块的透明度，默认柔和（70%）不遮挡正文阅读。', 'Control opacity of the Swiss solid-color kinetic squares chat background (70% default, text-safe).'],
-      o: { 0: ['关闭 (0%)', 'Off (0%)'], 35: ['微隐 (35%)', 'Subtle (35%)'], 70: ['柔和 (70%)', 'Soft (70%)'], 100: ['清晰 (100%)', 'Clear (100%)'] },
-    },
-    darkAura: {
-      t: ['方块动效活跃度', 'Square Motion Activity'],
-      d: ['调节聊天背景瑞士方块在平常待机与鼠标滑过时的律动密度与响应幅度。', 'Adjust idle breathing density and hover response cadence of the Swiss square background.'],
-      o: { subtle: ['静谧', 'Quiet'], balanced: ['均衡', 'Balanced'], vivid: ['灵动', 'Lively'] },
-    },
-    motionLevel: {
-      t: ['套件动效等级', 'Suite Motion Level'],
-      d: ['控制 2px 瑞士线条与聊天方块背景动效幅度；关闭后静态呈现，零持续动画开销。', 'Control 2px Swiss line traces and chat square background motion; Off renders statically at 0 rAF.'],
-    },
-    performanceMode: {
-      t: ['套件性能模式', 'Suite Performance Mode'],
-      d: ['在性能优先（1x DPR 降频）、均衡与画质优先之间调节聊天背景方块与交互动效开销。', 'Balance chat square background DPR/frame rate and transitions between Performance, Balanced, and Quality.'],
-    },
-    ignoreReducedMotion: {
-      t: ['忽略系统减弱动效', 'Ignore System Reduced Motion'],
-      d: ['开启后即使系统启用减弱动效，仍保留 2px 瑞士线条与聊天方块待机/悬停动效。', 'Keep 2px Swiss line traces and chat square motion active even when OS reduced motion is enabled.'],
-    },
-    homeGlow: {
-      t: ['旧版首页地平线光晕', 'Legacy Home Horizon Glow'],
-      d: ['瑞士模式下默认礼让关闭以保持纸本极简质感；切换「跟随原生」后生效。', 'Auto-yielded in Swiss mode for flat paper clarity; active in Host Native mode.'],
-    },
-    targetFps: {
-      t: ['动效帧率上限', 'Motion Frame-Rate Cap'],
-      d: ['控制聊天方块悬停交互与过渡动效的最高刷新率上限，兼顾流畅度与低功耗。', 'Cap refresh rate for hover interactions and transitions to balance smoothness and battery.'],
-    },
-    homeLayout: {
-      t: ['欢迎页工作台版式', 'Welcome Workspace Layout'],
-      d: ['切换欢迎页为个人极简瑞士工作台、经典布局或宿主原生首页。', 'Switch home view between Personal Swiss Studio, Classic, or Host Native layout.'],
-    },
-    homeRipple: {
-      t: ['旧版首页水波纹', 'Legacy Home Ripple'],
-      d: ['瑞士模式下默认礼让关闭以保持纸本极简质感；切换「跟随原生」后生效。', 'Auto-yielded in Swiss mode to preserve flat paper clarity; active in Host Native mode.'],
-    },
-    convRipple: {
-      t: ['旧版对话极光涟漪', 'Legacy Conversation Aura'],
-      d: ['已由瑞士国际主义实色动效方块聊天背景替代；切换「跟随原生」后可恢复。', 'Replaced by the Swiss solid-color kinetic squares background; available in Host Native mode.'],
-    },
-    logoInk: {
-      t: ['品牌印记着色', 'Brand Mark Ink'],
-      d: ['选择套件顶部标志采用当前传统强调色（勃艮第红等）或常规墨色。', 'Render the top brand mark using the active traditional accent or neutral ink.'],
-    },
-    hostLocalization: {
-      t: ['界面中文汉化', 'Host Chinese Localization'],
-      d: ['将宿主英文界面与菜单自动转译为简体中文，支持自动识别或手动开关。', 'Translate host UI and menus to Chinese automatically or toggle manually.'],
-    },
-    composerRestyle: {
-      t: ['输入栏瑞士网格排版', 'Swiss Grid Composer'],
-      d: ['为对话输入区应用 1px 网格细线、零毛玻璃卡片与个人 Studio 工具栏。', 'Apply 1px Swiss hairline framing, zero blur, and Personal Studio toolbar to composer.'],
-    },
-    telemetryModule: {
-      t: ['三源额度与上下文条', '3-Source Telemetry Bar'],
-      d: ['在对话栏显示上下文窗口占比、5h/周配额及 Google Flow 直连实时积分。', 'Display context usage, 5h/weekly quotas, and live Google Flow credits in chat.'],
-    },
-    sidebarRestyle: {
-      t: ['侧边栏极简网格排版', 'Swiss Grid Sidebar'],
-      d: ['为侧边栏应用宣纸/玄墨底色与 1px 瑞士分割线，减少视觉干扰。', 'Apply traditional paper/ink tones and 1px Swiss hairlines to the sidebar.'],
-    },
-    mascot: {
-      t: ['旧版桌面宠物', 'Legacy Desktop Mascot'],
-      d: ['瑞士极简模式下默认关闭以专注对话阅读；需要时可手动开启。', 'Disabled by default in Minimalist Swiss mode for distraction-free reading.'],
-    },
+    palette: { t: ['套件配色基调', 'Suite Palette Base'], d: ['在「跟随原生」、焦茶暖墨与玄墨宣纸三套极简传统色基调间切换。', 'Switch between Host Native, Warm Ink, and Xuan Ink / Xuan Paper Swiss palettes.'], o: { host: ['跟随原生', 'Host Native'], warm: ['焦茶暖墨', 'Warm Ink'], obsidian: ['玄墨宣纸', 'Xuan Ink / Paper'] } },
+    lightPreset: { t: ['浅色传统纸瓷质感', 'Light Paper & Celadon Surface'], d: ['在宣纸素白与宋瓷汝窑青白两套传统浅色材质间切换。', 'Switch between Xuan Paper warm ivory and Song Celadon pale glaze in light mode.'], dDark: ['当前处于玄墨暗色，切换至浅色模式后生效（宣纸素白 / 宋瓷汝窑）。', 'Currently in dark Xuan Ink mode; applies when switching to light theme.'], o: { crystal: ['宣纸素白', 'Xuan Paper'], alabaster: ['宋瓷汝窑', 'Song Celadon'] } },
+    darkAuraStyle: { t: ['瑞士方块阵列风格', 'Swiss Square Grid Style'], d: ['切换聊天背景瑞士国际主义实色动效方块的配色排布：秩序方阵或四色传统色韵。', 'Choose chat background solid-square arrangement: architectural grid or 4-color traditional palette.'], o: { prism: ['秩序方阵', 'Ordered Grid'], neon: ['传统色韵', 'Traditional Palette'] } },
+    accentTone: { t: ['传统强调色倾向', 'Traditional Accent Tone'], d: ['调节线条高亮、焦点环、刻度指示与聊天背景悬停方块的中国传统色主调。', 'Adjust highlight lines, focus rings, telemetry ticks, and chat background hover accent.'], o: { follow: ['勃艮第红', 'Burgundy'], cobalt: ['花青靛', 'Huaqing Blue'], iris: ['雪青紫', 'Xueqing Iris'], amber: ['赭石暖', 'Zheshi Ochre'], mono: ['玄墨单色', 'Ink Mono'] } },
+    cornerStyle: { t: ['界面几何圆角', 'Geometric Corner Radius'], d: ['统一调节输入框、卡片与弹出面板的瑞士网格几何边角曲率。', 'Adjust Swiss grid geometric corner radius across composer, cards, and popovers.'], o: { sharp: ['瑞士锐角', 'Swiss Sharp'], balanced: ['均衡标准', 'Balanced'], soft: ['柔和圆润', 'Soft'] } },
+    ambientIntensity: { t: ['聊天方块背景透明度', 'Chat Square Background Opacity'], d: ['控制聊天界面瑞士国际主义实色动效方块的透明度，默认柔和（70%）不遮挡正文阅读。', 'Control opacity of the Swiss solid-color kinetic squares chat background (70% default, text-safe).'], o: { 0: ['关闭 (0%)', 'Off (0%)'], 35: ['微隐 (35%)', 'Subtle (35%)'], 70: ['柔和 (70%)', 'Soft (70%)'], 100: ['清晰 (100%)', 'Clear (100%)'] } },
+    darkAura: { t: ['方块动效活跃度', 'Square Motion Activity'], d: ['调节聊天背景瑞士方块在平常待机与鼠标滑过时的律动密度与响应幅度。', 'Adjust idle breathing density and hover response cadence of the Swiss square background.'], o: { subtle: ['静谧', 'Quiet'], balanced: ['均衡', 'Balanced'], vivid: ['灵动', 'Lively'] } },
+    motionLevel: { t: ['套件动效等级', 'Suite Motion Level'], d: ['控制 2px 瑞士线条与聊天方块背景动效幅度；关闭后静态呈现，零持续动画开销。', 'Control 2px Swiss line traces and chat square background motion; Off renders statically at 0 rAF.'] },
+    performanceMode: { t: ['套件性能模式', 'Suite Performance Mode'], d: ['在性能优先（1x DPR 降频）、均衡与画质优先之间调节聊天背景方块与交互动效开销。', 'Balance chat square background DPR/frame rate and transitions between Performance, Balanced, and Quality.'] },
+    ignoreReducedMotion: { t: ['忽略系统减弱动效', 'Ignore System Reduced Motion'], d: ['开启后即使系统启用减弱动效，仍保留 2px 瑞士线条与聊天方块待机/悬停动效。', 'Keep 2px Swiss line traces and chat square motion active even when OS reduced motion is enabled.'] },
+    homeGlow: { t: ['旧版首页地平线光晕', 'Legacy Home Horizon Glow'], d: ['瑞士模式下默认礼让关闭以保持纸本极简质感；切换「跟随原生」后生效。', 'Auto-yielded in Swiss mode for flat paper clarity; active in Host Native mode.'] },
+    targetFps: { t: ['动效帧率上限', 'Motion Frame-Rate Cap'], d: ['控制聊天方块悬停交互与过渡动效的最高刷新率上限，兼顾流畅度与低功耗。', 'Cap refresh rate for hover interactions and transitions to balance smoothness and battery.'] },
+    homeLayout: { t: ['欢迎页工作台版式', 'Welcome Workspace Layout'], d: ['切换欢迎页为个人极简瑞士工作台、经典布局或宿主原生首页。', 'Switch home view between Personal Swiss Studio, Classic, or Host Native layout.'] },
+    homeRipple: { t: ['旧版首页水波纹', 'Legacy Home Ripple'], d: ['瑞士模式下默认礼让关闭以保持纸本极简质感；切换「跟随原生」后生效。', 'Auto-yielded in Swiss mode to preserve flat paper clarity; active in Host Native mode.'] },
+    convRipple: { t: ['旧版对话极光涟漪', 'Legacy Conversation Aura'], d: ['已由瑞士国际主义实色动效方块聊天背景替代；切换「跟随原生」后可恢复。', 'Replaced by the Swiss solid-color kinetic squares background; available in Host Native mode.'] },
+    logoInk: { t: ['品牌印记着色', 'Brand Mark Ink'], d: ['选择套件顶部标志采用当前传统强调色（勃艮第红等）或常规墨色。', 'Render the top brand mark using the active traditional accent or neutral ink.'] },
+    hostLocalization: { t: ['界面中文汉化', 'Host Chinese Localization'], d: ['将宿主英文界面与菜单自动转译为简体中文，支持自动识别或手动开关。', 'Translate host UI and menus to Chinese automatically or toggle manually.'] },
+    composerRestyle: { t: ['输入栏瑞士网格排版', 'Swiss Grid Composer'], d: ['为对话输入区应用 1px 网格细线、零毛玻璃卡片与个人 Studio 工具栏。', 'Apply 1px Swiss hairline framing, zero blur, and Personal Studio toolbar to composer.'] },
+    telemetryModule: { t: ['三源额度与上下文条', '3-Source Telemetry Bar'], d: ['在对话栏显示上下文窗口占比、5h/周配额及 Google Flow 直连实时积分。', 'Display context usage, 5h/weekly quotas, and live Google Flow credits in chat.'] },
+    sidebarRestyle: { t: ['侧边栏极简网格排版', 'Swiss Grid Sidebar'], d: ['为侧边栏应用宣纸/玄墨底色与 1px 瑞士分割线，减少视觉干扰。', 'Apply traditional paper/ink tones and 1px Swiss hairlines to the sidebar.'] },
+    mascot: { t: ['旧版桌面宠物', 'Legacy Desktop Mascot'], d: ['瑞士极简模式下默认关闭以专注对话阅读；需要时可手动开启。', 'Disabled by default in Minimalist Swiss mode for distraction-free reading.'] },
   });
 
-  const SUITE_CSS = [
-    '#ag-cs-settings-sec[data-ag-swiss-suite="1"]{border-radius:2px!important;backdrop-filter:none!important;box-shadow:none!important}',
-    '#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-preset-btn,#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-subtabs,#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-cfg-footer{border-radius:2px!important;box-shadow:none!important;backdrop-filter:none!important}',
-    '.ag-swiss-suite-card{--sw-ac:var(--c-accent-line,#7A2432);--sw-on:var(--s-accent-on-fill,#FAF8F3);display:flex;flex-direction:column;gap:10px;padding:12px 14px;margin:4px 0 10px;border:1px solid var(--ag-cs-border-1,#D5CEC0);border-top:2px solid var(--sw-ac);border-radius:2px;background:var(--card,#FAF8F3);font-variant-numeric:tabular-nums}',
-    'html[data-ag-cs-theme="dark"] .ag-swiss-suite-card,:host([data-theme="dark"]) .ag-swiss-suite-card{--sw-ac:var(--c-accent-line,#CE6A7B);--sw-on:var(--s-accent-on-fill,#141312);background:#1C1A18;border-color:#2E2A26;border-top-color:var(--sw-ac)}',
-    '.ag-swiss-suite-card[data-sw-ac="cobalt"]{--sw-ac:#35566B}.ag-swiss-suite-card[data-sw-ac="iris"]{--sw-ac:#5B4B7A}.ag-swiss-suite-card[data-sw-ac="amber"]{--sw-ac:#87562B}.ag-swiss-suite-card[data-sw-ac="mono"]{--sw-ac:#5E584F}',
-    'html[data-ag-cs-theme="dark"] .ag-swiss-suite-card[data-sw-ac="cobalt"],:host([data-theme="dark"]) .ag-swiss-suite-card[data-sw-ac="cobalt"]{--sw-ac:#6B9AB8}',
-    'html[data-ag-cs-theme="dark"] .ag-swiss-suite-card[data-sw-ac="iris"],:host([data-theme="dark"]) .ag-swiss-suite-card[data-sw-ac="iris"]{--sw-ac:#9F8EC4}',
-    'html[data-ag-cs-theme="dark"] .ag-swiss-suite-card[data-sw-ac="amber"],:host([data-theme="dark"]) .ag-swiss-suite-card[data-sw-ac="amber"]{--sw-ac:#D49B6A}',
-    'html[data-ag-cs-theme="dark"] .ag-swiss-suite-card[data-sw-ac="mono"],:host([data-theme="dark"]) .ag-swiss-suite-card[data-sw-ac="mono"]{--sw-ac:#8C857A}',
-    '.ag-swiss-suite-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px solid var(--ag-cs-border-1,#D5CEC0)}',
-    '.ag-swiss-suite-title{font-size:13.5px;font-weight:700;letter-spacing:.02em;color:var(--foreground)}',
-    '.ag-swiss-suite-sub{font-size:11px;color:var(--muted-foreground)}',
-    '.ag-swiss-suite-presets{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}',
-    '.ag-swiss-suite-pills{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}',
-    '.ag-swiss-btn{appearance:none;height:26px;padding:0 10px;border-radius:2px;border:1px solid var(--ag-cs-border-1,#D5CEC0);background:var(--ag-cs-pill-bg,transparent);color:var(--foreground);font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap}',
-    '.ag-swiss-btn:hover{border-color:var(--sw-ac)}',
-    '.ag-swiss-btn[data-active="1"]{background:var(--sw-ac);border-color:var(--sw-ac);color:var(--sw-on);font-weight:600}',
-    '.ag-swiss-suite-rows{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--ag-cs-border-1,#D5CEC0)}',
-    '.ag-swiss-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--ag-cs-border-1,#D5CEC0)}',
-    '.ag-swiss-row:last-child{border-bottom:0;padding-bottom:2px}',
-    '.ag-swiss-row-meta{display:flex;flex-direction:column;gap:2px;min-width:180px;flex:1}',
-    '.ag-swiss-row-t{font-size:12.5px;font-weight:600;color:var(--foreground)}',
-    '.ag-swiss-row-d{font-size:11px;color:var(--muted-foreground);line-height:1.4}',
-    '.ag-swiss-row-act{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}',
-    '.ag-swiss-badge{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:2px;border:1px solid var(--ag-cs-border-1,#D5CEC0);font-size:11px;font-weight:600;color:#35566B}',
-    'html[data-ag-cs-theme="dark"] .ag-swiss-badge,:host([data-theme="dark"]) .ag-swiss-badge{color:#8AB6D3;border-color:#2E2A26}',
-    '.ag-swiss-status{font-size:11px;color:var(--muted-foreground);line-height:1.45;padding:4px 0 0}',
-    '[data-ag-swiss-legacy-row="1"]{opacity:.62}',
-    '.ag-swiss-legacy-chip{display:inline-block;margin-left:6px;padding:0 5px;font-size:10px;border:1px solid var(--ag-cs-border-1,#D5CEC0);border-radius:2px;color:var(--muted-foreground)}',
-    '#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-tone-dot{box-shadow:none!important;border-radius:1px!important}',
-    '#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-tone-dot[data-tone="follow"]{background:#7A2432!important}',
-    '#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-tone-dot[data-tone="cobalt"]{background:#35566B!important}',
-    '#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-tone-dot[data-tone="iris"]{background:#5B4B7A!important}',
-    '#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-tone-dot[data-tone="amber"]{background:#87562B!important}',
-    '#ag-cs-settings-sec[data-ag-swiss-suite="1"] .ag-cs-tone-dot[data-tone="mono"]{background:#5E584F!important}',
-  ].join('\n');
+  const SEC = 'html[data-ag-cs-style]:not(#_) #ag-cs-settings-sec[data-ag-swiss-suite="1"]';
+  const CARD_ACC = [['cobalt', '#35566B', '#6B9AB8'], ['iris', '#5B4B7A', '#9F8EC4'], ['amber', '#87562B', '#D49B6A'], ['mono', '#5E584F', '#8C857A']]
+    .map(([k, l, d]) => `.ag-swiss-suite-card[data-sw-ac="${k}"]{--sw-ac:${l}}html[data-ag-cs-theme="dark"] .ag-swiss-suite-card[data-sw-ac="${k}"],:host([data-theme="dark"]) .ag-swiss-suite-card[data-sw-ac="${k}"]{--sw-ac:${d}}`).join('');
+  const TONE_DOTS = [['follow', '#7A2432'], ['cobalt', '#35566B'], ['iris', '#5B4B7A'], ['amber', '#87562B'], ['mono', '#5E584F']]
+    .map(([k, c]) => `${SEC} .ag-cs-tone-dot[data-tone="${k}"]{background:${c}!important}`).join('');
+  const SUITE_CSS = (
+    `$E{border-radius:2px!;$N;backdrop-filter:none!}` +
+    `$E .ag-cs-settings-fold-head{border-radius:2px!;background:$Sc,#1C1A18)!;border:1px solid $Sh,#2C2926)!;border-top:2px solid $Sa,#B24C5D)!;$N;backdrop-filter:none!}` +
+    `$E .ag-cs-settings-card{border-radius:4px!;background:$Sc,#1C1A18)!;border:1px solid $Sh,#2C2926)!;$N;backdrop-filter:none!}` +
+    `$E :is(.ag-cs-subtabs,.ag-cs-seg,.ag-cs-seg-group){background:$Sv,#141312)!;border:1px solid $Sh,#2C2926)!;border-radius:2px!;$N;backdrop-filter:none!}` +
+    `$E :is(.ag-cs-subtab-btn,.ag-cs-seg-btn,.ag-cs-cfg-btn,.ag-cs-preset-btn,.ag-cs-thought-btn,.ag-cs-thought-prof-chip,.ag-cs-cfg-footer){border-radius:2px!;$N;backdrop-filter:none!}` +
+    `$E :is(.ag-cs-subtab-btn:is([aria-selected="true"],.is-active),.ag-cs-seg-btn:is([aria-pressed="true"],[data-active="1"],.is-active)){background:$Sa,#B24C5D)!;color:var(--s-accent-on-fill,#FAF8F3)!;border-color:$Sa,#B24C5D)!}` +
+    `$E .ag-cs-beta-notice{background:var(--s-surface-sidebar,#1C1A18)!;border:1px solid $Sh,#2C2926)!;border-left:2px solid $Sa,#B24C5D)!;border-radius:2px!;color:var(--s-text-secondary,#A39C90)!;$N}` +
+    '.ag-swiss-suite-card{--sw-ac:var(--c-accent-line,#7A2432);--sw-on:var(--s-accent-on-fill,#FAF8F3);display:flex;flex-direction:column;gap:10px;padding:12px 14px;margin:4px 0 10px;border:1px solid $B;border-top:2px solid var(--sw-ac);border-radius:2px;background:var(--card,#FAF8F3);font-variant-numeric:tabular-nums}' +
+    'html[data-ag-cs-theme="dark"] .ag-swiss-suite-card,:host([data-theme="dark"]) .ag-swiss-suite-card{--sw-ac:var(--c-accent-line,#CE6A7B);--sw-on:var(--s-accent-on-fill,#141312);background:#1C1A18;border-color:#2E2A26;border-top-color:var(--sw-ac)}' +
+    CARD_ACC +
+    '.ag-swiss-suite-hdr{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px solid $B}' +
+    '.ag-swiss-suite-title{font-size:13.5px;font-weight:700;letter-spacing:.02em;color:var(--foreground)}' +
+    '.ag-swiss-suite-sub,.ag-swiss-status{font-size:11px;color:var(--muted-foreground)}' +
+    '.ag-swiss-suite-presets,.ag-swiss-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}' +
+    '.ag-swiss-suite-pills,.ag-swiss-row-act{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}' +
+    '.ag-swiss-btn{appearance:none;height:26px;padding:0 10px;border-radius:2px;border:1px solid $B;background:var(--ag-cs-pill-bg,transparent);color:var(--foreground);font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap}' +
+    '.ag-swiss-btn:hover{border-color:var(--sw-ac)}.ag-swiss-btn[data-active="1"]{background:var(--sw-ac);border-color:var(--sw-ac);color:var(--sw-on);font-weight:600}' +
+    '.ag-swiss-suite-rows{display:flex;flex-direction:column;border-top:1px solid $B}' +
+    '.ag-swiss-row{gap:10px;padding:8px 0;border-bottom:1px solid $B}.ag-swiss-row:last-child{border-bottom:0;padding-bottom:2px}' +
+    '.ag-swiss-row-meta{display:flex;flex-direction:column;gap:2px;min-width:180px;flex:1}' +
+    '.ag-swiss-row-t{font-size:12.5px;font-weight:600;color:var(--foreground)}.ag-swiss-row-d{font-size:11px;color:var(--muted-foreground);line-height:1.4}' +
+    '.ag-swiss-badge{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:2px;border:1px solid $B;font-size:11px;font-weight:600;color:#35566B}' +
+    'html[data-ag-cs-theme="dark"] .ag-swiss-badge,:host([data-theme="dark"]) .ag-swiss-badge{color:#8AB6D3;border-color:#2E2A26}' +
+    '.ag-swiss-status{line-height:1.45;padding:4px 0 0}[data-ag-swiss-legacy-row="1"]{opacity:.62}' +
+    '.ag-swiss-legacy-chip{display:inline-block;margin-left:6px;padding:0 5px;font-size:10px;border:1px solid $B;border-radius:2px;color:var(--muted-foreground)}' +
+    '$E .ag-cs-tone-dot{$N;border-radius:1px!}'
+  ).replace(/\$S[cvha]|\$[ENB]/g, (m) => ({ $E: SEC, $N: 'box-shadow:none!', $B: 'var(--ag-cs-border-1,#D5CEC0)', $Sc: 'var(--s-surface-card', $Sv: 'var(--s-surface-canvas', $Sh: 'var(--s-border-hairline', $Sa: 'var(--s-accent-line' }[m])).replace(/!/g, '!important') + TONE_DOTS;
 
   function normLocaleIdx(lang) {
     const r = String(lang || '').trim().toLowerCase().replace(/_/g, '-');
@@ -554,25 +480,17 @@
   function registerDockSlot(win) {
     if (!win) return;
     if (!Array.isArray(win.__agPrismDockSlots)) win.__agPrismDockSlots = [];
-    if (win.__agPrismDockSlots.some((s) => s && s.id === DOCK_SLOT_ID)) return;
+    win.__agPrismDockSlots = win.__agPrismDockSlots.filter((s) => !s || s.id !== DOCK_SLOT_ID);
     win.__agPrismDockSlots.push({
-      id: DOCK_SLOT_ID,
-      tab: 'appearance',
-      order: 1,
+      id: DOCK_SLOT_ID, tab: 'appearance', order: 1,
       render(container, dockCtx) {
-        const doc = dockCtx?.doc || container?.ownerDocument || (typeof document !== 'undefined' ? document : null);
+        const doc = dockCtx?.doc || container?.ownerDocument || (typeof document < 'u' ? document : null);
         if (!doc || !container) return;
-        const rootNode = typeof container.getRootNode === 'function' ? container.getRootNode() : null;
-        ensureStyle(doc, rootNode && rootNode !== doc ? rootNode : null);
-        const cfg = dockCtx?.state?.config || {};
-        const lang = dockCtx?.state?.lang || cfg.language || 'zh-CN';
-        const card = buildSuiteCard(doc, {
-          doc,
-          win: dockCtx?.win || win,
-          lang,
-          effVal: (k) => cfg[k],
-          patchConfig: dockCtx?.patchConfig,
-        });
+        const rn = typeof container.getRootNode === 'function' ? container.getRootNode() : null;
+        ensureStyle(doc, rn && rn !== doc ? rn : null);
+        try { (dockCtx?.win || win)?.__agPrismSwissV243Compat?.sync?.(doc); } catch {}
+        const cfg = dockCtx?.state?.config || {}, lang = dockCtx?.state?.lang || cfg.language || 'zh-CN';
+        const card = buildSuiteCard(doc, { doc, win: dockCtx?.win || win, lang, effVal: (k) => cfg[k], patchConfig: dockCtx?.patchConfig });
         container.replaceChildren ? container.replaceChildren(card) : (container.textContent = '', container.appendChild(card));
       },
     });
@@ -580,65 +498,44 @@
 
   function sync(rootEl, ctx = {}) {
     if (!rootEl) return false;
-    const doc = ctx.doc || rootEl.ownerDocument || (typeof document !== 'undefined' ? document : null);
+    const doc = ctx.doc || rootEl.ownerDocument || (typeof document < 'u' ? document : null);
     if (!doc) return false;
-    const win = ctx.win || doc.defaultView || (typeof window !== 'undefined' ? window : G);
-    ensureStyle(doc);
+    const win = ctx.win || doc.defaultView || (typeof window < 'u' ? window : G);
+    let dockSr = null;
+    try { dockSr = doc.querySelector?.('[data-testid="ag-prism-dock-host"]')?.shadowRoot || null; } catch {}
+    ensureStyle(doc, dockSr);
+    try { win?.__agPrismSwissV243Compat?.sync?.(doc); } catch {}
     registerDockSlot(win);
-
-    const pal = String(readCfgVal(ctx, 'palette', 'obsidian'));
-    const isSwiss = pal !== 'host';
-    if (isSwiss) rootEl.setAttribute('data-ag-swiss-suite', '1');
-    else rootEl.removeAttribute('data-ag-swiss-suite');
-
-    const lang = ctx.lang || 'zh-CN';
-    const h3 = rootEl.querySelector?.('h3');
+    const pal = String(readCfgVal(ctx, 'palette', 'obsidian')), isSwiss = pal !== 'host', lang = ctx.lang || 'zh-CN';
+    isSwiss ? rootEl.setAttribute('data-ag-swiss-suite', '1') : rootEl.removeAttribute('data-ag-swiss-suite');
+    const h3 = rootEl.querySelector?.('h3'), nTxt = rootEl.querySelector?.('.ag-cs-beta-notice span');
     if (h3 && isSwiss) setReversibleText(h3, tx(lang, 'brand'));
+    if (nTxt && isSwiss) setReversibleText(nTxt, tx(lang, 'dockNotice'));
     if (!isSwiss) {
       try { rootEl.querySelectorAll?.('[data-ag-swiss-legacy-row="1"]')?.forEach?.((n) => n.removeAttribute?.('data-ag-swiss-legacy-row')); } catch {}
       try { rootEl.querySelectorAll?.('.ag-swiss-legacy-chip')?.forEach?.((n) => n.remove?.()); } catch {}
     }
     applySwissRowCopy(rootEl, doc, lang, ctx, isSwiss);
-
-    const oldPresetRow = rootEl.querySelector?.('.ag-cs-preset-row');
-    if (oldPresetRow) {
-      if (isSwiss) oldPresetRow.setAttribute('hidden', '');
-      else oldPresetRow.removeAttribute('hidden');
-    }
-
-    const sig = [
-      lang, pal,
-      readCfgVal(ctx, 'themeOverride', 'dark'),
-      readCfgVal(ctx, 'lightPreset', 'alabaster'),
-      readCfgVal(ctx, 'telemetryModule', 'auto'),
-      readCfgVal(ctx, 'telemetryQuotaMode', 'both'),
-      readCfgVal(ctx, 'contextGuard', 'off'),
-      readCfgVal(ctx, 'compactThreshold', '80'),
-      readCfgVal(ctx, 'promptEnhancer', 'off'),
-      readCfgVal(ctx, 'hostLocalization', 'auto'),
-    ].join('|');
-
-    const existing = rootEl.querySelector?.(`[${SUITE_CARD_ATTR}="1"]`);
-    if (existing && rootEl.__agSwissSuiteSig === sig) {
-      if (isSwiss) markLegacyRows(rootEl, doc, lang);
-      return true;
-    }
-
-    const mountAnchor = rootEl.querySelector?.('.ag-cs-settings-topdeck') || rootEl.querySelector?.('.ag-cs-settings-groups');
-    if (mountAnchor && mountAnchor.parentNode) {
-      const nextCard = buildSuiteCard(doc, { ...ctx, doc, win, lang });
-      if (existing && existing.parentNode) existing.parentNode.replaceChild(nextCard, existing);
-      else mountAnchor.parentNode.insertBefore(nextCard, mountAnchor);
+    const oldP = rootEl.querySelector?.('.ag-cs-preset-row');
+    if (oldP) isSwiss ? oldP.setAttribute('hidden', '') : oldP.removeAttribute('hidden');
+    const acc = String(readCfgVal(ctx, 'accentTone', doc?.documentElement?.getAttribute?.('data-ag-cs-accent') || 'follow'));
+    const sig = [lang, pal, acc, readCfgVal(ctx, 'themeOverride', 'dark'), readCfgVal(ctx, 'lightPreset', 'alabaster'), readCfgVal(ctx, 'telemetryModule', 'auto'), readCfgVal(ctx, 'telemetryQuotaMode', 'both'), readCfgVal(ctx, 'contextGuard', 'off'), readCfgVal(ctx, 'compactThreshold', '80'), readCfgVal(ctx, 'promptEnhancer', 'off'), readCfgVal(ctx, 'hostLocalization', 'auto')].join('|');
+    const ex = rootEl.querySelector?.(`[${SUITE_CARD_ATTR}="1"]`);
+    if (ex && rootEl.__agSwissSuiteSig === sig) { if (isSwiss) markLegacyRows(rootEl, doc, lang); return true; }
+    const anc = rootEl.querySelector?.('.ag-cs-settings-topdeck') || rootEl.querySelector?.('.ag-cs-settings-groups');
+    if (anc && anc.parentNode) {
+      const next = buildSuiteCard(doc, { ...ctx, doc, win, lang });
+      ex && ex.parentNode ? ex.parentNode.replaceChild(next, ex) : anc.parentNode.insertBefore(next, anc);
       rootEl.__agSwissSuiteSig = sig;
     }
     if (isSwiss) markLegacyRows(rootEl, doc, lang);
     return true;
   }
 
-  function dispose(docOverride, winOverride) {
-    const doc = docOverride || (typeof document !== 'undefined' ? document : null);
-    const win = winOverride || (typeof window !== 'undefined' ? window : G);
+  function dispose(docOv, winOv) {
+    const doc = docOv || (typeof document < 'u' ? document : null), win = winOv || (typeof window < 'u' ? window : G);
     try { doc?.getElementById?.(STYLE_ID)?.remove?.(); } catch {}
+    try { doc?.querySelector?.('[data-testid="ag-prism-dock-host"]')?.shadowRoot?.getElementById?.(STYLE_ID)?.remove?.(); } catch {}
     try { doc?.querySelectorAll?.(`[${SUITE_CARD_ATTR}="1"], .ag-swiss-legacy-chip`)?.forEach?.((n) => n.remove?.()); } catch {}
     try {
       const sec = doc?.getElementById?.('ag-cs-settings-sec');
@@ -647,22 +544,8 @@
       sec?.querySelectorAll?.('[data-ag-swiss-legacy-row="1"]')?.forEach?.((n) => n.removeAttribute?.('data-ag-swiss-legacy-row'));
       restoreReversibleText(sec);
     } catch {}
-    try {
-      if (Array.isArray(win?.__agPrismDockSlots)) {
-        win.__agPrismDockSlots = win.__agPrismDockSlots.filter((s) => s && s.id !== DOCK_SLOT_ID);
-      }
-    } catch {}
+    try { if (Array.isArray(win?.__agPrismDockSlots)) win.__agPrismDockSlots = win.__agPrismDockSlots.filter((s) => s && s.id !== DOCK_SLOT_ID); } catch {}
   }
 
-  return {
-    STYLE_ID,
-    DOCK_SLOT_ID,
-    PERSONAL_PRESETS,
-    LEGACY_KEYS,
-    ROW_COPY,
-    LOCALES,
-    I18N,
-    sync,
-    dispose,
-  };
+  return { STYLE_ID, DOCK_SLOT_ID, PERSONAL_PRESETS, LEGACY_KEYS, ROW_COPY, LOCALES, I18N, sync, dispose };
 });

@@ -166,8 +166,8 @@ const TASKS = {
     runs: [{ cwd: REPO_ROOT, args: ['--test', 'packages/prism-swiss/test/swiss-studio-bar.test.mjs'] }],
   },
   'test:settings-suite': {
-    desc: 'Run prism-swiss Ch9 Personal Swiss Settings Suite & Dock slot tests',
-    runs: [{ cwd: REPO_ROOT, args: ['--test', 'packages/prism-swiss/test/swiss-settings-suite.test.mjs'] }],
+    desc: 'Run prism-swiss Ch9 Personal Swiss Settings Suite, Dock slot & Antigravity 2.43.1 compat tests',
+    runs: [{ cwd: REPO_ROOT, args: ['--test', 'packages/prism-swiss/test/swiss-settings-suite.test.mjs', 'packages/prism-swiss/test/swiss-v243-compat.test.mjs'] }],
   },
   'allocator:dry-run': {
     desc: 'Preview 3-day central library plugin allocation & orphan IndexedDB cache hygiene (read-only)',
