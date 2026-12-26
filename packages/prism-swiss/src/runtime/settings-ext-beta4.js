@@ -705,6 +705,13 @@
   }
 
   function formatSettingsSummary(pal, lightPreset, motLvl, ui = {}) {
+    try {
+      const sw = G.__agPrismSwissSettingsSuite || (typeof window !== 'undefined' && window.__agPrismSwissSettingsSuite);
+      if (sw && typeof sw.formatSummary === 'function') {
+        const out = sw.formatSummary(pal, lightPreset, motLvl, ui);
+        if (typeof out === 'string' && out) return out;
+      }
+    } catch {}
     const palLbl = ({ host: ui.optHost || 'Host', warm: ui.optWarm || 'Alabaster' })[pal] || ui.optObsidian || 'Obsidian';
     const lightLbl = lightPreset === 'alabaster' ? (ui.optLightAlabaster || 'Warm Alabaster') : (ui.optLightCrystal || 'Daylight Crystal');
     const motLbl = ({ off: ui.optMotionOff || 'Off', subtle: ui.optMotionSubtle || 'Subtle', standard: ui.optMotionStandard || 'Standard' })[motLvl] || ui.optMotionUltra || 'Ultra';

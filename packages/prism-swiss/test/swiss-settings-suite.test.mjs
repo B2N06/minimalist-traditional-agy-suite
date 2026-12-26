@@ -54,6 +54,7 @@ function makeMiniDom() {
         const out = [];
         const match = (el) => {
           if (sel === 'h3') return el.tagName === 'H3';
+          if (sel === 'span') return el.tagName === 'SPAN';
           if (sel === 'span:not(.ag-cs-tone-dot)') return el.tagName === 'SPAN' && !(el.className || '').split(/\s+/).includes('ag-cs-tone-dot');
           if (sel.startsWith('.')) return (el.className || '').split(/\s+/).includes(sel.slice(1));
           const am = sel.match(/^\[([a-zA-Z0-9_-]+)(?:="([^"]*)")?\]$/);
@@ -340,6 +341,74 @@ test('3. Settings row copy rewrites Obsidian Prism rows to Swiss Traditional Col
   assert.equal(rStyle.t.textContent, '深色表面材质');
   assert.equal(rAmb.t.textContent, '环境氛围光浓度');
   assert.equal(rTone.btns.cobalt.children[1].textContent, '钴蓝');
+
+  suite.dispose(doc, win);
+});
+
+test('4. Collapsed Settings header, GitHub Swiss SVG brand mark (logo.svg / brand-mark-svg.js / Dock trigger), and Dock i18n use suite branding', () => {
+  // 4a) GitHub Swiss Traditional-Color SVG colors (#F7F4ED paper, #1E1D1B ink, #7A2432 burgundy, #35566B/#3B5E4B/#87562B bars)
+  const logoSvg = fs.readFileSync(path.join(ROOT, 'assets', 'logo.svg'), 'utf8');
+  const brandMarkJs = fs.readFileSync(path.join(ROOT, 'assets', 'brand-mark-svg.js'), 'utf8');
+  const pluginJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugin.json'), 'utf8'));
+  for (const hex of ['#F7F4ED', '#1E1D1B', '#7A2432', '#35566B', '#3B5E4B', '#87562B']) {
+    assert.ok(logoSvg.includes(hex), `logo.svg missing traditional color ${hex}`);
+    assert.ok(brandMarkJs.includes(hex), `brand-mark-svg.js missing traditional color ${hex}`);
+  }
+  assert.equal(logoSvg.includes('#FBBC04'), false, 'logo.svg must not retain legacy prism rainbow icon');
+  assert.equal(brandMarkJs.includes('#FBBC04'), false, 'brand-mark-svg.js must not retain legacy prism rainbow icon');
+  assert.ok(brandMarkJs.includes('ag-cs-brand-logo-svg'), 'brand-mark-svg.js must retain ag-cs-brand-logo-svg class');
+  assert.equal(pluginJson.displayName, '极简传统色antigravity一键插件');
+
+  // 4b) formatSummary rewrites collapsed summary & syncHeader rewrites collapsed h3 + brand mark + About title
+  const { doc, win, body, mkNode } = makeMiniDom();
+  const sec = mkNode('section');
+  sec.id = 'ag-cs-settings-sec';
+  const bm = mkNode('span');
+  bm.className = 'ag-cs-settings-brand-mark';
+  const h3 = mkNode('h3');
+  h3.textContent = 'Obsidian Prism · 黑曜棱镜';
+  const aboutWrap = mkNode('div');
+  aboutWrap.className = 'ag-cs-about-repo-info';
+  const aboutSpan = mkNode('span');
+  aboutSpan.textContent = 'Obsidian Prism v1.0.9-beta.10';
+  aboutWrap.appendChild(aboutSpan);
+  sec.appendChild(bm);
+  sec.appendChild(h3);
+  sec.appendChild(aboutWrap);
+  body.appendChild(sec);
+
+  const summaryZh = suite.formatSummary('obsidian', 'alabaster', 'standard', {
+    optObsidian: 'Obsidian 深空',
+    optLightAlabaster: '暖白画册',
+    optMotionStandard: '标准',
+  });
+  assert.equal(summaryZh, '玄墨宣纸 · 宋瓷汝窑 · 标准');
+  assert.equal(suite.syncHeader('obsidian', doc, 'zh-CN'), true);
+  assert.equal(sec.getAttribute('data-ag-swiss-suite'), '1');
+  assert.equal(h3.textContent, '极简传统色antigravity一键插件');
+  assert.equal(aboutSpan.textContent, '极简传统色antigravity一键插件 v1.0.9-beta.10');
+  assert.ok(bm.querySelector('[data-swiss-mark="1"]'), 'Collapsed brand mark must mount Swiss vector SVG');
+
+  // Host palette restores original collapsed summary & title
+  const summaryHost = suite.formatSummary('host', 'alabaster', 'standard', {
+    optHost: '跟随当前主题',
+    optLightAlabaster: '暖白画册',
+    optMotionStandard: '标准',
+  });
+  assert.equal(summaryHost, '跟随当前主题 · 暖白画册 · 标准');
+  assert.equal(suite.syncHeader('host', doc, 'zh-CN'), true);
+  assert.equal(h3.textContent, 'Obsidian Prism · 黑曜棱镜');
+
+  // 4c) Dock trigger icon & Dock CJK/Latin i18n reflect Swiss Traditional-Color branding with 0 CJK in Latin
+  const trigSrc = fs.readFileSync(path.join(ROOT, 'vendor', 'prism-dock', 'dock-host-trigger.js'), 'utf8');
+  assert.ok(trigSrc.includes('#7A2432') && trigSrc.includes('data-swiss-mark'), 'Dock trigger must use GitHub Swiss icon');
+  const dockCjk = require(path.join(ROOT, 'vendor', 'prism-dock', 'dock-i18n-cjk.js'));
+  assert.equal(dockCjk.packs['zh-CN'].dockTitle, '极简传统色控制栏');
+  assert.equal(dockCjk.packs['zh-CN']['ao.obs'], '玄墨宣纸');
+  assert.equal(dockCjk.packs['zh-CN']['ao.alab'], '宋瓷汝窑');
+  const dockLatin = require(path.join(ROOT, 'vendor', 'prism-dock', 'dock-i18n-latin.js'));
+  assert.equal(dockLatin.packs.en.dockTitle, 'Swiss Traditional Dock');
+  assert.equal(/[\u3400-\u9FFF]/.test(JSON.stringify(dockLatin.packs.en)), false, 'Latin Dock pack must contain 0 CJK');
 
   suite.dispose(doc, win);
 });

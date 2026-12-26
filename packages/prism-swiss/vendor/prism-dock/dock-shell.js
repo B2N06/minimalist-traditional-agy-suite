@@ -134,7 +134,8 @@ function createDockShell(io={}){
   cBtn=bt('dock-search-clear',{hidden:!0,onClick:()=>{clrQ();oFl();ok(()=>qEl.focus());}});{const g=ic('close',12);g&&cBtn.appendChild(g);}
   mPill=bt('modified-pill is-hidden',{[AP]:'false',text:'0',onClick:()=>{const go=()=>{S[MO]=!S[MO];oFl();};!S[MO]&&isD()?chkD(go):go();}});
   const sWr=dv('dock-search-wrap');{const g=ic('search',14);g&&sWr.appendChild(g);}sWr.appendChild(qEl);sWr.appendChild(cBtn);sWr.appendChild(mPill);
-  const hd=dv('dock-head',dv('dock-head-top',tit,dv('dock-head-actions',thB,pnB,pkB,clB)),sWr);
+  const bIc=ic('prism',18),tWr=el('span',{style:'display:inline-flex;align-items:center;gap:7px;min-width:0'});if(bIc){if(bIc.style)bIc.style.flex='none';tWr.appendChild(bIc);}tWr.appendChild(tit);
+  const hd=dv('dock-head',dv('dock-head-top',tWr,dv('dock-head-actions',thB,pnB,pkB,clB)),sWr);
   main=R.m=el('div',{class:'dock-main',role:'tabpanel'});tip=el('div',{class:'rail-tooltip',role:'tooltip',hidden:!0});
   const topG=dv('rail-top-group'),botG=dv('rail-bottom-group');
   rail=el('nav',{class:'dock-rail',role:'tablist'},topG,botG,tip);rBtns.clear();
