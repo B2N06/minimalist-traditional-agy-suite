@@ -21,7 +21,7 @@
     'zh-CN': [
       '壁纸光学栏', '调光', '切换壁纸开关', '开', '关',
       '自动', '画报', '专注', '沉浸',
-      '按住透视原图', '壁纸栏', '打开极简传统色壁纸面板', '请点击右上角极简传统色图标（或按 Alt+Shift+P）打开壁纸设置栏',
+      '按住透视原图', '壁纸栏', '打开极简传统色壁纸面板', '请点击右上角插件图标（或按 Alt+Shift+P）打开壁纸设置栏',
       '还原自动策展', '已还原自动策展最佳成片',
       '暗房微控', '折叠为迷你胶囊', '展开光学胶囊', '关闭悬浮栏',
       '融溶', '纸岛', '取景',
@@ -33,7 +33,7 @@
     'zh-TW': [
       '桌布光學欄', '調光', '切換桌布開關', '開', '關',
       '自動', '畫報', '專注', '沉浸',
-      '按住透視原圖', '桌布欄', '開啟極簡傳統色桌布面板', '請點擊右上角極簡傳統色圖示（或按 Alt+Shift+P）開啟桌布設定欄',
+      '按住透視原圖', '桌布欄', '開啟極簡傳統色桌布面板', '請點擊右上角外掛圖示（或按 Alt+Shift+P）開啟桌布設定欄',
       '還原自動策展', '已還原自動策展最佳成片',
       '暗房微控', '摺疊為迷你膠囊', '展開光學膠囊', '關閉懸浮欄',
       '融溶', '紙島', '取景',
@@ -45,7 +45,7 @@
     en: [
       'Wallpaper Optics', 'Optics', 'Toggle Wallpaper', 'On', 'Off',
       'Auto', 'Editorial', 'Focus', 'Immersive',
-      'Hold to Peek', 'Dock', 'Open Swiss Dock Wallpaper', 'Click the suite icon at the top-right (or press Alt+Shift+P) to open Wallpaper settings',
+      'Hold to Peek', 'Dock', 'Open Swiss Dock Wallpaper', 'Click the Swiss Suite icon at the top-right (or press Alt+Shift+P) to open Wallpaper settings',
       'Reset to Auto Curated', 'Restored auto-curated look',
       'Darkroom', 'Collapse Pill', 'Expand Optics Pill', 'Close HUD',
       'Melt', 'Island', 'Aperture',
@@ -126,6 +126,30 @@
       'Perde Arala', 'Eseri görmek için imleci sağda bekletin', 'Odak Perdesi', 'Yazarken perdeyi hafifçe koyulaştırır',
       'Ana Plaka', 'Ana sayfada eser kartı ve palet gösterir', 'Eser rengi',
     ],
+    vi: [
+      'Quang học hình nền', 'Quang học', 'Bật / tắt hình nền', 'Bật', 'Tắt',
+      'Tự động', 'Tạp chí', 'Tập trung', 'Đắm chìm',
+      'Giữ để xem ảnh gốc', 'Bảng', 'Mở bảng Hình nền Prism Dock', 'Nhấp biểu tượng Obsidian Prism ở góc phải trên (hoặc Alt+Shift+P) để mở cài đặt Hình nền',
+      'Đặt lại tự tinh chỉnh', 'Đã khôi phục giao diện tự tinh chỉnh',
+      'Phòng tối', 'Thu gọn viên thuốc', 'Mở thanh quang học', 'Đóng HUD',
+      'Hòa tan', 'Đảo nổi', 'Khung ngắm',
+      'Lớp chiều sâu', 'Đan tiền cảnh lên thẻ trang chủ',
+      'Đồng bộ màu nhấn', 'Phối nút bấm theo tông ảnh nền', 'Ánh sáng video', 'Nhuộm dịu viền theo màu video',
+      'Rèm di chuột', 'Đặt chuột lề phải để hé lộ hình nền', 'Lớp phủ tập trung', 'Làm dịu nền khi đang gõ hoặc truyền',
+      'Thẻ trang chủ', 'Hiện thẻ tác phẩm & bảng màu ở trang chủ', 'Màu tác phẩm',
+    ],
+    'pt-BR': [
+      'Barra Óptica', 'Óptica', 'Alternar papel de parede', 'Ativado', 'Desativado',
+      'Auto', 'Editorial', 'Foco', 'Imersivo',
+      'Segure para ver o original', 'Painel', 'Abrir painel de papel de parede do Prism Dock', 'Clique no ícone do Obsidian Prism no canto superior direito (ou Alt+Shift+P) para ajustes de papel de parede',
+      'Restaurar curadoria automática', 'Visual de curadoria automática restaurado',
+      'Sala Escura', 'Recolher para cápsula', 'Expandir barra óptica', 'Ocultar barra',
+      'Fusão', 'Ilha', 'Moldura',
+      'Profundidade', 'Camada de profundidade sobre o cartão inicial',
+      'Tom da Arte', 'Adapta os botões à arte', 'Luz de Vídeo', 'Ilumina as bordas conforme o vídeo muda',
+      'Espiar Arte', 'Passe o mouse à direita para revelar a arte', 'Véu de Foco', 'Escurece suavemente o véu ao digitar',
+      'Cartão Inicial', 'Mostra cartão da arte e paleta na tela inicial', 'Cor da arte',
+    ],
   };
 
   const HUD_I18N = Object.fromEntries(
@@ -148,6 +172,8 @@
     if (/^fr\b/.test(s)) return 'fr';
     if (/^de\b/.test(s)) return 'de';
     if (/^tr\b/.test(s) || s === 'turkish' || s === 'türkçe') return 'tr';
+    if (/^vi\b/.test(s) || s === 'vietnamese' || s === 'tiếng việt' || s === 'tieng viet') return 'vi';
+    if (/^pt\b/.test(s) || s === 'portuguese' || s === 'português' || s === 'portugues') return 'pt-BR';
     if (/^en\b/.test(s)) return 'en';
     return '';
   }

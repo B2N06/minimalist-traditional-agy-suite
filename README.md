@@ -30,7 +30,7 @@
 
 | 包目录 | 许可证 | 职责与核心能力 |
 | :--- | :--- | :--- |
-| [`packages/prism-swiss`](packages/prism-swiss) | `GPL-3.0-only` | 基于 `RMvdesi/obsidian-prism` 定制的瑞士传统色视觉层、9 语言汉化（含 `zh-CN`）、三源额度与上下文微刻度条（512K 上下文 + 5h/周配额 + 零浏览器直连 Google Flow 积分）、半自动上下文超限 `Handoff -> /compact` 状态机、`5h` 配额耗尽预警与输入栏 Studio 工具条 |
+| [`packages/prism-swiss`](packages/prism-swiss) | `GPL-3.0-only` | 基于 `RMvdesi/obsidian-prism v1.1.3`（11 语言、原生 `GetUserStatus`/`modelQuotaApi` 2.43.1 配额与 `nativeSkin`）构建，通过独立隔离通道 **`Ch32 (swissSuite)`** 注入瑞士传统色视觉层、聊天实色方块动效背景、三源额度与零浏览器直连 Google Flow 积分、半自动上下文超限 `Handoff -> /compact` 状态机、`5h` 配额耗尽预警与右侧竖向 Studio 工具栏 |
 | [`packages/personal-studio`](packages/personal-studio) | `UNLICENSED` | 零外部 `node_modules` 依赖的独立调度与 MCP 工具插件：承载 `SessionStart` 交接自动续接钩子、3 天周期中央插件库零拷贝分配与孤儿 IndexedDB 缓存瘦身、项目自适应传统色印章、Gemini 桌面分屏与网页端单会话提示词导读、四类媒体（图/视频/PPT/音乐）双入口路由与 `.meta.json` 创作资产溯源匣 |
 
 ---
@@ -97,6 +97,27 @@ gflow auth use default
 gflow auth status
 gflow credits user --json
 gflow auth renew --profile default --json
+```
+
+### 上游 Obsidian Prism 自动联动与定时同步
+
+所有瑞士传统色模块已物理隔离至独立通道 **`Ch32 (swissSuite)`**，配合 [`upstream-sync.manifest.json`](upstream-sync.manifest.json)、[`scripts/upstream-sync.mjs`](scripts/upstream-sync.mjs) 与 GitHub Actions [`.github/workflows/upstream-sync.yml`](.github/workflows/upstream-sync.yml) 实现与 `RMvdesi/obsidian-prism` 的自动联动更新：
+
+- **自动定时巡检（每 3 天）+ 手动触发（`workflow_dispatch`）**：自动检测上游新版本，安全同步非冲突上游文件并执行全套 28 项官方门禁与套件测试；全绿且 0 冲突时自动提 PR，若上游触及挂钩点或品牌文件则自动创建追踪 Issue 防止盲覆盖。
+- **本地一键命令**：
+
+```powershell
+# 1. 检查上游 RMvdesi/obsidian-prism 是否有新提交（纯只读）
+& "$env:APPDATA\Antigravity\bin\agy-node.cmd" scripts/task.mjs upstream:check
+
+# 2. 干跑预览上游文件差异与挂钩点/品牌冲突清单（0 写盘）
+& "$env:APPDATA\Antigravity\bin\agy-node.cmd" scripts/task.mjs upstream:dry-run
+
+# 3. 安全同步纯上游文件（永不覆盖 ownedFiles / hookedUpstreamFiles / brandingFiles）
+& "$env:APPDATA\Antigravity\bin\agy-node.cmd" scripts/task.mjs upstream:sync
+
+# 4. 同步个人 Fork（B2N06/obsidian-prism）至上游 main 最新提交
+& "$env:APPDATA\Antigravity\bin\agy-node.cmd" scripts/task.mjs upstream:fork-sync
 ```
 
 ### 3 天周期插件分配与缓存瘦身预览

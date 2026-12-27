@@ -7,7 +7,6 @@ const path = require('path');
 const vm = require('vm');
 const {
   getFileSig,
-  sha256Text,
   computeHash,
   serializeJsonForEval,
 } = require('../utils/fs-safe.cjs');
@@ -191,22 +190,11 @@ function createRuntimeChannelBuilders({ rootDir, readConfig, bundleCache }) {
         const codeHash = computeHash(minRuntime);
         return { minRuntime, codeHash };
       },
-      toCacheEntry: (assets, sourceHash) => ({
-        sourceHash,
-        codeHash: assets.codeHash,
-        minRuntime: assets.minRuntime,
-        payloadSha256: sha256Text(`${assets.codeHash}\0${assets.minRuntime}`),
-        updatedAt: Date.now(),
-      }),
-      fromCacheEntry: (entry) => ({
-        minRuntime: entry.minRuntime,
-        codeHash: entry.codeHash,
-      }),
     });
   }
 
   function buildEffortSliderChannelExpression(config = null, opts = null) {
-    const { resolvedCfg, resolvedOpts } = unwrapConfigAndOpts(config, opts, ['effortSliderModule', 'effortSlider', 'effortMemory']);
+    const { resolvedCfg, resolvedOpts } = unwrapConfigAndOpts(config, opts, ['effortSliderModule', 'effortSlider', 'effortMemory', 'effortMemoryMap']);
     const cfg = resolvedCfg && typeof resolvedCfg === 'object' ? reconcileConfigAliases(resolvedCfg) : readConfig();
     if (!shouldEnableEffortSlider(cfg)) return '';
     const { minRuntime, codeHash } = readCompiledEffortSliderAssets(resolvedOpts);
@@ -215,6 +203,7 @@ function createRuntimeChannelBuilders({ rootDir, readConfig, bundleCache }) {
     const ch14Cfg = {
       effortSliderModule: cfg.effortSliderModule !== undefined ? cfg.effortSliderModule : cfg.effortSlider,
       effortMemory: cfg.effortMemory,
+      ...(cfg.effortMemoryMap && typeof cfg.effortMemoryMap === 'object' && !Array.isArray(cfg.effortMemoryMap) ? { effortMemoryMap: cfg.effortMemoryMap } : {}),
     };
     const bootCfgJson = serializeJsonForEval(ch14Cfg);
     const hashJson = serializeJsonForEval(codeHash);
@@ -233,7 +222,7 @@ function createRuntimeChannelBuilders({ rootDir, readConfig, bundleCache }) {
   }
 
   function readCompiledWorkbenchEnhancerAssets(opts = null) {
-    const rels = ['src/runtime/host-style-index.js', 'src/runtime/sidebar-motion.js', 'src/runtime/middle-autoscroll.js', 'src/runtime/swiss-v243-compat.js', 'host-workbench-enhancer.js'];
+    const rels = ['src/runtime/host-style-index.js', 'src/runtime/sidebar-motion.js', 'src/runtime/middle-autoscroll.js', 'host-workbench-enhancer.js'];
     const paths = rels.map((rel) => path.join(rootDir, rel));
     if (paths.some((p) => !fs.existsSync(p))) {
       return { sig: '', minRuntime: '', codeHash: '' };
@@ -260,7 +249,7 @@ function createRuntimeChannelBuilders({ rootDir, readConfig, bundleCache }) {
         const mangledEnh = serializeTokens(mangleSafeLocals(foldStaticCssConstTokens(tokenizeJs(`(()=>{${enhRaw}})()`))));
         const buildCombined = (bodyExpr) => `'use strict';${CHANNEL_MAIN_FRAME_HOST_GUARD}
 const _w=window,_g=globalThis,_a=()=>_w.__agPrism||_w.__agClaudeStyle,sc=()=>_w.__agPrismScrollbarClip||_g.__agPrismScrollbarClip,_s=()=>{try{const a=_a();typeof a?.syncHostEnhancer==='function'?a.syncHostEnhancer():a?.sync?.()}catch{}};
-const _c=()=>{try{_a()?.detachHostEnhancer?.()}catch{}try{(_w.__agPrismSwissV243Compat||_g.__agPrismSwissV243Compat)?.dispose?.(document)}catch{}try{const c=sc();c?.__activeGuard?.destroy?.();c?.c?.(document)}catch{}try{document.getElementById?.('ag-prism-swiss-v243-css')?.remove?.()}catch{}try{const h=document.querySelector?.('[data-testid="ag-prism-dock-host"]'),r=h&&(h.shadowRoot||h);(r?.getElementById?.('ag-prism-swiss-dock-css')||r?.querySelector?.('#ag-prism-swiss-dock-css'))?.remove?.()}catch{}try{document.querySelectorAll?.('.ag-cs-code-fold-btn,.ag-cs-nav-outline-popover,.ag-cs-nav-outline-trigger,.ag-cs-sb-more-wrap,.ag-cs-mid-scroll-reticle')?.forEach?.(n=>n.remove())}catch{}for(const g of[_w,_g])try{delete g.__agPrismHostEnhancer;delete g.__agPrismScrollbarClip;delete g.__agPrismHostStyleIndex;delete g.__agPrismSidebarMotion;delete g.__agPrismMiddleAutoscroll;delete g.__agPrismMiddleScrollActive;delete g.__agPrismSwissV243Compat}catch{}};
+const _c=()=>{try{_a()?.detachHostEnhancer?.()}catch{}try{const c=sc();c?.__activeGuard?.destroy?.();c?.c?.(document)}catch{}try{document.querySelectorAll?.('.ag-cs-code-fold-btn,.ag-cs-nav-outline-popover,.ag-cs-nav-outline-trigger,.ag-cs-sb-more-wrap,.ag-cs-mid-scroll-reticle')?.forEach?.(n=>n.remove())}catch{}for(const g of[_w,_g])try{delete g.__agPrismHostEnhancer;delete g.__agPrismScrollbarClip;delete g.__agPrismHostStyleIndex;delete g.__agPrismSidebarMotion;delete g.__agPrismMiddleAutoscroll;delete g.__agPrismMiddleScrollActive}catch{}};
 const _d=()=>{try{const c=_a()?.getState?.()?.cfg;return !!(c&&typeof c==='object'&&!(${isEnhancerEnabled})(c))}catch{return !1}};
 const _m=()=>{if(needDomMarkerOnReady&&!hasDomMarker()&&(isPlainHttpLocalhost||!/\\bantigravity\\b/i.test(String(document.title||''))))return{ok:!1,status:'skipped-non-host'};if(_d()){_c();return{ok:!0,status:'off',skippedByLiveCfg:!0}}const ex=_w.__agPrismHostEnhancer||_g.__agPrismHostEnhancer;if(ex&&ex.__prismCodeHash===_h){try{_a()?.syncHostEnhancer?.()}catch{}return{ok:!0,reused:!0,codeHash:_h}}_c();_cl&&_cl();${bodyExpr};const mod=_g.__agPrismHostEnhancer||_w.__agPrismHostEnhancer;if(mod&&typeof mod==='object'){sc()?.w?.(mod);mod.__prismCodeHash=_h;for(const g of[_w,_g])try{g.__agPrismHostEnhancer=mod}catch{}}_s();return{ok:!0,status:'mounted',codeHash:_h}};
 if((needDomMarkerOnReady||!document.documentElement)&&typeof document.addEventListener==='function'){document.addEventListener('DOMContentLoaded',()=>{try{_m()}catch{}},{once:!0});return{ok:!0,status:'deferred',codeHash:_h}}return _m();`;
@@ -302,17 +291,6 @@ if((needDomMarkerOnReady||!document.documentElement)&&typeof document.addEventLi
         const codeHash = computeHash(wrapExpr);
         return { minRuntime: wrapExpr, codeHash };
       },
-      toCacheEntry: (assets, sourceHash) => ({
-        sourceHash,
-        codeHash: assets.codeHash,
-        minRuntime: assets.minRuntime,
-        payloadSha256: sha256Text(`${assets.codeHash}\0${assets.minRuntime}`),
-        updatedAt: Date.now(),
-      }),
-      fromCacheEntry: (entry) => ({
-        minRuntime: entry.minRuntime,
-        codeHash: entry.codeHash,
-      }),
     });
   }
 
@@ -333,18 +311,32 @@ if((needDomMarkerOnReady||!document.documentElement)&&typeof document.addEventLi
     );
   }
 
-  // ── Channel 16: Context Menu & /btw (context-menu-btw.js) ──────────────────
+  // ── Channel 16: Context Menu, Four-Zone Pack & /btw ────────────────────────
+  const CONTEXT_MENU_FILES = Object.freeze([
+    'src/runtime/host-ls-bridge.js',
+    'vendor/context-menu/context-menu-i18n.js',
+    'vendor/context-menu/context-menu-styles.js',
+    'vendor/context-menu/context-menu-share-card.js',
+    'vendor/context-menu/context-menu-actions.js',
+    'vendor/context-menu/context-menu-zones.js',
+    'vendor/context-menu/context-menu-turn-bar.js',
+    'context-menu-btw.js',
+  ]);
+
   function shouldEnableContextMenu(config = null) {
     const cfg = config && typeof config === 'object' ? reconcileConfigAliases(config) : readConfig();
     return cfg.contextMenu !== false && cfg.contextMenu !== 'off';
   }
 
   function readCompiledContextMenuAssets(opts = null) {
-    const filePath = path.join(rootDir, 'context-menu-btw.js');
-    if (!fs.existsSync(filePath)) {
+    const rootCtrlPath = path.join(rootDir, 'context-menu-btw.js');
+    if (!fs.existsSync(rootCtrlPath)) {
       return { sig: '', minRuntime: '', codeHash: '' };
     }
-    const sig = getFileSig(filePath);
+    const fileEntries = CONTEXT_MENU_FILES
+      .map((rel) => ({ rel, fullPath: path.join(rootDir, ...rel.split('/')) }))
+      .filter((e) => fs.existsSync(e.fullPath));
+    const sig = fileEntries.map((f) => `${f.rel}:${getFileSig(f.fullPath)}`).join('|');
     const cachePath = resolveBundleCachePathOption(opts);
     const curMem = bundleCache.getChannelMemCache('contextMenu');
     if (!cachePath && curMem && curMem.sig === sig && curMem.codeHash) {
@@ -353,29 +345,19 @@ if((needDomMarkerOnReady||!document.documentElement)&&typeof document.addEventLi
     return bundleCache.resolveChannelAssetsWithDiskCache({
       channelName: 'contextMenu',
       sig,
-      fileEntries: [{ rel: 'context-menu-btw.js', fullPath: filePath }],
+      fileEntries,
       opts,
       compileFn: () => {
-        const minRuntime = minifySingleSource(fs.readFileSync(filePath, 'utf8'), { allowMemberProps: false });
+        const rawCombined = fileEntries.map((f) => fs.readFileSync(f.fullPath, 'utf8')).join(';\n');
+        const minRuntime = minifySingleSource(rawCombined, { allowMemberProps: false });
         const codeHash = computeHash(minRuntime);
         return { minRuntime, codeHash };
       },
-      toCacheEntry: (assets, sourceHash) => ({
-        sourceHash,
-        codeHash: assets.codeHash,
-        minRuntime: assets.minRuntime,
-        payloadSha256: sha256Text(`${assets.codeHash}\0${assets.minRuntime}`),
-        updatedAt: Date.now(),
-      }),
-      fromCacheEntry: (entry) => ({
-        minRuntime: entry.minRuntime,
-        codeHash: entry.codeHash,
-      }),
     });
   }
 
   function buildContextMenuChannelExpression(config = null, opts = null) {
-    const { resolvedCfg, resolvedOpts } = unwrapConfigAndOpts(config, opts, ['contextMenu', 'language', 'lang', 'motionLevel']);
+    const { resolvedCfg, resolvedOpts } = unwrapConfigAndOpts(config, opts, ['contextMenu', 'codexFlow', 'language', 'lang', 'motionLevel']);
     const cfg = resolvedCfg && typeof resolvedCfg === 'object' ? reconcileConfigAliases(resolvedCfg) : readConfig();
     if (!shouldEnableContextMenu(cfg)) return '';
     const { minRuntime, codeHash } = readCompiledContextMenuAssets(resolvedOpts);
@@ -390,9 +372,14 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
 
     const cleanupCtx = () => {
       try { (window.__agPrismContextMenu || globalThis.__agPrismContextMenu)?.destroy?.(); } catch {}
-      try { document.querySelectorAll?.('.ag-cs-ctx-menu,.ag-cs-ctx-toast')?.forEach?.((n) => n.remove()); } catch {}
-      try { delete window.__agPrismContextMenu; } catch {}
-      try { delete globalThis.__agPrismContextMenu; } catch {}
+      try { (window.__agPrismContextMenuTurnBar || globalThis.__agPrismContextMenuTurnBar)?.destroy?.(); } catch {}
+      try { document.getElementById?.('ag-prism-ctx-menu-css')?.remove?.(); } catch {}
+      try { document.getElementById?.('ag-prism-share-card-css')?.remove?.(); } catch {}
+      try { document.querySelectorAll?.('.ag-cs-ctx-menu,.ag-cs-ctx-toast,.ag-prism-share-backdrop,[data-ag-prism-ctx-menu="1"],[data-ag-prism-turn-btn],[data-ag-prism-turn-bar="1"],.ag-prism-turn-bar-menu')?.forEach?.((n) => n.remove()); } catch {}
+      for (const k of ['__agPrismContextMenu', '__agPrismContextMenuTurnBar', '__agPrismContextMenuZones', '__agPrismContextMenuShareCard', '__agPrismContextMenuShare', '__agPrismContextMenuStyles', '__agPrismContextMenuCss', '__agPrismContextMenuI18n']) {
+        try { delete window[k]; } catch {}
+        try { delete globalThis[k]; } catch {}
+      }
     };
     const getLiveCfg = () => {
       try {
@@ -415,6 +402,7 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
       const effectiveCfg = liveCfg || bootCfg;
       const syncOpts = {
         enabled: effectiveCfg.contextMenu !== false && effectiveCfg.contextMenu !== 'off',
+        turnBarEnabled: effectiveCfg.codexFlow !== 'off' && effectiveCfg.codexFlow !== false,
         lang: effectiveCfg.language || effectiveCfg.lang || 'auto',
         motionLevel: effectiveCfg.motionLevel || 'ultra',
       };

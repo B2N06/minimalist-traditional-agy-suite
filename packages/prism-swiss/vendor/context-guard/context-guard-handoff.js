@@ -139,7 +139,7 @@
     const wI = r => {
       if (!stp(r, 5, 'idle_settle_timeout', 'IdleTimeoutMs', 20000)) return;
       let s0 = 0, m = op('IdlePollMs', 10, 150), n = op('IdleSettleMs', 20, 1500);
-      const tk = () => {
+      const tk = async () => {
         if (!gd(r)) return;
         if (iS?.(r.v) || pn(r.v)) return (s0 = 0, at(tk, m));
         if ((s0 ||= nw(), nw() - s0 < n)) return at(tk, m);
@@ -147,7 +147,8 @@
         if (r.m === MO) return dn(r);
         if (rd?.(r.v, !0)) return end(8, DE);
         sv(6);
-        const z = c.triggerSilentCompact?.(r.c, { expectedEpoch: r.ep, expectedCv: r.v });
+        const z = await Promise.resolve(c.triggerSilentCompact?.(r.c, { expectedEpoch: r.ep, expectedCv: r.v }));
+        if (!gd(r)) return;
         z?.ok ? dn(r) : end(9, eo(z, 'compact_failed'));
       };
       at(tk, m);

@@ -264,19 +264,22 @@ test('3. Ch23 compiled bundle stays within 65,536 B across all locales, cleans u
     assert.ok(Buffer.byteLength(code, 'utf8') <= 65536, `Ch23 (${lang}) exceeded 65,536 B`);
   }
 
+  const swissBuilders = require(path.join(PKG_ROOT, 'src', 'channels', 'builders-swiss-suite.cjs'));
   const env = makeFakeDom();
+  const ch32 = swissBuilders.buildSwissSuiteChannel({ palette: 'obsidian', promptEnhancer: 'on', language: 'en' }, { noCache: true });
   const ch23 = builders.buildPromptEnhancerChannel({ promptEnhancer: 'on', language: 'en' }, { noCache: true });
   const ctx = vm.createContext({ document: env.doc, navigator: { language: 'en' }, location: { pathname: '/' }, setTimeout, clearTimeout, setInterval, clearInterval, console });
   ctx.globalThis = ctx;
   ctx.window = ctx;
   ctx.top = ctx;
   ctx.self = ctx;
+  vm.runInContext(ch32, ctx);
   vm.runInContext(ch23, ctx);
-  assert.ok(ctx.__agPrismSwissStudioBar, 'Ch23 must register __agPrismSwissStudioBar');
+  assert.ok(ctx.__agPrismSwissStudioBar, 'Ch32 swissSuite must register __agPrismSwissStudioBar');
 
-  const rm = vm.runInContext(builders.PROMPT_ENHANCER_REMOVE_EXPRESSION, ctx);
-  assert.equal(rm.ok, true);
-  assert.equal(ctx.__agPrismSwissStudioBar, undefined, 'Ch23 teardown must remove __agPrismSwissStudioBar');
+  assert.equal(vm.runInContext(builders.PROMPT_ENHANCER_REMOVE_EXPRESSION, ctx).ok, true);
+  assert.equal(vm.runInContext(swissBuilders.SWISS_SUITE_REMOVE_EXPRESSION, ctx).ok, true);
+  assert.equal(ctx.__agPrismSwissStudioBar, undefined, 'Ch32 teardown must remove __agPrismSwissStudioBar');
 
   // Open-source n2ns/antigravity-panel planStatus.availableFlowCredits fallback when gflow cookies are unauthenticated
   const merged = mergeHostPlanFlowCredits(

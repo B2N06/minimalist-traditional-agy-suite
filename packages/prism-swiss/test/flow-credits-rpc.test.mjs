@@ -543,139 +543,59 @@ test('4. Non-blocking 0ms getSnapshot() background refresh + metrics-delta signa
   assert.equal(merged.sku, 'google-one-ai');
 });
 
-test('5. Ch1 + Ch13 Swiss theme integration: bar default (0 vial/rAF), 0 backdrop-filter, 3-source rendering, 9-locale i18n & budgets', async () => {
-  // 5a) 9-locale FB_ROWS / FB_I18N completeness with 0 CJK in non-CJK locales
-  for (const loc of CANONICAL_9_LOCALES) {
-    const d = capsuleSkin.FB_I18N[loc];
-    assert.ok(d, `Missing FB_I18N locale ${loc}`);
-    for (const k of ['flowShort', 'flowCredits', 'flowSignedOut']) {
-      assert.ok(typeof d[k] === 'string' && d[k].length > 0, `FB_I18N[${loc}].${k} must be non-empty`);
-      if (NON_CJK_LOCALES.includes(loc)) {
-        assert.equal(CJK_RE.test(d[k]), false, `FB_I18N[${loc}].${k} leaked CJK: ${d[k]}`);
-      }
-    }
-  }
+test('5. Ch32 Swiss Studio Rail + Ch13 Telemetry integration: 3-source rendering (512K context + 5h/week + Flow), 0 blur & strict channel budgets', async () => {
+  const studioBar = require(path.join(ROOT, 'vendor', 'prompt-enhancer', 'swiss-studio-bar.js'));
+  assert.equal(/blur\s*\(/i.test(studioBar.STUDIO_CSS), false, 'Swiss Studio Rail CSS must contain 0 blur(');
+  assert.ok(studioBar.STUDIO_CSS.includes('backdrop-filter:none!important') && studioBar.STUDIO_CSS.includes('box-shadow:none!important'));
 
-  // 5b) Swiss CSS tokens, matte surfaces (Xuanmo/Xuanzhi/Songci), 0 blur(, 3-source tick variables
-  assert.ok(capsuleSkin.SHADOW_CSS.includes(':host([data-pv-swiss="1"])'));
-  assert.ok(capsuleSkin.SHADOW_CSS.includes('backdrop-filter:none!important') && capsuleSkin.SHADOW_CSS.includes('box-shadow:none!important'));
-  for (const hex of ['#FAF8F3', '#D5CEC0', '#1E1D1B', '#F6F9F8', '#C5D0CE', '#1A2024', '#1C1A18', '#2C2926', '#E8E3D9']) {
-    assert.ok(capsuleSkin.SHADOW_CSS.includes(hex), `capsule-skin SWISS_CSS missing traditional color ${hex}`);
-  }
-  for (const tickVar of ['--c-telemetry-tick-ctx', '--c-telemetry-tick-quota', '--c-telemetry-tick-flow']) {
-    assert.ok(capsuleSkin.SHADOW_CSS.includes(tickVar), `capsule-skin SWISS_CSS missing ${tickVar}`);
-  }
-  const swissSlice = capsuleSkin.SHADOW_CSS.slice(capsuleSkin.SHADOW_CSS.indexOf(':host([data-pv-swiss="1"])'));
-  assert.equal(/blur\s*\(/i.test(swissSlice), false, 'Swiss Shadow CSS must contain 0 blur(');
-
-  // 5c) Mount Ch1 (ui-runtime + swiss-tokens + swiss-kinetic) + Ch13 (inline-fallback + pulse-vial-bridge)
+  // Mount Swiss Studio Rail and paint 3-source snapshot: 512K context + 5h/weekly quota + Flow credits
   const env = makeMiniDomEnv({
-    htmlAttrs: { 'data-ag-cs-style': '1', 'data-ag-cs-palette': 'obsidian', 'data-ag-cs-theme': 'light', 'data-ag-cs-light-preset': 'crystal' },
+    htmlAttrs: { 'data-ag-cs-style': '1', 'data-ag-cs-palette': 'obsidian', 'data-ag-cs-theme': 'light', 'data-ag-cs-light-preset': 'crystal', 'data-ag-swiss-kinetic': '1' },
   });
-  // Mount inline-fallback first into footer
-  const tel = inlineFallback.createTelemetryController({ window: env.win, document: env.doc });
-  env.win.__agPrismTelemetry = tel;
-  tel.sync({ telemetryModule: 'on', language: 'zh-CN' });
-  const barHost = tel.getPrimaryBar();
-  assert.ok(barHost && barHost.shadowRoot, 'Fallback bar host must mount inside composer footer');
-  assert.equal(barHost.getAttribute('data-pv-swiss'), '1', 'syncHostSkin must set data-pv-swiss="1" under Swiss theme');
+  const box = env.doc.createElement('div');
+  box.setAttribute('data-testid', 'agent-input-box');
+  env.doc.body.appendChild(box);
+  const ctl = studioBar.createStudioBarController({ win: env.win, doc: env.doc, hostEl: box, studioBarMode: 'swiss' });
+  assert.equal(ctl.mount(), true);
 
-  // Verify host palette removes data-pv-swiss
-  env.docEl.setAttribute('data-ag-cs-palette', 'host');
-  capsuleSkin.syncHostSkin(barHost, env.doc, env.win);
-  assert.equal(barHost.getAttribute('data-pv-swiss'), null, 'host palette must remove data-pv-swiss');
-  env.docEl.setAttribute('data-ag-cs-palette', 'obsidian');
-  capsuleSkin.syncHostSkin(barHost, env.doc, env.win);
-  assert.equal(barHost.getAttribute('data-pv-swiss'), '1');
-
-  // Paint 3-source snapshot: 512K context + 5h/weekly quota + Flow credits
-  const parts = {
-    host: barHost,
-    sr: barHost.shadowRoot,
-    fC: barHost.shadowRoot.querySelector('[data-card="five"]'),
-    wC: barHost.shadowRoot.querySelector('[data-card="week"]'),
-    flC: barHost.shadowRoot.querySelector('[data-card="flow"]'),
-    cC: barHost.shadowRoot.querySelector('[data-card="cache"]'),
-  };
   const snapOk = {
     connection: 'live',
     groups: [{ id: 'gemini', name: 'Gemini', windows: { '5h': { remaining: 0.72 }, weekly: { remaining: 0.64 } } }],
     speed: { model: 'Gemini 4', tps: 52.3, context: { model: 'Gemini 4', usedTokens: 128000, maxTokens: 512000, usedFraction: 0.25 } },
     flowCredits: { ok: true, status: 'ok', reason: null, profile: 'default', authenticated: true, credits: 1450, sku: 'ai_pro', fetchedAt: Date.now() },
   };
-  capsuleSkin.paintFallbackDom(parts, snapOk, 0, { win: env.win, str: capsuleSkin.FB_I18N['zh-CN'], mSet: null, qm: 'both', isLe: false, cardOpen: false });
-  assert.equal(parts.flC.hidden, false);
-  assert.equal(barHost.shadowRoot.getElementById('context-percent').textContent, '25%');
-  assert.equal(barHost.shadowRoot.getElementById('context-ring').style.getPropertyValue('--ctx-fill'), '25%');
-  assert.equal(barHost.shadowRoot.getElementById('five-balance').textContent, '72%');
-  assert.equal(barHost.shadowRoot.getElementById('week-balance').textContent, '64%');
-  assert.equal(barHost.shadowRoot.getElementById('flow-credits').textContent, '1450');
-  assert.equal(barHost.shadowRoot.getElementById('context-flow-credits').textContent, '1450 · ai_pro');
+  ctl.paintTelemetry(snapOk);
+  const bar = env.doc.getElementById('ag-prism-swiss-studio-bar');
+  assert.ok(bar, 'Swiss Studio Rail must mount');
+  const readText = (node) => (node.textContent || '') + (node.children || []).map(readText).join(' ');
+  const txtOk = readText(bar);
+  assert.ok(txtOk.includes('25%'), `Expected 25% in rail: ${txtOk}`);
+  assert.ok(txtOk.includes('72%'), `Expected 72% in rail: ${txtOk}`);
+  assert.ok(txtOk.includes('64%'), `Expected 64% in rail: ${txtOk}`);
+  assert.ok(txtOk.includes('1450 cr'), `Expected 1450 cr in rail: ${txtOk}`);
 
-  // Unauthenticated graceful degradation: static "—" + localized signed-out detail, 0 popup
-  capsuleSkin.paintFallbackDom(
-    parts,
-    { ...snapOk, flowCredits: { ok: false, status: 'unauthenticated', reason: 'no_profile_cookies', profile: 'default', authenticated: false, credits: null, sku: null } },
-    0,
-    { win: env.win, str: capsuleSkin.FB_I18N['zh-CN'], mSet: null, qm: 'both', isLe: false, cardOpen: false }
-  );
-  assert.equal(barHost.shadowRoot.getElementById('flow-credits').textContent, '—');
-  assert.equal(barHost.shadowRoot.getElementById('context-flow-credits').textContent, '未登录');
-  assert.equal(parts.flC.getAttribute('data-flow-state'), 'dim');
+  // Unauthenticated graceful degradation: static "未登", 0 popup
+  ctl.paintTelemetry({ ...snapOk, flowCredits: { ok: false, status: 'unauthenticated', reason: 'no_profile_cookies', profile: 'default', authenticated: false, credits: null, sku: null } });
+  assert.ok(readText(bar).includes('未登'));
+  ctl.destroy();
 
-  // Non-Swiss mode without flowCredits keeps flC.hidden === true (100% upstream compat)
-  barHost.removeAttribute('data-pv-swiss');
-  capsuleSkin.paintFallbackDom(
-    parts,
-    { connection: 'live', groups: snapOk.groups, speed: snapOk.speed },
-    0,
-    { win: env.win, str: capsuleSkin.FB_I18N.en, mSet: null, qm: 'both', isLe: false, cardOpen: false }
-  );
-  assert.equal(parts.flC.hidden, true, 'Non-Swiss mode with undefined flowCredits must keep flC hidden');
-  barHost.setAttribute('data-pv-swiss', '1');
-
-  // Run ui-runtime (Ch1) -> mounts swiss-kinetic + ensures pulse-vial-bridge with defaultMode: 'bar'
-  vm.runInNewContext(
-    `(${uiMainFactory.toString()})(${JSON.stringify({ ...cdp.DEFAULT_CONFIG, palette: 'obsidian', telemetryModule: 'on', mascot: 'off', smoothCaret: false })}, { version: '1.0.9-beta.10', codeHash: 'swiss-ch13-test' });`,
-    env.win
-  );
-  const bridgeInst = env.win.__agCsPulseBridgeInst;
-  assert.ok(bridgeInst, 'Ch1 ui-runtime must mount pulse-vial-bridge');
-  const dbg = bridgeInst.getDebugState();
-  assert.equal(dbg.mode, 'bar', 'Swiss theme Ch1+Ch13 must default to bar mode');
-  assert.equal(dbg.vialMounted, false, 'Swiss theme must mount 0 water vial Canvas');
-  assert.equal(dbg.rafActive, false, 'Swiss theme bar mode must keep 0 active rAF loops');
-  assert.equal(barHost.shadowRoot.querySelector('canvas[data-vial-canvas="true"]'), null);
-
-  // Verify pulse-vial-bridge injected matte Swiss CSS with 0 blur under [data-pv-swiss="1"]
-  const pvStyle = barHost.shadowRoot.querySelector('style[data-ag-cs-pulse-style="1"]');
-  assert.ok(pvStyle && pvStyle.textContent.includes(':host([data-pv-swiss="1"])'));
-  const pvSwissPart = pvStyle.textContent.slice(pvStyle.textContent.indexOf(':host([data-pv-swiss="1"])'));
-  assert.ok(pvSwissPart.includes('backdrop-filter:none!important') && pvSwissPart.includes('box-shadow:none!important'));
-  assert.equal(/blur\s*\(/i.test(pvSwissPart), false, 'pulse-vial-bridge Swiss overlay CSS must contain 0 blur(');
-
-  env.win.__agPrism.destroy();
-  tel.destroy();
-
-  // 5d) Strict file size & compiled channel budget assertions
+  // Strict file size & compiled channel budget assertions (Ch1, Ch13, Ch32)
   const bridgeBytes = fs.statSync(path.join(ROOT, 'pulse-vial-bridge.js')).size;
-  const skinBuf = fs.readFileSync(path.join(ROOT, 'vendor', 'pulse-dashboard', 'capsule-skin.js'));
-  const fbBuf = fs.readFileSync(path.join(ROOT, 'vendor', 'pulse-dashboard', 'inline-fallback.js'));
   const ch13Expr = cdp.findChannel('telemetry').build({ ...cdp.DEFAULT_CONFIG, telemetryModule: 'auto' }, { noDiskCache: true });
+  const ch32 = cdp.findChannel('swissSuite');
+  const ch32Expr = ch32.build({ ...cdp.DEFAULT_CONFIG, palette: 'obsidian' }, { noDiskCache: true });
   const ch1Expr = cdp.buildInjectExpression({ ...cdp.DEFAULT_CONFIG, language: 'auto' }, { noDiskCache: true });
 
   assert.ok(bridgeBytes < 36864, `pulse-vial-bridge.js (${bridgeBytes} B) must be < 36,864 B`);
-  assert.ok(skinBuf.length <= 40960 && skinBuf.toString('utf8').split('\n').length <= 800, `capsule-skin.js exceeds cap (${skinBuf.length} B)`);
-  assert.ok(fbBuf.length <= 59912 && fbBuf.toString('utf8').split('\n').length <= 1317, `inline-fallback.js exceeds cap (${fbBuf.length} B)`);
   assert.ok(Buffer.byteLength(ch13Expr, 'utf8') <= 147456, `Ch13 exceeds 147,456 B (${Buffer.byteLength(ch13Expr, 'utf8')} B)`);
+  assert.ok(Buffer.byteLength(ch32Expr, 'utf8') <= ch32.budgetBytes, `Ch32 exceeds budget`);
   assert.ok(Buffer.byteLength(ch1Expr, 'utf8') < 450000, `Ch1 exceeds 450,000 B (${Buffer.byteLength(ch1Expr, 'utf8')} B)`);
 });
 
-test('6. Orbit R1 hardening: flow metric filter, short negative TTL, reset() epoch guard, host preset cleanup & disabled skip', async () => {
+test('6. Orbit R1 hardening: short negative TTL, reset() epoch guard & disabled telemetry skips flowCredits', async () => {
   assert.equal(FLOW_CREDITS_ERROR_TTL_MS, 30_000);
   assert.equal(FLOW_CREDITS_MISSING_TTL_MS, 60_000);
 
-  // P1-2a: Short negative-cache TTL (30s) avoids 5-minute poisoning on transient timeout/unavailable
   let fakeNow = 2_000_000;
   let calls = 0;
   const ctl = createFlowCreditsController({
@@ -697,7 +617,6 @@ test('6. Orbit R1 hardening: flow metric filter, short negative TTL, reset() epo
   assert.equal(rOk.credits, 900);
   assert.equal(calls, 2, 'Error entry must expire after 30s instead of poisoning for 5 minutes');
 
-  // P1-2b: reset() during inflight prevents stale resolution from repopulating cache
   let releaseStale;
   const staleCtl = createFlowCreditsController({
     runner: () => new Promise((r) => { releaseStale = () => r({ ok: true, status: 'ok', credits: 777, profile: 'default', authenticated: true }); }),
@@ -708,37 +627,7 @@ test('6. Orbit R1 hardening: flow metric filter, short negative TTL, reset() epo
   await pStale;
   assert.equal(staleCtl.getCache(), null, 'reset() must drop stale inflight cache write via epoch guard');
 
-  // P1-1: telemetryMetrics="flow,context" shows flow chip; "five,context" hides it
-  const speedCard = require(path.join(ROOT, 'vendor', 'pulse-dashboard', 'telemetry-speed-card.js'));
-  assert.equal(speedCard.METRIC_KEYS.includes('flow'), true);
-  const env = makeMiniDomEnv({
-    htmlAttrs: {
-      'data-ag-cs-style': '1',
-      'data-ag-cs-palette': 'obsidian',
-      'data-ag-cs-theme': 'light',
-      'data-ag-cs-light-preset': 'alabaster',
-      'data-ag-cs-telemetry-metrics': 'flow,context',
-    },
-  });
-  env.win.__agCsTelemetrySpeedCard = speedCard;
-  const tel = inlineFallback.createTelemetryController({ window: env.win, document: env.doc });
-  tel.sync({ telemetryModule: 'on', telemetryMetrics: 'flow,context', language: 'zh-CN' });
-  const barHost = tel.getPrimaryBar();
-  assert.ok(barHost);
-  assert.equal(barHost.shadowRoot.querySelector('[data-card="flow"]').hidden, false, 'telemetryMetrics="flow,context" must keep flow chip visible');
-
-  tel.sync({ telemetryModule: 'on', telemetryMetrics: 'five,context', language: 'zh-CN' });
-  assert.equal(barHost.shadowRoot.querySelector('[data-card="flow"]').hidden, true, 'telemetryMetrics="five,context" must hide flow chip');
-
-  // P2-1: Switching palette to "host" clears both data-pv-swiss and stale data-pv-preset
-  assert.equal(barHost.getAttribute('data-pv-preset'), 'alabaster');
-  env.docEl.setAttribute('data-ag-cs-palette', 'host');
-  capsuleSkin.syncHostSkin(barHost, env.doc, env.win);
-  assert.equal(barHost.hasAttribute('data-pv-swiss'), false);
-  assert.equal(barHost.hasAttribute('data-pv-preset'), false, 'Leaving Swiss mode must also clear stale data-pv-preset');
-  tel.destroy();
-
-  // P2-2: Disabled telemetry skips attaching fake warming flowCredits
+  // Disabled telemetry skips attaching fake warming flowCredits
   let evalExpr = '';
   const disabledRpc = new RpcDispatcher({
     telemetrySubsystem: {

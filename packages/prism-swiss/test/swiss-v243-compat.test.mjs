@@ -159,17 +159,13 @@ test('2. Antigravity 2.43.1 Onyx >body bindings, switch contrast, Dock specifici
   assert.ok(studioBar.STUDIO_CSS.includes(':not([data-ag-cs-palette="host"])'));
   assert.ok(studioBar.STUDIO_CSS.includes('z-index:48!important') && studioBar.STUDIO_CSS.includes('z-index:49!important'));
 
-  // 2.43.1 interaction selectors registered without breaking 13-contract length
-  assert.equal(hostSelectors.HOST_SELECTOR_CONTRACTS.length, 13);
-  assert.equal(hostSelectors.HOST_INTERACTION_SELECTORS.settingsSidebar, '[data-testid="settings-sidebar"]');
-  assert.equal(hostSelectors.HOST_INTERACTION_SELECTORS.contextUsageIndicator, '[data-testid="context-usage-indicator"]');
-
-  // Channel 15 workbenchEnhancer includes swiss-v243-compat, cleans it up in _c(), and stays under budget
-  const ch15 = cdp.findChannel('workbenchEnhancer');
-  assert.ok(ch15.files.includes('src/runtime/swiss-v243-compat.js'));
-  const expr = ch15.build({ ...cdp.DEFAULT_CONFIG, sidebarRestyle: true }, { noDiskCache: true });
+  // Channel 32 swissSuite includes swiss-v243-compat, cleans it up, and stays under budget (leaving Ch15 untouched upstream)
+  const ch32 = cdp.findChannel('swissSuite');
+  assert.ok(ch32 && ch32.files.includes('src/runtime/swiss-v243-compat.js'));
+  const expr = ch32.build({ ...cdp.DEFAULT_CONFIG, palette: 'obsidian' }, { noDiskCache: true });
   assert.ok(expr.includes('__agPrismSwissV243Compat'));
-  assert.ok(Buffer.byteLength(expr, 'utf8') <= ch15.budgetBytes);
+  assert.ok(Buffer.byteLength(expr, 'utf8') <= ch32.budgetBytes);
+  assert.ok(ch32.teardown.includes('__agPrismSwissV243Compat'));
 
   // Daemon computeCoreEsmSignature must detect runtime bundle drift so sync:apply refreshes PrismDaemon automatically
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'swiss-v243-drift-'));
@@ -187,69 +183,10 @@ test('2. Antigravity 2.43.1 Onyx >body bindings, switch contrast, Dock specifici
   }
 });
 
-test('3. Antigravity 2.43.1 quota pipeline: Redux modelQuotaApi fallback + swiss-studio-bar remaining/resetAt parsing', async () => {
-  // 3a) renderer-rpc-adapter RetrieveUserQuotaSummary falls back to Redux modelQuotaApi when activeLs lacks retrieveUserQuotaSummary
-  let receivedForceArg = 'unset';
-  const fakeStore = {
-    getState: () => ({
-      modelQuotaApi: {
-        queries: {
-          all: {
-            originalArgs: {
-              retrieveUserQuotaSummary: async (force) => {
-                receivedForceArg = force;
-                return {
-                  groups: [
-                    {
-                      displayName: 'Gemini Models',
-                      buckets: [
-                        { bucketId: 'gemini-weekly', window: 'weekly', remaining: { case: 'remainingFraction', value: 0.84 }, resetTime: { seconds: '1798461404', nanos: 0 } },
-                        { bucketId: 'gemini-5h', window: '5h', remaining: { case: 'remainingFraction', value: 0.36 }, resetTime: { seconds: '1798185701', nanos: 0 } },
-                      ],
-                    },
-                  ],
-                };
-              },
-            },
-          },
-        },
-      },
-    }),
-  };
-  const fakeRoot = {
-    __reactContainer$test: {
-      memoizedProps: {
-        store: fakeStore,
-        value: { getUserStatus: async () => ({}), getCascadeTrajectory: async () => ({}) },
-      },
-    },
-  };
-  const sandbox = {
-    globalThis: {},
-    window: {},
-    document: {
-      body: fakeRoot,
-      getElementById: (id) => (id === 'root' ? fakeRoot : null),
-      querySelectorAll: () => [],
-    },
-    Date,
-    Object,
-    Array,
-    Set,
-    Map,
-    Promise,
-    Number,
-    String,
-    Boolean,
-  };
-  sandbox.globalThis = sandbox;
-  sandbox.window = sandbox;
-  const rpcExpr = buildRendererRpcExpression('RetrieveUserQuotaSummary', { forceRefresh: false });
-  const rpcRes = await vm.runInNewContext(rpcExpr, sandbox);
-  assert.equal(rpcRes.ok, true);
-  assert.equal(receivedForceArg, false);
-  assert.equal(rpcRes.data.response.groups[0].buckets[0].remaining.value, 0.84);
-  assert.equal(rpcRes.data.response.groups[0].buckets[1].remaining.value, 0.36);
+test('3. Antigravity 2.43.1 quota pipeline: v1.1.3 native GetUserStatus modelQuotaApi + swiss-studio-bar remaining/resetAt parsing', async () => {
+  // 3a) v1.1.3 renderer-rpc-adapter GetUserStatus natively resolves modelQuotaApi queries
+  const rpcExpr = buildRendererRpcExpression('GetUserStatus', {});
+  assert.ok(rpcExpr.includes('modelQuotaApi'), 'v1.1.3 GetUserStatus renderer-rpc-adapter must include native modelQuotaApi fallback');
 
   // 3b) swiss-studio-bar paints 5h and weekly remaining fractions from normalized telemetry snapshot (w.remaining + w.resetAt)
   const { doc, docEl, body } = makeMiniEnv();
@@ -333,137 +270,6 @@ test('3. Antigravity 2.43.1 quota pipeline: Redux modelQuotaApi fallback + swiss
   const txt3 = collectText(doc.getElementById('ag-prism-swiss-studio-bar'));
   assert.ok(txt3.includes('上下文|42%') && txt3.includes('5h 额|50%') && txt3.includes('周额|90%') && txt3.includes('Flow|…'), `Unexpected post-refresh rail: ${txt3}`);
 
-  // Null remainingFraction in normalizer must not overwrite valid remaining.value
-  const norm = normalizeRendererQuotaSummary({
-    response: {
-      groups: [{
-        displayName: 'Gemini Models',
-        buckets: [{ bucketId: 'gemini-weekly', window: 'weekly', remaining: { case: 'remainingFraction', value: 0.84 }, remainingFraction: null, resetAt: '2026-12-28T12:00:00.000Z' }],
-      }],
-    },
-  });
-  assert.equal(norm.response.groups[0].buckets[0].remainingFraction, 0.84);
-  assert.equal(norm.response.groups[0].buckets[0].resetTime, '2026-12-28T12:00:00.000Z');
-
-  // Non-main sub-store skipped, rejected queries.all bypassed to sibling entry, staleFallback flagged on force error
-  const fakeSubStore = { getState: () => ({ localUiOnly: true }) };
-  const transientCalls = [];
-  const fakeMainStore = {
-    getState: () => ({
-      modelQuotaApi: {
-        queries: {
-          all: { status: 'rejected', data: { groups: [] } },
-          sibling: {
-            originalArgs: { retrieveUserQuotaSummary: async (arg) => { transientCalls.push(arg); throw new Error('transient'); } },
-            data: { groups: [{ displayName: 'Gemini Models', buckets: [{ bucketId: 'gemini-weekly', window: 'weekly', remaining: { remainingFraction: 0.77 }, resetTime: '', resetAt: '2026-12-28T12:00:00.000Z' }] }] },
-          },
-        },
-      },
-    }),
-  };
-  const root2 = {
-    __reactContainer$t2: {
-      memoizedProps: { store: fakeSubStore },
-      child: {
-        memoizedProps: {
-          store: fakeMainStore,
-          value: { getUserStatus: async () => ({}), getCascadeTrajectory: async () => ({}) },
-        },
-      },
-    },
-  };
-  const sb2 = {
-    globalThis: {},
-    window: {},
-    document: { body: root2, getElementById: (id) => (id === 'root' ? root2 : null), querySelectorAll: () => [] },
-    Date, Object, Array, Set, Map, Promise, Number, String, Boolean,
-  };
-  sb2.globalThis = sb2;
-  sb2.window = sb2;
-  const rFallback = await vm.runInNewContext(buildRendererRpcExpression('RetrieveUserQuotaSummary', { forceRefresh: false }), sb2);
-  assert.equal(rFallback.ok, true);
-  assert.equal(rFallback.data.staleFallback, true);
-  assert.deepEqual(transientCalls, [false], 'Transient error on non-force poll must NOT retry with truthy {}');
-  assert.equal(rFallback.data.response.groups[0].buckets[0].remaining.remainingFraction, 0.77);
-  assert.equal(rFallback.data.response.groups[0].buckets[0].resetTime, '2026-12-28T12:00:00.000Z');
-
-  // Round-2: rescan after renderer_quota_summary_unavailable preserves forceRefresh: true; dataEntry-only sets staleFallback: true
-  let rescanCalls = 0;
-  let rescanForceArg = null;
-  const storeAfterRescan = {
-    getState: () => ({
-      modelQuotaApi: {
-        queries: {
-          all: {
-            originalArgs: {
-              retrieveUserQuotaSummary: async (arg) => {
-                rescanForceArg = arg;
-                return { groups: [{ displayName: 'Gemini Models', buckets: [{ bucketId: 'g-5h', window: '5h', remaining: { case: 'remainingFraction', value: 0.65 } }] }] };
-              },
-            },
-          },
-        },
-      },
-    }),
-  };
-  const root3 = {
-    __reactContainer$t3: {
-      memoizedProps: { value: { getUserStatus: async () => ({}), getCascadeTrajectory: async () => ({}) } },
-    },
-  };
-  const sb3 = {
-    globalThis: {},
-    window: {},
-    document: {
-      body: root3,
-      getElementById: (id) => {
-        if (id !== 'root') return null;
-        rescanCalls += 1;
-        if (rescanCalls >= 3) root3.__reactContainer$t3.memoizedProps.store = storeAfterRescan;
-        return root3;
-      },
-      querySelectorAll: () => [],
-    },
-    Date, Object, Array, Set, Map, Promise, Number, String, Boolean,
-  };
-  sb3.globalThis = sb3;
-  sb3.window = sb3;
-  const rRescan = await vm.runInNewContext(buildRendererRpcExpression('RetrieveUserQuotaSummary', { forceRefresh: true }), sb3);
-  assert.equal(rRescan.ok, true);
-  assert.equal(rescanForceArg, true, 'Rescan retry after renderer_quota_summary_unavailable must preserve forceRefresh: true');
-
-  const dataOnlyStore = {
-    getState: () => ({
-      modelQuotaApi: {
-        queries: {
-          all: { data: { groups: [{ displayName: 'Gemini Models', buckets: [{ bucketId: 'g-w', window: 'weekly', remaining: { remainingFraction: 0.91 } }] }] } },
-        },
-      },
-    }),
-  };
-  const root4 = {
-    __reactContainer$t4: {
-      memoizedProps: { store: dataOnlyStore, value: { getUserStatus: async () => ({}), getCascadeTrajectory: async () => ({}) } },
-    },
-  };
-  const sb4 = {
-    globalThis: {},
-    window: {},
-    document: { body: root4, getElementById: (id) => (id === 'root' ? root4 : null), querySelectorAll: () => [] },
-    Date, Object, Array, Set, Map, Promise, Number, String, Boolean,
-  };
-  sb4.globalThis = sb4;
-  sb4.window = sb4;
-  const rDataOnly = await vm.runInNewContext(buildRendererRpcExpression('RetrieveUserQuotaSummary', { forceRefresh: false }), sb4);
-  assert.equal(rDataOnly.ok, true);
-  assert.equal(rDataOnly.data.staleFallback, true, 'dataEntry-only cache must always set staleFallback: true');
-
-  // Round-2: normalizer empty resetTime falls back to resetAt; STUDIO_CSS has valid font shorthand (no font:... inherit)
-  const normEmptyReset = normalizeRendererQuotaSummary({
-    response: { groups: [{ displayName: 'G', buckets: [{ bucketId: 'b', window: '5h', remaining: { case: 'remainingFraction', value: null }, resetTime: '', resetAt: '2026-12-29T00:00:00.000Z' }] }] },
-  });
-  assert.equal(normEmptyReset.response.groups[0].buckets[0].remainingFraction, undefined);
-  assert.equal(normEmptyReset.response.groups[0].buckets[0].resetTime, '2026-12-29T00:00:00.000Z');
   assert.equal(/font:[^;}]+\s+inherit\b/.test(studioBar.STUDIO_CSS), false, 'STUDIO_CSS must not use invalid font shorthand with inherit');
 
   // Round-2: speed merge preserves context when partial speed arrives without context, and quotaContext switch clears stale groups

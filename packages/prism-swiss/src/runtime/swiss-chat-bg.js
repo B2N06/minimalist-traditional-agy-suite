@@ -1,5 +1,5 @@
 // Swiss solid-color kinetic squares chat & home background + dynamic theme accent sync (__agPrismSwissChatBg).
-(function(R,F){const a=F(R),k='__agPrismSwissChatBg';R&&(R[k]=a);typeof module<'u'&&module.exports&&(module.exports=a)})(globalThis,function(G){
+(function(R,F){const a=F(R),k='__agPrismSwissChatBg';R&&(R[k]=a);typeof window<'u'&&window!==R&&(window[k]=a);typeof module<'u'&&module.exports&&(module.exports=a)})(globalThis,function(G){
 'use strict';
 const SID='ag-swiss-bg-css',CLS='ag-swiss-bg',SA='data-ag-sbg',DC='data-ag-cs-',BH='data-has-browser-hole',DBH='data-has-drawer-browser-hole',CV='[data-testid="conversation-view"]',{abs,max,min,sin,hypot,floor}=Math;
 const CSS=`[${SA}="1"]{position:relative!important}.${CLS}{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}.${CLS} canvas{width:100%;height:100%}`;

@@ -26,7 +26,7 @@ const W=O.win||G,D=O.doc||W?.document;
 let dead=0,fold=0,bar=0,sty=0,crd=0,cKey='',mH=0,offs=[],stamps=DEF.slice(),lG=0,lS=0,tR=0,eR=0,eS={},wr=0,pBr=0,bFn=0,fBs=0,pMo=0;
 const mk=(t,c,p,x)=>{const e=D.createElement(t);c&&(e.className=c);x!=null&&(e.textContent=''+x);p&&p.appendChild(e);return e},dv=(c,p,x)=>mk('div',c,p,x),spn=(c,p,x)=>mk('span',c,p,x),bt=(c,p,x)=>{const b=mk('button',c,p,x);b.type='button';return b};
 const de=()=>D?.documentElement,rtEl=()=>D&&(D.body||de()),qa=(r,s)=>r?.querySelectorAll?.(s)||[],tl=()=>W?.__agPrismTelemetry||G.__agPrismTelemetry,mb=()=>W?.__agPrismMetricsBridge||G.__agPrismMetricsBridge;
-const own=e=>(sa(e,'data-ag-prism-pe-owned','1'),e),setH=(e,h)=>{e.hidden=!!h;h?sa(e,'hidden',''):ra(e,'hidden')};
+const own=e=>(sa(e,'data-ag-swiss-sb-owned','1'),e),setH=(e,h)=>{e.hidden=!!h;h?sa(e,'hidden',''):ra(e,'hidden')};
 const rpc=(a,data={})=>{const b=O.repoBridge||W?.__agPrismRepoBridge,p={action:'studio.'+a,input:{...data}};return fn(b)?pR(b(p)):b?.call?pR(b.call(p)):pR({ok:!1,reason:'repo_bridge_unavailable'})};
 const clip=(s,m=2400)=>{let x=''+(s||'');try{while(JSON.stringify(x).length>m)x=x.slice(0,max(0,(x.length*.8|0)-1))}catch{return x.slice(0,600)}return x};
 const copy=async x=>{if(!x)return!1;try{if(W?.navigator?.clipboard?.writeText){await W.navigator.clipboard.writeText(x);return!0}}catch{}return!!sf(()=>{const a=D?.execCommand&&mk('textarea','',rtEl());if(!a)return;a.value=x;a.select?.();const r=!!D.execCommand('copy');a.remove?.();return r})};
@@ -130,8 +130,10 @@ const sS=sec('stamps','快捷印章');for(const s of stamps){const b=mkB(sS,s.la
 return!0;
 };
 const sPS=async(pn='')=>{const res=await rpc('projectStamps',{projectName:pn||D?.title||''});if(!dead&&res?.ok&&res.stamps?.length){const ch=JSON.stringify(res.stamps)!=JSON.stringify(stamps);stamps=res.stamps;(ch||!up(bar))&&rB()}return res};
-const ds=()=>{dead=1;sf(()=>pMo?.disconnect?.());pMo=0;uM();sf(()=>sty?.remove?.());sty=0};
-return{mount:rB,syncProjectStamps:sPS,syncSendWrap:sSW,syncEnhancerState:sES,paintTelemetry:pT,refreshFlowAndQuota:rFQ,openTelemetryCard:oTC,runPromptGuide:rPG,runGeminiSplit:rGS,runMediaChooser:rMC,closeCard:cC,destroy:ds,getDebugState:()=>({mounted:!!(up(bar)&&(!mH||mH.isConnected!==!1)),collapsed:!!fold,railActive:de()?.getAttribute?.(RA)=='1',cardOpen:up(crd),stampCount:stamps.length,lastGuide:lG})};
+const ds=()=>{if(dead)return;dead=1;sf(()=>{if(W&&W.__agPrismSwissStudioBarActive===api)delete W.__agPrismSwissStudioBarActive;if(G.__agPrismSwissStudioBarActive===api)delete G.__agPrismSwissStudioBarActive});sf(()=>pMo?.disconnect?.());pMo=0;uM();sf(()=>sty?.remove?.());sty=0};
+const api={mount:rB,syncProjectStamps:sPS,syncSendWrap:sSW,syncEnhancerState:sES,paintTelemetry:pT,refreshFlowAndQuota:rFQ,openTelemetryCard:oTC,runPromptGuide:rPG,runGeminiSplit:rGS,runMediaChooser:rMC,closeCard:cC,destroy:ds,getDebugState:()=>({mounted:!!(up(bar)&&(!mH||mH.isConnected!==!1)),destroyed:!!dead,collapsed:!!fold,railActive:de()?.getAttribute?.(RA)=='1',cardOpen:up(crd),stampCount:stamps.length,lastGuide:lG})};
+sf(()=>{const prev=(W&&W.__agPrismSwissStudioBarActive)||G.__agPrismSwissStudioBarActive;if(prev&&prev!==api&&prev.getDebugState?.()&&!prev._disposing){prev._disposing=1;prev.destroy?.()}if(W)W.__agPrismSwissStudioBarActive=api;G.__agPrismSwissStudioBarActive=api});
+return api;
 }
 return Object.freeze({STUDIO_CSS:CSS,RAIL_ATTR:RA,SEND_ATTR:SA,isSwiss,createStudioBarController});
 });

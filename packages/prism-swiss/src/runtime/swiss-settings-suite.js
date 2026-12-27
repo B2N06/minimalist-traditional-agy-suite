@@ -29,31 +29,31 @@
     host: F({ palette: 'host' }),
   });
 
-  const LOCALES = F(['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr']);
-  const e9 = (sc, tc, en) => F([sc, tc, en, en, en, en, en, en, en]);
+  const LOCALES = F(['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr', 'vi', 'pt-BR']);
+  const e11 = (sc, tc, en) => F([sc, tc, en, en, en, en, en, en, en, en, en]);
   const I18N = F({
-    brand: e9('极简传统色antigravity一键插件', '極簡傳統色antigravity一鍵插件', 'Minimalist Traditional-Color Antigravity Suite'),
-    sub: e9('瑞士国际主义网格 · 中国传统色 · 个人专属总控', '瑞士國際主義網格 · 中國傳統色 · 個人專屬總控', 'Swiss Grid · Traditional Colors · Personal Control Center'),
-    presetsLbl: e9('个人传统色预设', '個人傳統色預設', 'Personal Presets'),
-    pXuanzhi: e9('宣纸浅色', '宣紙淺色', 'Xuan Paper Light'),
-    pXuanmo: e9('玄墨暗色', '玄墨暗色', 'Xuan Ink Dark'),
-    pSongci: e9('宋瓷清浅', '宋瓷清淺', 'Song Celadon'),
-    pHost: e9('原生回退', '原生回退', 'Host Native'),
-    rowTelemetry: e9('三源额度与 Flow 直连积分', '三源額度與 Flow 直連積分', '3-Source Quota & Flow Credits'),
-    rowTelemetryDesc: e9('显示 512K 上下文、5h/周配额及零浏览器 Google Flow 实时余额', '顯示 512K 上下文、5h/週配額及零瀏覽器 Google Flow 即時餘額', 'Shows context, 5h/weekly pools & zero-browser Google Flow balance'),
-    rowHandoff: e9('上下文超限 Handoff → /compact', '上下文超限 Handoff → /compact', 'Context Handoff -> /compact'),
-    rowHandoffDesc: e9('达到警戒线后弹出 2px 勃艮第红提示，确认后生成脱敏交接文档并压缩', '達到警戒線後彈出 2px 勃艮第紅提示，確認後產生脫敏交接並壓縮', 'Shows 2px burgundy guard at threshold for redacted HANDOFF.md & /compact'),
-    rowStudio: e9('个人 Studio 输入栏（Gemini 双端 + 媒体路由）', '個人 Studio 輸入欄（Gemini 雙端 + 媒體路由）', 'Personal Studio Bar (Gemini + Media)'),
-    rowStudioDesc: e9('输入栏常驻 Gemini 分屏、网页提示词导读、Flow/内置四类媒体路由与资产溯源匣', '輸入欄常駐 Gemini 分屏、提示詞導讀、Flow/內置媒體路由與資產溯源匣', 'Composer bar for Gemini split, prompt guide, Flow/built-in media & asset vault'),
-    rowI18n: e9('中文界面汉化', '中文介面漢化', 'Host Localization'),
-    rowAlloc: e9('3 天周期插件零拷贝分配与缓存瘦身', '3 天週期插件零拷貝分配與快取瘦身', '3-Day Plugin Allocator & Cache Hygiene'),
-    btnOn: e9('已开启', '已開啟', 'On'),
-    btnOff: e9('已关闭', '已關閉', 'Off'),
-    btnRefreshFlow: e9('刷新 Flow 积分', '重新整理 Flow 積分', 'Refresh Flow'),
-    btnGeminiSplit: e9('唤起 Gemini 分屏', '喚起 Gemini 分屏', 'Gemini Split'),
-    btnScanAlloc: e9('干跑扫描分配与缓存', '乾跑掃描分配與快取', 'Dry-Run Scan'),
-    legacyTag: e9('旧特效兼容项', '舊特效相容項', 'Legacy Compatibility'),
-    dockNotice: e9('随时按 Alt+Shift+P 打开右侧极简传统色快捷控制栏', '隨時按 Alt+Shift+P 開啟右側極簡傳統色快捷控制欄', 'Press Alt+Shift+P anytime to open the Swiss Traditional Control Dock'),
+    brand: e11('极简传统色antigravity一键插件', '極簡傳統色antigravity一鍵插件', 'Minimalist Traditional-Color Antigravity Suite'),
+    sub: e11('瑞士国际主义网格 · 中国传统色 · 个人专属总控', '瑞士國際主義網格 · 中國傳統色 · 個人專屬總控', 'Swiss Grid · Traditional Colors · Personal Control Center'),
+    presetsLbl: e11('个人传统色预设', '個人傳統色預設', 'Personal Presets'),
+    pXuanzhi: e11('宣纸浅色', '宣紙淺色', 'Xuan Paper Light'),
+    pXuanmo: e11('玄墨暗色', '玄墨暗色', 'Xuan Ink Dark'),
+    pSongci: e11('宋瓷清浅', '宋瓷清淺', 'Song Celadon'),
+    pHost: e11('原生回退', '原生回退', 'Host Native'),
+    rowTelemetry: e11('三源额度与 Flow 直连积分', '三源額度與 Flow 直連積分', '3-Source Quota & Flow Credits'),
+    rowTelemetryDesc: e11('显示 512K 上下文、5h/周配额及零浏览器 Google Flow 实时余额', '顯示 512K 上下文、5h/週配額及零瀏覽器 Google Flow 即時餘額', 'Shows context, 5h/weekly pools & zero-browser Google Flow balance'),
+    rowHandoff: e11('上下文超限 Handoff → /compact', '上下文超限 Handoff → /compact', 'Context Handoff -> /compact'),
+    rowHandoffDesc: e11('达到警戒线后弹出 2px 勃艮第红提示，确认后生成脱敏交接文档并压缩', '達到警戒線後彈出 2px 勃艮第紅提示，確認後產生脫敏交接並壓縮', 'Shows 2px burgundy guard at threshold for redacted HANDOFF.md & /compact'),
+    rowStudio: e11('个人 Studio 输入栏（Gemini 双端 + 媒体路由）', '個人 Studio 輸入欄（Gemini 雙端 + 媒體路由）', 'Personal Studio Bar (Gemini + Media)'),
+    rowStudioDesc: e11('输入栏常驻 Gemini 分屏、网页提示词导读、Flow/内置四类媒体路由与资产溯源匣', '輸入欄常駐 Gemini 分屏、提示詞導讀、Flow/內置媒體路由與資產溯源匣', 'Composer bar for Gemini split, prompt guide, Flow/built-in media & asset vault'),
+    rowI18n: e11('中文界面汉化', '中文介面漢化', 'Host Localization'),
+    rowAlloc: e11('3 天周期插件零拷贝分配与缓存瘦身', '3 天週期插件零拷貝分配與快取瘦身', '3-Day Plugin Allocator & Cache Hygiene'),
+    btnOn: e11('已开启', '已開啟', 'On'),
+    btnOff: e11('已关闭', '已關閉', 'Off'),
+    btnRefreshFlow: e11('刷新 Flow 积分', '重新整理 Flow 積分', 'Refresh Flow'),
+    btnGeminiSplit: e11('唤起 Gemini 分屏', '喚起 Gemini 分屏', 'Gemini Split'),
+    btnScanAlloc: e11('干跑扫描分配与缓存', '乾跑掃描分配與快取', 'Dry-Run Scan'),
+    legacyTag: e11('旧特效兼容项', '舊特效相容項', 'Legacy Compatibility'),
+    dockNotice: e11('随时按 Alt+Shift+P 打开右侧极简传统色快捷控制栏', '隨時按 Alt+Shift+P 開啟右側極簡傳統色快捷控制欄', 'Press Alt+Shift+P anytime to open the Swiss Traditional Control Dock'),
   });
 
   const ROW_COPY = F({
@@ -114,6 +114,7 @@
     if (!r || r === 'auto') return 0;
     if (r === 'zh-tw' || r === 'zh-hk' || r === 'zh-mo' || r.startsWith('zh-hant')) return 1;
     if (r === 'zh' || r.startsWith('zh-')) return 0;
+    if (r === 'pt' || r.startsWith('pt-')) return 10;
     const i = LOCALES.indexOf(r.split('-')[0]);
     return i >= 0 ? i : 2;
   };
@@ -367,9 +368,7 @@
 
   function registerDockSlot(win) {
     if (!win) return;
-    if (!Array.isArray(win.__agPrismDockSlots)) win.__agPrismDockSlots = [];
-    win.__agPrismDockSlots = win.__agPrismDockSlots.filter((s) => !s || s.id !== DOCK_SLOT_ID);
-    win.__agPrismDockSlots.push({
+    const slot = {
       id: DOCK_SLOT_ID, tab: 'appearance', order: 1,
       render(container, dockCtx) {
         const doc = dockCtx?.doc || container?.ownerDocument || (typeof document < 'u' ? document : null);
@@ -381,7 +380,13 @@
         const card = buildSuiteCard(doc, { doc, win: dockCtx?.win || win, lang, effVal: (k) => cfg[k], patchConfig: dockCtx?.patchConfig });
         container.replaceChildren ? container.replaceChildren(card) : (container.textContent = '', container.appendChild(card));
       },
-    });
+    };
+    const arr = Array.isArray(G.__agPrismDockSlots) ? G.__agPrismDockSlots : (Array.isArray(win.__agPrismDockSlots) ? win.__agPrismDockSlots : []);
+    const had = arr.some((s) => s && s.id === DOCK_SLOT_ID);
+    for (let i = arr.length - 1; i >= 0; i--) if (!arr[i] || arr[i].id === DOCK_SLOT_ID) arr.splice(i, 1);
+    arr.push(slot);
+    try { G.__agPrismDockSlots = arr; win.__agPrismDockSlots = arr; } catch {}
+    if (!had) try { if (win.__agPrismDock?.getState?.()?.open) win.__agPrismDock.refresh?.({ skipHydrate: true }); } catch {}
   }
 
   function syncHeader(palOverride, docOv, langOv) {
@@ -450,7 +455,11 @@
   function dispose(docOv, winOv) {
     const doc = docOv || (typeof document < 'u' ? document : null), win = winOv || (typeof window < 'u' ? window : G);
     try { doc?.getElementById?.(STYLE_ID)?.remove?.(); } catch {}
-    try { getDockSr(doc)?.getElementById?.(STYLE_ID)?.remove?.(); } catch {}
+    try {
+      const sr = getDockSr(doc);
+      sr?.getElementById?.(STYLE_ID)?.remove?.();
+      sr?.querySelectorAll?.(`[data-dock-slot-id="${DOCK_SLOT_ID}"]`)?.forEach?.((n) => n.remove?.());
+    } catch {}
     try { doc?.querySelectorAll?.(`[${SUITE_CARD_ATTR}="1"], .ag-swiss-legacy-chip`)?.forEach?.((n) => n.remove?.()); } catch {}
     try {
       const sec = doc?.getElementById?.('ag-cs-settings-sec');
@@ -459,8 +468,11 @@
       sec?.querySelectorAll?.('[data-ag-swiss-legacy-row="1"]')?.forEach?.((n) => n.removeAttribute?.('data-ag-swiss-legacy-row'));
       restoreReversibleText(sec);
     } catch {}
-    try { if (Array.isArray(win?.__agPrismDockSlots)) win.__agPrismDockSlots = win.__agPrismDockSlots.filter((s) => !s || s.id !== DOCK_SLOT_ID); } catch {}
+    for (const tg of [win, G]) {
+      try { if (Array.isArray(tg?.__agPrismDockSlots)) tg.__agPrismDockSlots = tg.__agPrismDockSlots.filter((s) => !s || s.id !== DOCK_SLOT_ID); } catch {}
+    }
+    try { if (win?.__agPrismDock?.getState?.()?.open) win.__agPrismDock.refresh?.({ skipHydrate: true }); } catch {}
   }
 
-  return { STYLE_ID, DOCK_SLOT_ID, PERSONAL_PRESETS, LEGACY_KEYS, ROW_COPY, LOCALES, I18N, mkBrandIcon, syncHeader, formatSummary, sync, dispose };
+  return { STYLE_ID, DOCK_SLOT_ID, PERSONAL_PRESETS, LEGACY_KEYS, ROW_COPY, LOCALES, I18N, mkBrandIcon, registerDockSlot, syncHeader, formatSummary, sync, dispose };
 });

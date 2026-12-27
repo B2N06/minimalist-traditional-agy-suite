@@ -1,5 +1,4 @@
 // 运行时模块清单常量、GLSL/模板预处理、死函数裁剪与静态 CSS 常量折叠
-// Modified 2026-12-13 (minimalist-traditional-agy-suite): register src/runtime/swiss-tokens.js and src/runtime/swiss-safe-fallback.js in RUNTIME_PARTS; Modified 2026-12-14: register src/runtime/swiss-kinetic.js.
 'use strict';
 
 const fs = require('fs');
@@ -13,6 +12,7 @@ const {
 const { minifyCss, serializeJsValue } = require('./css-pack.cjs');
 const { minifyGlsl } = require('./glsl-minifier.cjs');
 const { JS_KEYWORDS, tokenizeJs } = require('./js-tokenizer.cjs');
+const { buildGuardProvidersTable } = require('../compat/third-party-compat.cjs');
 const {
   serializeTokens,
   decodeSimpleJsString,
@@ -39,16 +39,14 @@ const DEFERRED_ROOT_MODULES = [
 const RUNTIME_PARTS = [
   'src/runtime/dom-bus.js',
   'src/runtime/reduced-motion-guard.js',
+  'src/runtime/markdown-single-tilde-guard.js',
   'src/runtime/font-customizer.js',
   'src/runtime/titlebar-overlay.js',
   'src/runtime/holiday-snow-enhancer.js',
   'src/runtime/ripple-worker.js',
   'src/runtime/strict-input-focus.js',
   'src/runtime/battery-power-guard.js',
-  'src/runtime/swiss-tokens.js',
-  'src/runtime/swiss-safe-fallback.js',
-  'src/runtime/swiss-kinetic.js',
-  'src/runtime/swiss-chat-bg.js',
+  'src/runtime/third-party-guard.js',
   'i18n-core.js',
   'animated-icons.js',
   'motion-engine.js',
@@ -356,8 +354,24 @@ function stripUnusedUpstreamMenuObserver(src) {
   });
 }
 
-function preprocessPartToUnits(partName, rawSource, rootDir = path.resolve(__dirname, '..', '..')) {
-  const glslCleaned = minifyEmbeddedGlslTemplates(rawSource);
+function stripBrowserRuntimeCjsWrappers(rawSource) {
+  if (typeof rawSource !== 'string' || !rawSource) return rawSource;
+  const lines = rawSource.split(/\r?\n/);
+  const n = lines.length;
+  const cleanOuter = (seg) => seg
+    .replace(/\bif\s*\(\s*typeof\s+module\s*===\s*['"]object['"]\s*(?:&&\s*module\s*)?&&\s*(?:typeof\s+)?module\.exports(?:\s*===\s*['"]object['"])?\s*\)\s*(?:\{[^}]*\}|[^\n;]+;)\s*\r?\n?\s*else\b\s*/g, '')
+    .replace(/\belse\s+if\s*\(\s*typeof\s+module\s*===\s*['"]object['"]\s*&&\s*module\.exports\s*\)\s*(?:\{\s*module\.exports\s*=\s*[^;{}]+;\s*\}|module\.exports\s*=\s*[^;]+;?)/g, '')
+    .replace(/\bif\s*\(\s*typeof\s+module\s*===\s*['"]object['"]\s*(?:&&\s*module\s*)?&&\s*(?:typeof\s+)?module\.exports(?:\s*===\s*['"]object['"])?\s*\)\s*(?:\{\s*module\.exports\s*=\s*[^;{}]+;\s*\}|module\.exports\s*=\s*[^;]+;?)/g, '')
+    .replace(/\btypeof\s+module\s*<\s*['"]u['"]\s*&&\s*\(\s*module\.exports\s*=\s*[^)]+\)\s*;?/g, '')
+    .replace(/\bif\s*\(\s*typeof\s+window\s*(?:!==\s*['"]undefined['"]|<\s*['"]u['"])\s*&&\s*window\s*(?:&&\s*window\s*)?!==\s*(?:root|r)\s*\)\s*(?:\{[^}]*\}|[^;\n]+;)/g, '')
+    .replace(/typeof\s+globalThis\s*(?:!==\s*['"]undefined['"]|<\s*['"]u['"])\s*\?\s*globalThis\s*:\s*(?:typeof\s+window\s*(?:!==\s*['"]undefined['"]|<\s*['"]u['"])\s*\?\s*window\s*:\s*(?:this|null)|window|this|null)/g, 'globalThis');
+  if (n <= 60) return cleanOuter(rawSource);
+  return `${cleanOuter(lines.slice(0, 30).join('\n'))}\n${lines.slice(30, n - 20).join('\n')}\n${cleanOuter(lines.slice(n - 20).join('\n'))}`;
+}
+
+function preprocessPartToUnits(partName, rawSource, rootDir = path.resolve(__dirname, '..', '..'), opts = {}) {
+  const baseSource = opts?.stripBrowserCjs ? stripBrowserRuntimeCjsWrappers(rawSource) : rawSource;
+  const glslCleaned = minifyEmbeddedGlslTemplates(baseSource);
   if (
     partName === 'pulse-vial-bridge.js' ||
     partName === 'settings-panel.js' ||
@@ -372,7 +386,8 @@ function preprocessPartToUnits(partName, rawSource, rootDir = path.resolve(__dir
   if (partName === 'vendor/effort-slider/slider-coexist.js') {
     const upstreamPath = path.join(rootDir, 'vendor', 'effort-slider', 'upstream-client.js');
     if (fs.existsSync(upstreamPath) && !glslCleaned.includes('AntigravityCodexEffortSlider = exportsObj')) {
-      const upstreamRaw = stripUnusedUpstreamMenuObserver(fs.readFileSync(upstreamPath, 'utf8'));
+      let upstreamRaw = stripUnusedUpstreamMenuObserver(fs.readFileSync(upstreamPath, 'utf8'));
+      if (opts?.stripBrowserCjs) upstreamRaw = stripBrowserRuntimeCjsWrappers(upstreamRaw);
       return [
         {
           key: 'vendor/effort-slider/upstream-client.js',
@@ -383,6 +398,19 @@ function preprocessPartToUnits(partName, rawSource, rootDir = path.resolve(__dir
         { key: partName, src: glslCleaned, prefix: '' },
       ];
     }
+  }
+  if (partName === 'src/runtime/third-party-guard.js') {
+    const toJs = (v) =>
+      Array.isArray(v)
+        ? `[${v.map(toJs).join(',')}]`
+        : v && typeof v === 'object'
+          ? `{${Object.entries(v).map(([k, val]) => `${k}:${toJs(val)}`).join(',')}}`
+          : JSON.stringify(v);
+    const ssotReplaced = glslCleaned.replace(
+      /\/\*\s*@ssot:providers-start\s*\*\/[\s\S]*?\/\*\s*@ssot:providers-end\s*\*\//,
+      () => toJs(buildGuardProvidersTable())
+    );
+    return [{ key: partName, src: ssotReplaced, prefix: '' }];
   }
   return [{ key: partName, src: glslCleaned, prefix: '' }];
 }
@@ -676,6 +704,7 @@ module.exports = {
   minifyEmbeddedGlslTemplates,
   stripJsFunctionsByName,
   stripUnusedUpstreamMenuObserver,
+  stripBrowserRuntimeCjsWrappers,
   preprocessPartToUnits,
   desugarInterpolatedTemplateTokens,
   foldStaticCssConstTokens,

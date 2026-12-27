@@ -709,20 +709,22 @@ test('5. Budgets, Ch24 <= 65,536 B across all locales, 9-locale quota i18n zero-
 
   for (const k of ['hoQuotaTitle', 'hoQuotaBtn', 'hoQuotaDirectBtn', 'hoQuotaCopied', 'hoGeminiMissing', 'hoCopyBriefBtn']) {
     const row = cgI18n.COPY[k];
-    assert.ok(Array.isArray(row) && row.length === 9, `${k} must have 9 locales`);
-    for (const idx of [2, 4, 5, 6, 7, 8]) {
+    assert.ok(Array.isArray(row) && row.length === 11, `${k} must have 11 locales`);
+    for (const idx of [2, 4, 5, 6, 7, 8, 9, 10]) {
       assert.ok(row[idx] && row[idx].trim().length > 0, `${k}[${idx}] must be non-empty`);
       assert.equal(/[\u4E00-\u9FFF]/.test(row[idx]), false, `${k}[${idx}] must have 0 Han chars`);
     }
   }
 
-  for (const lang of ['auto', 'zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr']) {
+  for (const lang of ['auto', 'zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr', 'vi', 'pt-BR']) {
     const code = builders.buildContextGuardChannel({ contextGuard: 'on', compactThreshold: '80', language: lang }, { noCache: true });
     assert.ok(Buffer.byteLength(code, 'utf8') <= 65536, `Ch24 (${lang}) exceeded 65,536 B`);
   }
 
-  // Mount Ch24 in VM, trigger quota bar, then teardown cleanly with 0 residue
+  // Mount Ch32 + Ch24 in VM, verify quota exports, then teardown cleanly with 0 residue
+  const swissBuilders = require('../src/channels/builders-swiss-suite.cjs');
   const env = createFakeDom({ swiss: true });
+  const ch32Code = swissBuilders.buildSwissSuiteChannel({ palette: 'obsidian', contextGuard: 'on', compactThreshold: 'off', language: 'en' }, { noCache: true });
   const ch24Code = builders.buildContextGuardChannel({ contextGuard: 'on', compactThreshold: 'off', language: 'en' }, { noCache: true });
   const ctx = vm.createContext({
     document: env.doc,
@@ -738,14 +740,14 @@ test('5. Budgets, Ch24 <= 65,536 B across all locales, 9-locale quota i18n zero-
   ctx.window = ctx;
   ctx.top = ctx;
   ctx.self = ctx;
-  ctx.__agPrism = { getState: () => ({ cfg: { contextGuard: 'on', compactThreshold: 'off', language: 'en' } }) };
-  const mountRes = vm.runInContext(ch24Code, ctx);
-  assert.equal(mountRes.ok, true);
+  ctx.__agPrism = { getState: () => ({ cfg: { palette: 'obsidian', contextGuard: 'on', compactThreshold: 'off', language: 'en' } }) };
+  assert.equal(vm.runInContext(ch32Code, ctx).ok, true);
+  assert.equal(vm.runInContext(ch24Code, ctx).ok, true);
   assert.equal(typeof ctx.__agPrismContextGuardHandoff.extractFiveHourQuota, 'function');
   assert.equal(typeof ctx.__agPrismContextGuardHandoff.createQuotaForecaster, 'function');
 
-  const rmRes = vm.runInContext(builders.CONTEXT_GUARD_REMOVE_EXPRESSION, ctx);
-  assert.equal(rmRes.ok, true);
+  assert.equal(vm.runInContext(builders.CONTEXT_GUARD_REMOVE_EXPRESSION, ctx).ok, true);
+  assert.equal(vm.runInContext(swissBuilders.SWISS_SUITE_REMOVE_EXPRESSION, ctx).ok, true);
   assert.equal(ctx.__agPrismContextGuardHandoff, undefined);
   assert.equal(env.doc.getElementById('ag-prism-context-guard-handoff-css'), null);
   assert.equal(env.doc.querySelector('[data-testid="ag-prism-context-guard-handoff"]'), null);

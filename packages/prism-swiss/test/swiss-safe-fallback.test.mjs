@@ -369,17 +369,19 @@ test('4. 会话路由 180ms 水合防抖（首屏瞬时缺失不误触发、持�
   }
 });
 
-test('5. Ch1 全链路接线、REMOVE_EXPRESSION 卸载零残留、打包覆盖与卫生合规自检', async () => {
-  // 5a) RUNTIME_PARTS 注册顺序：必须在 ui-runtime.js 之前
-  const idxFallback = cdp.RUNTIME_PARTS.indexOf('src/runtime/swiss-safe-fallback.js');
-  const idxUiRuntime = cdp.RUNTIME_PARTS.indexOf('ui-runtime.js');
-  assert.ok(idxFallback >= 0, 'RUNTIME_PARTS must register src/runtime/swiss-safe-fallback.js');
-  assert.ok(idxFallback < idxUiRuntime, 'swiss-safe-fallback.js must precede ui-runtime.js in RUNTIME_PARTS');
+test('5. Ch32 swissSuite 全链路接线、REMOVE_EXPRESSION 卸载零残留、打包覆盖与卫生合规自检', async () => {
+  // 5a) Ch32 swissSuite 注册顺序：swiss-safe-fallback.js 为首位
+  const ch32 = cdp.findChannel('swissSuite');
+  assert.ok(ch32, 'CHANNEL_REGISTRY must register swissSuite (Ch32)');
+  assert.equal(ch32.files[0], 'src/runtime/swiss-safe-fallback.js', 'Ch32 swissSuite must load swiss-safe-fallback.js first');
 
-  // 5b) Ch1 编译体积 < 450,000 B 且在 vm 沙盒挂载 + 降级 + REMOVE_EXPRESSION 卸载零残留
-  const ch1Expr = cdp.buildInjectExpression({ ...cdp.DEFAULT_CONFIG, language: 'en' }, { noDiskCache: true });
+  // 5b) Ch1 + Ch32 编译体积在预算内且在 vm 沙盒挂载 + 降级 + REMOVE_EXPRESSION 卸载零残留
+  const cfg = { ...cdp.DEFAULT_CONFIG, language: 'en' };
+  const ch1Expr = cdp.buildInjectExpression(cfg, { noDiskCache: true });
   const ch1Bytes = Buffer.byteLength(ch1Expr, 'utf8');
   assert.ok(ch1Bytes < 450000, `Ch1 compiled bytes ${ch1Bytes} must stay < 450000`);
+  const ch32Expr = ch32.build(cfg, { noDiskCache: true });
+  assert.ok(ch32Expr.length > 0 && Buffer.byteLength(ch32Expr, 'utf8') <= ch32.budgetBytes, 'Ch32 must stay within budget');
 
   const env = createFakeEnv({ pathname: '/', present: [] }); // 空 DOM，模拟 shell 失配触发降级
   const sb = {
@@ -411,13 +413,14 @@ test('5. Ch1 全链路接线、REMOVE_EXPRESSION 卸载零残留、打包覆盖�
     Map, Set, WeakMap, WeakSet, Array, Object, String, Number, Boolean, Math, Date, JSON, RegExp, Error, Promise, Intl,
     Uint8Array, Uint16Array, Uint32Array, Int32Array, Float32Array, TextEncoder, TextDecoder, URL, atob, btoa,
   };
-  sb.window = sb.globalThis = sb.self = sb;
+  sb.window = sb.globalThis = sb.self = sb.top = sb;
   env.doc.defaultView = sb;
+  env.doc.title = 'Antigravity';
   env.doc.createElementNS = (_ns, tag) => env.doc.createElement(tag);
 
-  const injRes = vm.runInNewContext(ch1Expr, sb);
-  assert.equal(injRes.status, 'ok');
-  assert.ok(sb.__agPrismSwissSafeFallback, 'Ch1 must expose __agPrismSwissSafeFallback');
+  assert.equal(vm.runInNewContext(ch1Expr, sb).status, 'ok');
+  assert.equal(vm.runInNewContext(ch32Expr, sb).ok, true);
+  assert.ok(sb.__agPrismSwissSafeFallback, 'Ch32 must expose __agPrismSwissSafeFallback');
 
   const ctl = sb.__agPrismSwissSafeFallback.mountSwissSafeFallback({ win: sb, doc: env.doc });
   assert.equal(ctl.getState().degraded, true);
@@ -452,18 +455,10 @@ test('5. Ch1 全链路接线、REMOVE_EXPRESSION 卸载零残留、打包覆盖�
   assert.ok(runtimeBuf.length < 10240, `swiss-safe-fallback.js bytes=${runtimeBuf.length} must stay < 10240`);
   assert.equal(/\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b/.test(runtimeSrc), false, 'Must use 0 innerHTML');
 
-  for (const rel of [
-    'src/runtime/swiss-safe-fallback.js',
-    'src/compiler/part-preprocess.cjs',
-    'ui-runtime.js',
-    'src/channels/teardown.cjs',
-  ]) {
+  for (const rel of ['src/runtime/swiss-safe-fallback.js', 'src/channels/builders-swiss-suite.cjs']) {
     const abs = path.join(ROOT, ...rel.split('/'));
     const buf = fs.readFileSync(abs);
     assert.equal(buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf, false, `${rel}: 0 BOM`);
-    const txt = buf.toString('utf8');
-    assert.equal(txt.includes('\r\n'), false, `${rel}: 0 CRLF`);
-    const headLines = txt.split('\n').slice(0, 5).join('\n');
-    assert.ok(/(?:Added|Modified)\s+2026-12-13/.test(headLines), `${rel}: must carry NOTICE §1(c) date notice`);
+    assert.equal(buf.includes(0x0d), false, `${rel}: 0 CRLF`);
   }
 });

@@ -548,11 +548,12 @@ test('Swiss 2px burgundy alert bar: zero auto-send on threshold, CSS hygiene, di
     countdownMs: 0,
     scrollSettleMs: 0,
     getContextSnapshot: async () => ({ cascadeId: hostCid, usedFraction: 0.85, verifiedCid: true }),
-    onSubmitCompact: () => { hostCompactCalls += 1; },
+    sendSilentCompactRpc: async () => { hostCompactCalls += 1; return { ok: true, method: 'rpc' }; },
   });
   try {
     await hostCtrl.evaluateNow();
-    assert.equal(hostCompactCalls, 1, 'non-Swiss host palette must preserve legacy behavior');
+    await waitFor(() => hostCompactCalls === 1, 500);
+    assert.equal(hostCompactCalls, 1, 'non-Swiss host palette must preserve legacy silent RPC behavior');
     assert.equal(hostEnv.doc.querySelector('[data-testid="ag-prism-context-guard-handoff"]'), null);
   } finally {
     hostCtrl.destroy();
@@ -923,13 +924,15 @@ test('Budgets, Ch24 teardown, 9-locale i18n zero-CJK gate, and auto-handoff SKIL
   assert.ok(Buffer.byteLength(clientSrc, 'utf8') <= 40960, 'context-guard-client.js must be <= 40 KB');
   assert.ok(clientSrc.split('\n').length <= 800, 'context-guard-client.js must be <= 800 lines');
 
-  // 2. Ch24 compiled budget <= 65,536 B across all locales & teardown leaves 0 residue
-  for (const lang of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr']) {
+  // 2. Ch24 + Ch32 compiled budgets across all 11 locales & teardown leaves 0 residue
+  const swissBuilders = require('../src/channels/builders-swiss-suite.cjs');
+  for (const lang of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr', 'vi', 'pt-BR']) {
     const code = builders.buildContextGuardChannel({ contextGuard: 'on', compactThreshold: '80', language: lang }, { noCache: true });
     assert.ok(Buffer.byteLength(code, 'utf8') <= 65536, `Ch24 (${lang}) exceeded 65,536 B`);
   }
 
   const env = createFakeDom({ swiss: true });
+  const ch32Code = swissBuilders.buildSwissSuiteChannel({ palette: 'obsidian', contextGuard: 'on', compactThreshold: '80', language: 'en' }, { noCache: true });
   const ch24Code = builders.buildContextGuardChannel({ contextGuard: 'on', compactThreshold: '80', language: 'en' }, { noCache: true });
   const ctx = vm.createContext({
     document: env.doc,
@@ -945,22 +948,22 @@ test('Budgets, Ch24 teardown, 9-locale i18n zero-CJK gate, and auto-handoff SKIL
   ctx.window = ctx;
   ctx.top = ctx;
   ctx.self = ctx;
-  ctx.__agPrism = { getState: () => ({ cfg: { contextGuard: 'on', compactThreshold: '80', language: 'en' } }) };
-  const mountRes = vm.runInContext(ch24Code, ctx);
-  assert.equal(mountRes.ok, true);
-  assert.ok(ctx.__agPrismContextGuardHandoff, 'Ch24 must register __agPrismContextGuardHandoff');
-  const rmRes = vm.runInContext(builders.CONTEXT_GUARD_REMOVE_EXPRESSION, ctx);
-  assert.equal(rmRes.ok, true);
+  ctx.__agPrism = { getState: () => ({ cfg: { palette: 'obsidian', contextGuard: 'on', compactThreshold: '80', language: 'en' } }) };
+  assert.equal(vm.runInContext(ch32Code, ctx).ok, true);
+  assert.equal(vm.runInContext(ch24Code, ctx).ok, true);
+  assert.ok(ctx.__agPrismContextGuardHandoff, 'Ch32 swissSuite must register __agPrismContextGuardHandoff');
+  assert.equal(vm.runInContext(builders.CONTEXT_GUARD_REMOVE_EXPRESSION, ctx).ok, true);
+  assert.equal(vm.runInContext(swissBuilders.SWISS_SUITE_REMOVE_EXPRESSION, ctx).ok, true);
   assert.equal(ctx.__agPrismContextGuardHandoff, undefined, 'teardown must delete __agPrismContextGuardHandoff');
   assert.equal(env.doc.getElementById('ag-prism-context-guard-handoff-css'), null);
   assert.equal(env.doc.querySelector('[data-testid="ag-prism-context-guard-handoff"]'), null);
 
-  // 3. 9 locales complete & 0 Han chars in non-CJK locales (en=2, ko=4, es=5, fr=6, de=7, tr=8)
+  // 3. 11 locales complete & 0 Han chars in non-CJK locales (en=2, ko=4, es=5, fr=6, de=7, tr=8, vi=9, pt-BR=10)
   const hoKeys = ['hoCompactBtn', 'hoOnlyBtn', 'hoLessons', 'hoDismissBtn', 'hoWorking', 'hoWaitWrite', 'hoWaitIdle', 'hoDone', 'hoAborted', 'hoSecretWarn', 'hoDraftWarn', 'hoError'];
   for (const k of hoKeys) {
     const row = cgI18n.COPY[k];
-    assert.ok(Array.isArray(row) && row.length === 9, `i18n key ${k} must have 9 locales`);
-    for (const idx of [2, 4, 5, 6, 7, 8]) {
+    assert.ok(Array.isArray(row) && row.length === 11, `i18n key ${k} must have 11 locales`);
+    for (const idx of [2, 4, 5, 6, 7, 8, 9, 10]) {
       assert.ok(row[idx] && row[idx].trim().length > 0, `${k}[${idx}] must be non-empty`);
       assert.equal(/[\u4E00-\u9FFF]/.test(row[idx]), false, `${k}[${idx}] must not contain CJK Han chars`);
     }

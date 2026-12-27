@@ -1,7 +1,7 @@
 {
   "name": "obsidian-prism",
   "displayName": "极简传统色antigravity一键插件",
-  "description": "瑞士国际主义网格 × 中国传统色 · Google Antigravity 极简传统色视觉、汉化、三源额度与个人 Studio 定制套件。",
-  "version": "1.0.9-beta.10",
+  "description": "Minimalist Traditional-Color Antigravity Suite (based on Obsidian Prism v1.1.3) — Swiss grid traditional-color palettes, kinetic square backdrop, 3-source quota & Flow credits, semi-auto Handoff -> /compact, and Personal Studio Rail.",
+  "version": "1.1.3",
   "logo": "assets/logo.svg"
 }

@@ -1,5 +1,4 @@
 // Obsidian Prism Telemetry 快照核心指纹与增量 { unchanged: true } 协议辅助（无原型 Mixin，纯函数）
-// Modified 2026-12-14 (minimalist-traditional-agy-suite): include flowCredits in computeMetricsSnapshotSig & bypassDelta.
 import crypto from 'node:crypto';
 
 function pickWindowSig(win) {
@@ -37,6 +36,12 @@ function pickSpeedSig(speed) {
   return {
     cid: speed.conversationId ?? '',
     m: speed.model ?? '',
+    rm: speed.routedModel ?? '',
+    sm: speed.selectedModel ?? '',
+    me: speed.modelEnum ?? '',
+    mm: speed.routeMismatch === true ? 1 : 0,
+    lcr: speed.latestCacheRate ?? null,
+    acr: speed.avgCacheRate ?? null,
     tps: speed.tps ?? null,
     wtps: speed.windowTps ?? null,
     stps: speed.sessionTps ?? null,
@@ -84,6 +89,10 @@ function pickSpeedSig(speed) {
           ctx.estimatedAfterCompaction === true ? 1 : 0,
           ctx.sampledAt ?? null,
           ctx.source ?? '',
+          ctx.routedModel ?? '',
+          ctx.selectedModel ?? '',
+          ctx.modelEnum ?? '',
+          ctx.routeMismatch === true ? 1 : 0,
         ]
       : null,
   };
@@ -117,12 +126,24 @@ export function computeMetricsSnapshotSig(snap, { includeConversations = true } 
     ...(snap.quotaContext ? { quotaContext: snap.quotaContext } : {}),
     qAt: snap.quotaUpdatedAt ?? null,
     col: col ? [col.state ?? '', col.freshness ?? '', col.kind ?? '', col.lastSuccessAt ?? ''] : null,
+    fc: fc ? [fc.ok === true ? 1 : 0, fc.status ?? '', fc.credits ?? null, fc.sku ?? fc.tier ?? '', fc.source ?? '', fc.profile ?? '', fc.reason ?? ''] : null,
     g: pickGroupsSig(snap.groups),
     s: pickSpeedSig(snap.speed),
     cv: pickConversationsSig(snap.conversations, includeConversations),
-    ...(fc ? { fc: [fc.status ?? '', fc.credits ?? null, fc.sku ?? '', fc.reason ?? '', fc.profile ?? '', fc.authenticated === true ? 1 : 0, fc.source ?? ''] } : {}),
   };
   return crypto.createHash('sha256').update(JSON.stringify(core)).digest('hex').slice(0, 16);
+}
+
+function sameQuotaContext(a, b) {
+  if (a === b) return true;
+  if (a === undefined || b === undefined || a === null || b === null) return false;
+  if (typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => sameQuotaContext(v, b[i]));
+  }
+  const ka = Object.keys(a).sort();
+  const kb = Object.keys(b).sort();
+  return ka.length === kb.length && ka.every((k, i) => k === kb[i] && sameQuotaContext(a[k], b[k]));
 }
 
 /**
@@ -161,8 +182,8 @@ export function buildMetricsBindingReply(result, input = null) {
   ).trim();
   const sig = computeMetricsSnapshotSig(out, { includeConversations });
   if (!sig) return out;
-  const bypassDelta = Boolean(safeInput.force || safeInput.freshContext || safeInput.quotaRefresh || safeInput.flowRefresh);
-  if (reqSig && !bypassDelta && reqSig === sig && safeInput.quotaContext === out.quotaContext) {
+  const bypassDelta = Boolean(safeInput.force || safeInput.freshContext || safeInput.quotaRefresh || safeInput.manualQuotaForceRefresh || safeInput.flowRefresh);
+  if (reqSig && !bypassDelta && reqSig === sig && sameQuotaContext(safeInput.quotaContext, out.quotaContext)) {
     return {
       unchanged: true,
       ...(out.quotaContext ? { quotaContext: out.quotaContext } : {}),

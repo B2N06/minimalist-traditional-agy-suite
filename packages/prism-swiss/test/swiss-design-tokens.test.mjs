@@ -394,12 +394,11 @@ test('4. 彻底去毛玻璃、哑光表面收敛、瑞士网格圆角/等宽数�
   }
 });
 
-test('5. Ch1 沙盒全链路注入、adoptedStyleSheets 共存、REMOVE_EXPRESSION 卸载零残留、打包覆盖与 CLI --validate 退出码 0', async () => {
-  // 5a) RUNTIME_PARTS ordering
-  const idxTokens = cdp.RUNTIME_PARTS.indexOf('src/runtime/swiss-tokens.js');
-  const idxUi = cdp.RUNTIME_PARTS.indexOf('ui-runtime.js');
-  assert.ok(idxTokens >= 0, 'RUNTIME_PARTS must register src/runtime/swiss-tokens.js');
-  assert.ok(idxTokens < idxUi, 'src/runtime/swiss-tokens.js must precede ui-runtime.js');
+test('5. Ch32 swissSuite 沙盒全链路注入、adoptedStyleSheets 共存、REMOVE_EXPRESSION 卸载零残留、打包覆盖与 CLI --validate 退出码 0', async () => {
+  // 5a) Ch32 swissSuite channel registration & Ch1 untouched budget
+  const ch32 = cdp.findChannel('swissSuite');
+  assert.ok(ch32, 'CHANNEL_REGISTRY must register swissSuite (Ch32)');
+  assert.ok(ch32.files.includes('src/runtime/swiss-tokens.js'), 'Ch32 swissSuite must bundle src/runtime/swiss-tokens.js');
 
   // 5b) Ch1 budget & zero light leak in dark compiled expression
   const darkExpr = cdp.buildInjectExpression(
@@ -409,7 +408,10 @@ test('5. Ch1 沙盒全链路注入、adoptedStyleSheets 共存、REMOVE_EXPRESSI
   assert.equal(darkExpr.includes('[data-ag-cs-theme="light"]'), false, 'Dark obsidian Ch1 payload must not leak light-mode selector');
   assert.ok(Buffer.byteLength(darkExpr, 'utf8') < 450000, 'Dark Ch1 must stay < 450,000 B');
 
-  // 5c) Sandbox mount with adoptedStyleSheets active + clean teardown via REMOVE_EXPRESSION
+  const ch32Expr = ch32.build({ ...cdp.DEFAULT_CONFIG, themeOverride: 'dark', palette: 'obsidian' }, { noDiskCache: true });
+  assert.ok(ch32Expr.length > 0 && Buffer.byteLength(ch32Expr, 'utf8') <= ch32.budgetBytes, 'Ch32 swissSuite must stay within budget');
+
+  // 5c) Sandbox mount Ch1 (adoptedStyleSheets) + Ch32 (swiss-tokens) + clean teardown via REMOVE_EXPRESSION
   const env = createMockSandboxEnv();
   const sb = {
     window: null,
@@ -441,16 +443,20 @@ test('5. Ch1 沙盒全链路注入、adoptedStyleSheets 共存、REMOVE_EXPRESSI
     Map, Set, WeakMap, WeakSet, Array, Object, String, Number, Boolean, Math, Date, JSON, RegExp, Error, Promise, Intl,
     Uint8Array, Uint16Array, Uint32Array, Int32Array, Float32Array, TextEncoder, TextDecoder, URL, atob, btoa,
   };
-  sb.window = sb.globalThis = sb.self = sb;
+  sb.window = sb.globalThis = sb.self = sb.top = sb;
   env.doc.defaultView = sb;
+  env.doc.title = 'Antigravity';
 
   const res = vm.runInNewContext(darkExpr, sb);
   assert.equal(res.status, 'ok');
-  assert.ok(sb.__agPrismSwissTokens, 'Ch1 must expose window.__agPrismSwissTokens');
   assert.ok(env.doc.adoptedStyleSheets.length >= 1, 'Ch1 __agPrismCssMgr should mount style.css via adoptedStyleSheets');
 
+  const ch32Res = vm.runInNewContext(ch32Expr, sb);
+  assert.equal(ch32Res.ok, true);
+  assert.ok(sb.__agPrismSwissTokens, 'Ch32 must expose window.__agPrismSwissTokens');
+
   const tokenStyleNode = env.doc.getElementById(swissTokens.STYLE_ID);
-  assert.ok(tokenStyleNode, 'ui-runtime lifecycle must mount #ag-prism-swiss-tokens');
+  assert.ok(tokenStyleNode, 'Ch32 swissSuite lifecycle must mount #ag-prism-swiss-tokens');
   assert.equal(tokenStyleNode.getAttribute('data-ag-swiss-tokens'), '1');
   assert.equal(tokenStyleNode.textContent, swissTokens.SWISS_TOKENS_CSS);
 

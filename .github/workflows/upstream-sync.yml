@@ -1,0 +1,186 @@
+name: Upstream Obsidian Prism Sync
+
+on:
+  schedule:
+    # Run every 3 days at 03:17 UTC
+    - cron: '17 3 */3 * *'
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: 'Optional upstream git ref / tag / SHA (defaults to upstream main)'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Only check & report diff without opening PR/Issue'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: upstream-obsidian-prism-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check upstream RMvdesi/obsidian-prism for new commits
+        id: check
+        shell: bash
+        env:
+          UPSTREAM_REF: ${{ github.event.inputs.upstream_ref || '' }}
+        run: |
+          set -euo pipefail
+          ARGS=(--check --json)
+          if [ -n "$UPSTREAM_REF" ]; then
+            ARGS+=(--ref "$UPSTREAM_REF")
+          fi
+          OUT=$(node scripts/upstream-sync.mjs "${ARGS[@]}")
+          echo "$OUT"
+          node -e '
+            const fs = require("fs");
+            const d = JSON.parse(process.argv[1]);
+            const sha = /^[0-9a-f]{40}$/i.test(d.latestCommit || "") ? d.latestCommit.toLowerCase() : "";
+            const synced = /^[0-9a-f]{40}$/i.test(d.syncedCommit || "") ? d.syncedCommit.toLowerCase() : "";
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `has_update=${d.hasUpdate ? "true" : "false"}\nlatest_commit=${sha}\nsynced_commit=${synced}\n`);
+          ' "$OUT"
+
+      - name: Apply safe upstream sync
+        id: apply
+        shell: bash
+        if: steps.check.outputs.has_update == 'true'
+        env:
+          UPSTREAM_REF: ${{ github.event.inputs.upstream_ref || '' }}
+          CHECK_COMMIT: ${{ steps.check.outputs.latest_commit }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          set -euo pipefail
+          MODE="--apply"
+          if [ "$DRY_RUN" = "true" ]; then
+            MODE="--dry-run"
+          fi
+          PINNED_REF="${UPSTREAM_REF:-$CHECK_COMMIT}"
+          ARGS=("$MODE" --json)
+          if [ -n "$PINNED_REF" ]; then
+            ARGS+=(--ref "$PINNED_REF")
+          fi
+          REPORT_PATH="$RUNNER_TEMP/upstream-sync-report.json"
+          node scripts/upstream-sync.mjs "${ARGS[@]}" > "$REPORT_PATH"
+          cat "$REPORT_PATH"
+          node -e '
+            const fs = require("fs");
+            const d = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const ver = /^[0-9A-Za-z._+-]{1,64}$/.test(d.latestVersion || "") ? d.latestVersion : "unknown";
+            const sha = /^[0-9a-f]{40}$/i.test(d.latestCommit || "") ? d.latestCommit.toLowerCase() : "";
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `has_conflicts=${d.plan?.hasConflicts ? "true" : "false"}\nlatest_version=${ver}\nlatest_commit=${sha}\n`);
+          ' "$REPORT_PATH"
+
+      - name: Run full verification gates after sync
+        id: verify
+        if: steps.check.outputs.has_update == 'true' && github.event.inputs.dry_run != 'true'
+        continue-on-error: true
+        run: |
+          node scripts/task.mjs test
+          node --test packages/prism-swiss/test/dock-legacy-parity.test.mjs packages/prism-swiss/test/host-compat-probe.test.mjs
+
+      - name: Create or update PR on clean green sync
+        shell: bash
+        if: steps.check.outputs.has_update == 'true' && github.event.inputs.dry_run != 'true' && steps.apply.outputs.has_conflicts == 'false' && steps.verify.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LATEST_COMMIT: ${{ steps.apply.outputs.latest_commit || steps.check.outputs.latest_commit }}
+          LATEST_VER: ${{ steps.apply.outputs.latest_version }}
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${LATEST_COMMIT:0:7}"
+          BRANCH="chore/upstream-sync-${SHORT_SHA}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add -- packages/prism-swiss upstream-sync.manifest.json
+          if git diff --cached --quiet; then
+            echo "No effective diff after sync."
+            exit 0
+          fi
+          git commit -m "chore(upstream): sync obsidian-prism to v${LATEST_VER} (${SHORT_SHA})"
+          git push -f origin "$BRANCH"
+          TITLE="chore(upstream): sync RMvdesi/obsidian-prism v${LATEST_VER} (${SHORT_SHA})"
+          PR_BODY_FILE="$RUNNER_TEMP/pr-body.md"
+          cat <<EOF > "$PR_BODY_FILE"
+          Automated upstream sync from \`RMvdesi/obsidian-prism\` to \`${LATEST_COMMIT}\` (\`v${LATEST_VER}\`).
+
+          - Safe upstream files synced with 0 hook/branding conflicts.
+          - \`node scripts/task.mjs test\` (28 official gates + Swiss suites) passed 100%.
+          - \`dock-legacy-parity.test.mjs\` & \`host-compat-probe.test.mjs\` passed 100%.
+          EOF
+          EXISTING=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // ""')
+          if [ -n "$EXISTING" ]; then
+            gh pr edit "$EXISTING" --title "$TITLE" --body-file "$PR_BODY_FILE"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file "$PR_BODY_FILE"
+          fi
+
+      - name: Open or update tracking issue when hooks/branding conflict or tests fail
+        shell: bash
+        if: steps.check.outputs.has_update == 'true' && github.event.inputs.dry_run != 'true' && (steps.apply.outputs.has_conflicts == 'true' || steps.verify.outcome != 'success')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LATEST_COMMIT: ${{ steps.apply.outputs.latest_commit || steps.check.outputs.latest_commit }}
+          LATEST_VER: ${{ steps.apply.outputs.latest_version }}
+          VERIFY_OUTCOME: ${{ steps.verify.outcome }}
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${LATEST_COMMIT:0:7}"
+          TITLE="[upstream-sync] Manual hook review needed for obsidian-prism v${LATEST_VER} (${SHORT_SHA})"
+          ISSUE_BODY_FILE="$RUNNER_TEMP/issue-body.md"
+          node -e '
+            const fs = require("fs");
+            const raw = fs.readFileSync(process.argv[1], "utf8");
+            const d = JSON.parse(raw);
+            const summary = {
+              upstreamRepo: d.upstreamRepo,
+              syncedVersion: d.syncedVersion,
+              latestVersion: d.latestVersion,
+              latestCommit: d.latestCommit,
+              counts: {
+                safeAdds: d.plan?.safeAdds?.length || 0,
+                safeUpdates: d.plan?.safeUpdates?.length || 0,
+                safeDeletes: d.plan?.safeDeletes?.length || 0,
+              },
+              hookedConflicts: d.plan?.hookedConflicts || [],
+              brandingConflicts: d.plan?.brandingConflicts || [],
+            };
+            const jsonText = JSON.stringify(summary, null, 2).slice(0, 18000);
+            const body = [
+              `Upstream \`RMvdesi/obsidian-prism\` updated to \`${process.env.LATEST_COMMIT}\` (\`v${process.env.LATEST_VER}\`), and automated sync paused to protect custom Swiss hooks/branding.`,
+              "",
+              `- Verification outcome: \`${process.env.VERIFY_OUTCOME}\``,
+              "- Run locally: `agy-node scripts/task.mjs upstream:dry-run`",
+              "",
+              "```json",
+              jsonText,
+              "```",
+            ].join("\n");
+            fs.writeFileSync(process.argv[2], body, "utf8");
+          ' "$RUNNER_TEMP/upstream-sync-report.json" "$ISSUE_BODY_FILE"
+          EXISTING=$(gh issue list --state open --search "[upstream-sync] in:title" --json number --jq '.[0].number // ""')
+          if [ -n "$EXISTING" ]; then
+            gh issue edit "$EXISTING" --title "$TITLE" --body-file "$ISSUE_BODY_FILE"
+          else
+            gh issue create --title "$TITLE" --body-file "$ISSUE_BODY_FILE"
+          fi

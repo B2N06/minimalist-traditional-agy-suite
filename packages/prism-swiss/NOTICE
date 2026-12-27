@@ -58,6 +58,9 @@ notices are preserved in full in `THIRD_PARTY_NOTICES.md`:
   - yiheng8023/antigravity-chinese v3.3.63 (https://github.com/yiheng8023/antigravity-chinese)
     Copyright (c) 2026 Antigravity Chinese Localization Contributors — MIT License (compatible with GPL-3.0-only),
     dictionary & DOM translation reference re-architected into pure CDP Channel 4 in `vendor/host-i18n/`
+  - Apollyonin/astra-theme-antigravity (https://github.com/Apollyonin/astra-theme-antigravity)
+    Copyright (c) 2026 Apollyonin — MIT License (compatible with GPL-3.0-only),
+    README preview artwork cropped into conditional gallery covers `assets/covers/astra-{dark,light}.webp`
 
 Design & interaction inspiration is also gratefully credited to:
   - Nwflower/dsh-claude-style
@@ -73,3 +76,26 @@ Design & interaction inspiration is also gratefully credited to:
 Obsidian Prism is an independent open-source project and is not affiliated with
 or endorsed by Google LLC. "Antigravity" and "Google" are trademarks or product
 names of Google LLC, referenced solely to describe compatibility.
+
+================================================================================
+4. DERIVATIVE MODIFICATION NOTICE (GPL-3.0 SECTIONS 5(a) & 7(c)-(e))
+================================================================================
+
+This package (`packages/prism-swiss`) is a derivative distribution titled
+"极简传统色antigravity一键插件" (Minimalist Traditional-Color Antigravity Suite)
+maintained by B2N06 (https://github.com/B2N06/minimalist-traditional-agy-suite),
+derived from upstream RMvdesi/obsidian-prism v1.1.3 (commit f4de4e9, synced 2026-12-27)
+and licensed in full under GPL-3.0-only.
+
+Key derivative additions & modifications (isolated primarily into Ch32 `swissSuite`):
+  - Three-layer Chinese traditional-color Swiss grid design tokens (`src/runtime/swiss-tokens.js`)
+  - Pure-GPU 2px kinetic line engine & solid-color kinetic squares backdrop (`src/runtime/swiss-kinetic.js`, `src/runtime/swiss-chat-bg.js`)
+  - Antigravity 2.43.1 Onyx & Dock Shadow DOM Swiss adapter (`src/runtime/swiss-v243-compat.js`)
+  - Scope-aware critical selector safe fallback (`src/runtime/swiss-safe-fallback.js`)
+  - Personal Swiss Settings Suite, Dock slot & vector brand mark (`src/runtime/swiss-settings-suite.js`, `assets/logo.svg`)
+  - Zero-browser Google Flow credits RPC (`src/daemon/flow-credits-rpc.mjs`)
+  - Semi-auto 2px burgundy Handoff -> /compact FSM & 5h quota escape (`src/daemon/handoff-fsm-rpc.mjs`, `vendor/context-guard/context-guard-handoff.js`)
+  - Personal Studio Rail & daemon bridge (`src/daemon/personal-studio-bridge-rpc.mjs`, `vendor/prompt-enhancer/swiss-studio-bar.js`)
+
+This derivative distribution is independent and is NOT endorsed by RMvdesi or
+represented as an official release of Obsidian Prism.

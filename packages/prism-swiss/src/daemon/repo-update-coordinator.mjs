@@ -1,8 +1,8 @@
 // Obsidian Prism 更新检查、Git 热更协调与 Repo Action 统一分发引擎（Tier 1，无原型 Mixin，由 UpdateStorageSubsystem 组合调用）
-// Modified 2026-12-16 (minimalist-traditional-agy-suite): route handoff.* & studio.* actions to handoff-fsm-rpc.mjs / personal-studio-bridge-rpc.mjs.
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { isBlockedUncPath } from '../../vendor/omni-viewer/omni-server.mjs';
 import { RELEASES_PAGE_URL } from '../../sidecars/daemon/update-service.mjs';
 import { createProxyFetch } from '../../sidecars/daemon/proxy-fetch.mjs';
@@ -11,8 +11,14 @@ import { copyUpdatedRuntimeFromRepo } from '../platform/repo-sync.cjs';
 import { PKG_VERSION } from './constants.mjs';
 import { execGit, sanitizeGitRemoteUrl } from './fs-atomic.mjs';
 import { readProxySnapshotSync, resolveNetworkProxyPaths } from './network-proxy-store.mjs';
+import { createDlcManagerService } from './dlc-manager-service.mjs';
+import { checkAndAutoUpdateThemes } from './theme-auto-updater.mjs';
+import { isAutomatedTestRuntime } from './pid-lock.mjs';
 import { handleHandoffRepoAction } from './handoff-fsm-rpc.mjs';
 import { handleStudioRepoAction } from './personal-studio-bridge-rpc.mjs';
+
+const require = createRequire(import.meta.url);
+const { isValidLocalGitDir } = require('../channels/theme-pack-reader.cjs');
 
 const GIT_PROXY_ENV_KEYS = ['HTTP_PROXY', 'http_proxy', 'HTTPS_PROXY', 'https_proxy', 'ALL_PROXY', 'all_proxy'];
 const GIT_PROXY_ENV_UPPER = new Set(['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY']);
@@ -88,6 +94,26 @@ function execGitWithProxy(upd, args, cwd, timeoutMs, extraConfigs = [], envOverr
   });
 }
 
+export function resolveVerifiedDevRepoFromMeta(rootDir) {
+  if (typeof rootDir !== 'string' || !rootDir.trim()) return null;
+  const trimmedRoot = rootDir.trim();
+  if (isBlockedUncPath(trimmedRoot)) return null;
+  if (isValidLocalGitDir(trimmedRoot)) {
+    try { return fs.realpathSync(trimmedRoot); } catch { return path.resolve(trimmedRoot); }
+  }
+  const metaPath = path.join(path.resolve(trimmedRoot), 'repo-meta.json');
+  try {
+    const st = fs.lstatSync(metaPath);
+    if (st.isSymbolicLink() || !st.isFile() || st.size > 65536) return null;
+    const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8').replace(/^\uFEFF/, ''));
+    const rawSrc = typeof meta?.sourceRepoDir === 'string' ? meta.sourceRepoDir.trim() : '';
+    if (!rawSrc || !path.isAbsolute(rawSrc) || isBlockedUncPath(rawSrc) || !isValidLocalGitDir(rawSrc)) return null;
+    return fs.realpathSync(rawSrc);
+  } catch {
+    return null;
+  }
+}
+
 export function resolveGitRepoDir(upd) {
   const candidates = [];
   if (upd.gitRepoDir) candidates.push(upd.gitRepoDir);
@@ -124,6 +150,20 @@ export function getAutoUpdateSetting(upd) {
   } catch {
     return 'off';
   }
+}
+
+export function getThemeAutoUpdateSetting(upd) {
+  try {
+    const cdp = upd.getCdp();
+    return (typeof cdp?.readConfig === 'function' ? cdp.readConfig() : null)?.themeAutoUpdate !== false;
+  } catch { return true; }
+}
+
+export function runThemeAutoUpdateCheck(upd, { allowInTest = false } = {}) {
+  if ((!allowInTest && isAutomatedTestRuntime()) || !upd?.rootDir) return Promise.resolve({ ok: true, skipped: true, updated: [], available: [] });
+  const dlcOpts = upd.channelOrchestrator?._deps?.dlcOpts || {};
+  const dlcService = upd._testDlcService || createDlcManagerService({ baseDir: upd.rootDir, ...dlcOpts });
+  return checkAndAutoUpdateThemes({ dlcService, readConfig: () => upd.getCdp?.()?.readConfig?.() || {}, baseDir: upd.rootDir, dlcOpts, onThemeUpdated: async () => { await upd.channelOrchestrator?.broadcastConfigRefresh?.(); }, log: (m) => upd.log?.(m) });
 }
 
 export async function inspectGitRepoState(upd, { fetchRemote = false } = {}) {
@@ -274,7 +314,7 @@ export async function executeGitPullHotReload(upd, gitState, actionName = 'pull'
     const pullOut = await execGitWithProxy(upd, pullArgs, repoDir, 15000, proxyExec.extraConfigs, proxyExec.envOverride);
     const nextCommit = await execGit(['rev-parse', '--short', 'HEAD'], repoDir, 5000).catch(() => prevCommit);
     const nextFullSha = await execGit(['rev-parse', 'HEAD'], repoDir, 5000).catch(() => prevFullSha);
-    const updated = Boolean(nextCommit && nextCommit !== prevCommit);
+    let updated = Boolean(nextCommit && nextCommit !== prevCommit);
 
     let changedFiles = [];
     if (prevFullSha && nextFullSha && prevFullSha !== nextFullSha) {
@@ -288,10 +328,12 @@ export async function executeGitPullHotReload(upd, gitState, actionName = 'pull'
     const needsHardReload = changedFiles.some((f) => isCoreDaemonReloadPath(f));
 
     let hotReloaded = false;
-    if (updated) {
-      copyUpdatedRuntimeFromRepo(repoDir, upd.rootDir, cdp.SYNC_ROOT_FILES, {
-        syncSubdirs: cdp.SYNC_SUBDIRS,
+    const verifyRuntime = cdp.SYNC_ROOT_FILES?.includes('package.json') === true;
+    if (updated || (verifyRuntime && !dirty && nextFullSha && nextFullSha === prevFullSha)) {
+      const copied = copyUpdatedRuntimeFromRepo(repoDir, upd.rootDir, cdp.SYNC_ROOT_FILES, {
+        syncSubdirs: cdp.SYNC_SUBDIRS, verifyRuntime, onlyIfChanged: !updated,
       });
+      updated ||= copied > 0;
     }
     upd._suppressAutoDriftRestart = true;
     try {
@@ -411,16 +453,20 @@ export function buildCombinedUpdateStatus(
   const gitHasUpdate = Boolean(isGitRemote && gitState.behind > 0);
   const relHasUpdate = Boolean(rel.hasUpdate);
   const hasUpdate = gitHasUpdate || relHasUpdate;
-  const mode = isGitRemote ? 'git' : rel.mode || (process.platform === 'win32' ? 'installer' : 'manual');
+  const mode = isGitRemote ? 'git' : rel.mode || (process.platform === 'win32' || process.platform === 'linux' ? 'installer' : 'manual');
   const hotReloadCapable = isGitRemote ? true : Boolean(rel.hotReloadCapable);
   const manualRequired = isGitRemote ? false : Boolean(rel.manualRequired);
+  const relError = rel.lastError || rel.error || null;
+  const checkFailed = action === 'check-update' && !isGitRemote && (rel.ok === false || Boolean(relError));
   return {
-    ok: true, action, channel, updateChannel, isPrerelease, currentVersion,
+    ok: !checkFailed,
+    ...(checkFailed ? { error: relError || 'check_failed' } : {}),
+    action, channel, updateChannel, isPrerelease, currentVersion,
     latestVersion: rel.latestVersion || currentVersion, latestTag: rel.latestTag || null,
     hasUpdate, autoUpdate, mode, hotReloadCapable, manualRequired,
     releaseUrl: rel.releaseUrl || RELEASES_PAGE_URL, downloadUrl: rel.downloadUrl || null,
     checkedAt: rel.checkedAt || (isGitRemote ? Date.now() : null),
-    applying: Boolean(upd.updateService?.applying), lastError: rel.lastError || rel.error || null,
+    applying: Boolean(upd.updateService?.applying), lastError: relError,
     isGitRepo: Boolean(gitState?.isGitRepo), hasRemote: isGitRemote,
     behind: Number(gitState?.behind || 0),
     branch: gitState?.branch || 'standalone', commit: gitState?.commit || currentVersion,
@@ -500,6 +546,7 @@ export async function runUpdateCheck(upd, { force = false, manual = false, allow
           };
         }
       }
+      void runThemeAutoUpdateCheck(upd).catch(() => {});
       return channelStillCurrent ? upd._lastUpdateState || combined : combined;
     } finally {
       if (upd._updateCheckInFlight === p) {
@@ -524,23 +571,14 @@ export async function executeRepoAction(upd, rawInput = {}, secondArg = undefine
           : {};
     rawInput = { ...extra, action: rawInput };
   }
-  if (
-    rawInput?.action === 'handoff.prepareArchive' ||
-    rawInput?.action === 'handoff.pollStatus' ||
-    rawInput?.action === 'handoff.launchGeminiEscape'
-  ) {
-    try {
-      return await handleHandoffRepoAction(upd, rawInput);
-    } catch (err) {
-      return { ok: false, action: rawInput.action, error: sanitizeSecretText(err?.message || 'handoff_rpc_error'), reason: 'handoff_rpc_error' };
-    }
+  const act = rawInput?.action;
+  if (act === 'handoff.prepareArchive' || act === 'handoff.pollStatus' || act === 'handoff.launchGeminiEscape') {
+    try { return await handleHandoffRepoAction(upd, rawInput); }
+    catch (err) { return { ok: false, action: act, error: sanitizeSecretText(err?.message || 'handoff_rpc_error'), reason: 'handoff_rpc_error' }; }
   }
-  if (typeof rawInput?.action === 'string' && rawInput.action.startsWith('studio.')) {
-    try {
-      return await handleStudioRepoAction(upd, rawInput);
-    } catch (err) {
-      return { ok: false, action: rawInput.action, error: sanitizeSecretText(err?.message || 'studio_rpc_error'), reason: 'studio_rpc_error' };
-    }
+  if (typeof act === 'string' && act.startsWith('studio.')) {
+    try { return await handleStudioRepoAction(upd, rawInput); }
+    catch (err) { return { ok: false, action: act, error: sanitizeSecretText(err?.message || 'studio_rpc_error'), reason: 'studio_rpc_error' }; }
   }
   if (
     rawInput?.action === 'storage-health' ||
@@ -600,6 +638,7 @@ export async function executeRepoAction(upd, rawInput = {}, secondArg = undefine
     if (hasFreshCached) {
       return {
         ...upd._lastUpdateState,
+        ok: true,
         action: 'update-status',
         channel,
         updateChannel: channel,
@@ -639,6 +678,7 @@ export async function executeRepoAction(upd, rawInput = {}, secondArg = undefine
       if (settled?.done && settled.res && settled.res.channel === channel) {
         return {
           ...settled.res,
+          ok: true,
           action: 'update-status',
           channel,
           updateChannel: channel,
@@ -671,6 +711,16 @@ export async function executeRepoAction(upd, rawInput = {}, secondArg = undefine
       allowAutoApply: false,
       channel: explicitChannel,
     });
+    const relError = res?.lastError || res?.error || null;
+    if (!res?.hasRemote && (res?.ok === false || (Boolean(relError) && !res?.hasUpdate))) {
+      return {
+        ...res,
+        ok: false,
+        error: res?.error || relError || 'check_failed',
+        lastError: relError,
+        action: 'check-update',
+      };
+    }
     return { ...res, action: 'check-update' };
   }
   if (rawInput?.action === 'apply-update') {

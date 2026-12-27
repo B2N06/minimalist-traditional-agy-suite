@@ -194,9 +194,29 @@ const TASKS = {
     desc: 'Run scripts/sync-live.mjs sandbox unit tests',
     runs: [{ cwd: REPO_ROOT, args: ['--test', 'tests/sync-live.test.mjs'] }],
   },
+  'test:upstream-sync': {
+    desc: 'Run scripts/upstream-sync.mjs manifest, diff classification & safe-sync tests',
+    runs: [{ cwd: REPO_ROOT, args: ['--test', 'tests/upstream-sync.test.mjs'] }],
+  },
   test: {
-    desc: 'Run full Phase 1-4 verification suites (test:gates + tokens:validate + test:tokens + test:kinetic + test:telemetry + test:handoff + test:escape + test:hook + test:studio-bar + test:settings-suite + test:shortcut + test:fallback + test:studio + test:sync)',
-    sequence: ['test:gates', 'tokens:validate', 'test:tokens', 'test:kinetic', 'test:telemetry', 'test:handoff', 'test:escape', 'test:hook', 'test:studio-bar', 'test:settings-suite', 'test:shortcut', 'test:fallback', 'test:studio', 'test:sync'],
+    desc: 'Run full Phase 1-4 verification suites (test:gates + tokens:validate + test:tokens + test:kinetic + test:telemetry + test:handoff + test:escape + test:hook + test:studio-bar + test:settings-suite + test:shortcut + test:fallback + test:studio + test:sync + test:upstream-sync)',
+    sequence: ['test:gates', 'tokens:validate', 'test:tokens', 'test:kinetic', 'test:telemetry', 'test:handoff', 'test:escape', 'test:hook', 'test:studio-bar', 'test:settings-suite', 'test:shortcut', 'test:fallback', 'test:studio', 'test:sync', 'test:upstream-sync'],
+  },
+  'upstream:check': {
+    desc: 'Check upstream RMvdesi/obsidian-prism for newer commits (read-only)',
+    runs: [{ cwd: REPO_ROOT, args: ['scripts/upstream-sync.mjs', '--check'], passthrough: true }],
+  },
+  'upstream:dry-run': {
+    desc: 'Preview upstream obsidian-prism diff & hook conflict report (read-only)',
+    runs: [{ cwd: REPO_ROOT, args: ['scripts/upstream-sync.mjs', '--dry-run'], passthrough: true }],
+  },
+  'upstream:sync': {
+    desc: 'Apply safe upstream obsidian-prism updates without clobbering Swiss hooks/branding',
+    runs: [{ cwd: REPO_ROOT, args: ['scripts/upstream-sync.mjs', '--apply'], passthrough: true }],
+  },
+  'upstream:fork-sync': {
+    desc: 'Sync fork B2N06/obsidian-prism with upstream RMvdesi/obsidian-prism main',
+    runs: [{ cwd: REPO_ROOT, args: ['scripts/upstream-sync.mjs', '--fork-sync'], passthrough: true }],
   },
   'shortcut:dry-run': {
     desc: 'Preview Antigravity shortcut CDP flag matches & planned args (read-only, 0 disk writes)',

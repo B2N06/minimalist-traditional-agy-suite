@@ -110,6 +110,7 @@ function makeMiniDom() {
       }
       return out;
     },
+    querySelector(sel) { return doc.querySelectorAll(sel)[0] || null; },
   };
   const win = { document: doc, __agPrismDockSlots: [] };
   doc.defaultView = win;
@@ -241,16 +242,18 @@ test('2. Static safety & channel compilation: 0 innerHTML, 0 CJK in non-CJK loca
 
   const CJK_RE = /[\u3400-\u9FFF\uF900-\uFAFF]/;
   for (const [k, arr] of Object.entries(suite.I18N)) {
-    assert.equal(arr.length, 9, `I18N.${k} must cover all 9 locales`);
-    for (let i = 2; i < 9; i++) {
+    assert.equal(arr.length, 11, `I18N.${k} must cover all 11 locales`);
+    for (let i = 2; i < 11; i++) {
       assert.equal(CJK_RE.test(arr[i]), false, `I18N.${k}[${suite.LOCALES[i]}] leaked CJK: ${arr[i]}`);
     }
   }
 
+  const ch32 = cdp.findChannel('swissSuite');
+  const ch32Expr = ch32.build({ ...cdp.DEFAULT_CONFIG }, { noDiskCache: true });
+  assert.ok(ch32Expr.includes('__agPrismSwissSettingsSuite'), 'Ch32 swissSuite bundle must include swiss-settings-suite');
+  assert.ok(Buffer.byteLength(ch32Expr, 'utf8') <= ch32.budgetBytes, `Ch32 swissSuite bundle exceeds budget`);
   const ch9Expr = cdp.findChannel('settings').build({ ...cdp.DEFAULT_CONFIG }, { noDiskCache: true });
-  const ch9Bytes = Buffer.byteLength(ch9Expr, 'utf8');
-  assert.ok(ch9Expr.includes('__agPrismSwissSettingsSuite'), 'Ch9 settings bundle must include swiss-settings-suite');
-  assert.ok(ch9Bytes <= 512000, `Ch9 settings bundle exceeds 500 KB budget (${ch9Bytes} B)`);
+  assert.ok(Buffer.byteLength(ch9Expr, 'utf8') <= cdp.findChannel('settings').budgetBytes, 'Ch9 settings bridge must stay within 8 KB budget');
 });
 
 test('3. Settings row copy rewrites Obsidian Prism rows to Swiss Traditional Color plugin copy while preserving controls & tone dots, and restores cleanly on host/dispose', () => {
@@ -399,9 +402,21 @@ test('4. Collapsed Settings header, GitHub Swiss SVG brand mark (logo.svg / bran
   assert.equal(suite.syncHeader('host', doc, 'zh-CN'), true);
   assert.equal(h3.textContent, 'Obsidian Prism · 黑曜棱镜');
 
-  // 4c) Dock trigger icon & Dock CJK/Latin i18n reflect Swiss Traditional-Color branding with 0 CJK in Latin
-  const trigSrc = fs.readFileSync(path.join(ROOT, 'vendor', 'prism-dock', 'dock-host-trigger.js'), 'utf8');
-  assert.ok(trigSrc.includes('#7A2432') && trigSrc.includes('data-swiss-mark'), 'Dock trigger must use GitHub Swiss icon');
+  // 4c) Ch32 swiss-brand-runtime stamps GitHub Swiss icon onto Dock trigger & restores cleanly; Dock CJK/Latin i18n use suite branding with 0 CJK in Latin
+  const brandRuntime = require(path.join(ROOT, 'src', 'runtime', 'swiss-brand-runtime.js'));
+  const trigBtn = mkNode('button');
+  trigBtn.setAttribute('data-testid', 'ag-prism-dock-trigger');
+  const origSvg = mkNode('svg');
+  trigBtn.appendChild(origSvg);
+  body.appendChild(trigBtn);
+  win.__agPrismSwissSettingsSuite = suite;
+  brandRuntime.stampDockIcons(doc, win, true);
+  assert.ok(trigBtn.querySelector('[data-ag-swiss-brand-icon="1"]'), 'Dock trigger must receive GitHub Swiss vector icon');
+  assert.equal(origSvg.hidden, true, 'Original Dock trigger SVG must be hidden while Swiss icon active');
+  brandRuntime.dispose(doc, win);
+  assert.equal(trigBtn.querySelector('[data-ag-swiss-brand-icon="1"]'), null, 'Dispose must remove stamped Swiss icon');
+  assert.equal(origSvg.hidden, false, 'Dispose must restore original Dock trigger SVG');
+
   const dockCjk = require(path.join(ROOT, 'vendor', 'prism-dock', 'dock-i18n-cjk.js'));
   assert.equal(dockCjk.packs['zh-CN'].dockTitle, '极简传统色控制栏');
   assert.equal(dockCjk.packs['zh-CN']['ao.obs'], '玄墨宣纸');
