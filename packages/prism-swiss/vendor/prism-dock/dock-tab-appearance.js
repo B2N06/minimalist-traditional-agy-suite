@@ -2,9 +2,9 @@
 (function(G){'use strict';if(!G)return;
 const F=Object.freeze,MV=new Set(['off','subtle','standard','ultra']),CC=F({palette:1,lightPreset:1,darkAura:1,accentTone:1,cornerStyle:1,logoInk:1,supportsWallpaper:1,supportsMascot:1}),BC=F({...CC,palette:false,lightPreset:false,darkAura:false,accentTone:false,cornerStyle:false,supportsWallpaper:false,supportsMascot:false}),LG=F({palette:{claude:'warm'},performanceMode:{auto:'balanced',eco:'performance'}});
 const SCENE_PRESETS=F({
-  ultra:F({motionLevel:'ultra',targetFps:'180',homeRipple:!0,homeGlow:!0,sidebarCompact:!1,smoothCaret:!0,ambientIntensity:'100'}),
-  focus:F({motionLevel:'subtle',targetFps:'120',homeRipple:!1,homeGlow:!1,convRipple:'off',mascot:'off',sidebarCompact:!0,smoothCaret:!0,ambientIntensity:'35'}),
-  eco:F({motionLevel:'off',targetFps:'60',homeRipple:!1,homeGlow:!1,convRipple:'off',mascot:'off',sidebarCompact:!1,smoothCaret:!1,ambientIntensity:'0'}),
+  ultra:F({palette:'obsidian',motionLevel:'ultra',targetFps:'120',homeRipple:!1,homeGlow:!1,convRipple:'off',mascot:'off',darkAura:'vivid',sidebarCompact:!1,smoothCaret:!0,ambientIntensity:'100'}),
+  focus:F({palette:'obsidian',motionLevel:'standard',targetFps:'120',homeRipple:!1,homeGlow:!1,convRipple:'off',mascot:'off',darkAura:'balanced',sidebarCompact:!0,smoothCaret:!0,ambientIntensity:'70'}),
+  eco:F({palette:'obsidian',motionLevel:'off',targetFps:'60',homeRipple:!1,homeGlow:!1,convRipple:'off',mascot:'off',darkAura:'subtle',sidebarCompact:!1,smoothCaret:!1,ambientIntensity:'0'}),
 });
 const gR=(x,ck,gk)=>x?.[ck]||G[gk]||(typeof window!=='undefined'?window[gk]:null)||null;
 const gK=(x)=>gR(x,'uiKit','__agPrismDockUiKit'),gB=(x)=>gR(x,'bridges','__agPrismDockBridges'),gS=(x)=>gR(x,'store','__agPrismDockStore'),gSp=(x)=>gR(x,'specimen','__agPrismDockSpecimen');
@@ -17,7 +17,7 @@ const subBox=(x,M,id,col,ks)=>{const w=M(x,'div',{class:'ws-subparams','data-app
 const tx=(x,k,fb)=>gB(x)?.tx?gB(x).tx(x,k,fb):/* CH20_ELIDE_START */(typeof x?.t==='function'?x.t(k,fb):fb||k)/* CH20_ELIDE_END */;
 const gC=(x)=>gB(x)?.gCfg?gB(x).gCfg(x):/* CH20_ELIDE_START */(x?.state?.config&&typeof x.state.config==='object'?x.state.config:(x?.state||{}))/* CH20_ELIDE_END */;
 const vO=(c,k,df=DF)=>{const r=c[k];if(r==null)return df[k];if(typeof df[k]==='boolean')return typeof r==='boolean'?r:r==='on'||r==='true'||r==='1';const s=String(r),m=LG[k];return m&&Object.prototype.hasOwnProperty.call(m,s)?m[s]:s;};
-const ACCENT_DOTS=F({follow:'linear-gradient(135deg,#60a5fa,#a78bfa,#38bdf8)',cobalt:'#60a5fa',iris:'#a78bfa',amber:'#f2b84b',mono:'#94a3b8'});
+const ACCENT_DOTS=F({follow:'#B24C5D',cobalt:'#35566B',iris:'#5B4B7A',amber:'#87562B',mono:'#5E584F'});
 const hasAstra=(x)=>false;
 const isW=(x)=>{const st=x?.state||{},sw=gS(x)?.getState?.()?.wallpaper;if(st.wallpaper?.config?.enabled||st.wallpaper?.enabled||sw?.config?.enabled||sw?.enabled)return true;try{const h=dEl(x),l=h?.getAttribute?.('data-ag-wp-live');return h?.getAttribute?.('data-ag-prism-wallpaper')==='on'||l==='1'||l==='dark'||l==='light';}catch{return false;}};
 const rTh=(x,c)=>{const o=vO(c,'themeOverride');if(o==='dark'||o==='light')return o;const s=x?.state||{},cd=s.resolvedTheme||s.effectiveTheme||s.hostTheme||s.activeTheme||s.theme;if(cd==='light'||cd==='dark')return cd;try{const a=dEl(x)?.getAttribute?.('data-ag-cs-theme');if(a==='light'||a==='dark')return a;}catch{}return'dark';};

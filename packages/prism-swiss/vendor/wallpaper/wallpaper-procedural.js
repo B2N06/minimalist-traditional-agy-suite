@@ -26,13 +26,13 @@
 
   const ra = (s, a) => (a === undefined ? `rgba(${s})` : `rgba(${s},${a})`);
   const PR = {
-    'obsidian-dark': [0, '#090a0f', [11, 11, 14], [9, 9, 11], [236, 236, 239], [91, 137, 214], ['28,32,46,.88', '9,10,14,.94'], ['#07080d', '#0c0f18', '#131018']],
-    'warm-dark': [0, '#11100f', [20, 20, 19], [16, 16, 15], [238, 236, 230], [217, 119, 87], ['38,34,30,.88', '16,15,14,.94'], ['#0d0c0b', '#151311', '#1a1513']],
-    'crystal-light': [1, '#edf2f8', [244, 247, 251], [232, 238, 246], [15, 23, 42], [37, 99, 235], ['255,255,255,.88', '202,216,236,.6'], ['#eef3fa', '#e4ecf7', '#f2eee7']],
-    'alabaster-light': [1, '#f3efe6', [246, 244, 238], [235, 230, 220], [30, 27, 24], [201, 100, 66], ['255,253,248,.9', '225,216,202,.62'], ['#f5f1e8', '#ede7da', '#e6ded0']],
+    'obsidian-dark': [0, '#141312', [20, 19, 18], [28, 26, 24], [232, 227, 217], [178, 76, 93], ['44,41,38,.92', '20,19,18,.96'], ['#141312', '#1C1A18', '#221E1B']],
+    'warm-dark': [0, '#161412', [22, 20, 18], [30, 26, 22], [232, 227, 217], [212, 155, 106], ['49,43,37,.92', '22,20,18,.96'], ['#161412', '#1E1A16', '#26201A']],
+    'crystal-light': [1, '#F7F4ED', [247, 244, 237], [239, 234, 224], [30, 29, 27], [122, 36, 50], ['250,248,243,.94', '213,206,192,.72'], ['#F7F4ED', '#EFEAE0', '#E6DFD2']],
+    'alabaster-light': [1, '#EEF2F1', [238, 242, 241], [227, 233, 231], [26, 32, 36], [53, 86, 107], ['246,249,248,.94', '197,208,206,.72'], ['#EEF2F1', '#E3E9E7', '#D7E0DE']],
   };
   const THEME_PROFILES = Object.fromEntries(Object.entries(PR).map(([k, v]) => [k, { isLight: !!v[0], baseBg: v[1], scrimRgb: v[2], sidebarRgb: v[3], fgRgb: v[4], accentRgb: v[5], slab: v[6].map((x) => ra(x)), stops: v[7] }]));
-  const ACC = { blue: [76, 141, 246], violet: [155, 114, 203], amber: [217, 119, 87], emerald: [80, 163, 123], rose: [217, 101, 112], gold: [242, 184, 75] };
+  const ACC = { blue: [107, 154, 184], violet: [159, 142, 196], amber: [212, 155, 106], emerald: [120, 166, 140], rose: [178, 76, 93], gold: [212, 155, 106] };
 
   const M = Math, cl = (v, a, b) => (v < a ? a : v > b ? b : v), lr = (a, b, t) => a + (b - a) * t;
   const st = (g, s) => { for (let i = 0; i < s.length; i += 2) g.addColorStop(s[i], s[i + 1]); return g; };
@@ -87,15 +87,74 @@
     c.stroke();
   }
 
+  const SWISS_WORLDS = {
+    'obsidian-caustics': { bg: ['#141312', '#F7F4ED'], grid: ['#2C2926', '#D5CEC0'], tiles: ['#1C1A18', '#2B2825', '#B24C5D', '#7A2432', '#6B9AB8'], lTiles: ['#EFEAE0', '#E5DDD0', '#7A2432', '#35566B', '#87562B'], bar: ['#B24C5D', '#7A2432'] },
+    'daylight-blinds': { bg: ['#181513', '#F7F4ED'], grid: ['#312B25', '#D5CEC0'], tiles: ['#241F1B', '#7A2432', '#B24C5D', '#D49B6A', '#35566B'], lTiles: ['#EFEAE0', '#E8E0D2', '#7A2432', '#1E1D1B', '#87562B'], bar: ['#B24C5D', '#7A2432'], stripes: 1 },
+    'liquid-mica': { bg: ['#12191B', '#EEF2F1'], grid: ['#223034', '#C5D0CE'], tiles: ['#1A2528', '#35566B', '#6B9AB8', '#3B5E4B', '#78A68C'], lTiles: ['#E3E9E7', '#D5DFDD', '#35566B', '#3B5E4B', '#7A2432'], bar: ['#6B9AB8', '#35566B'], bands: 1 },
+    'obsidian-facets': { bg: ['#161412', '#EFEAE0'], grid: ['#312B25', '#CFC6B6'], tiles: ['#241F1A', '#D49B6A', '#87562B', '#B24C5D', '#78A68C'], lTiles: ['#E6DDD0', '#D8CBB8', '#87562B', '#7A2432', '#3B5E4B'], bar: ['#D49B6A', '#87562B'], mosaic: 1 },
+    'monolith-meridian': { bg: ['#141B21', '#EFEAE0'], grid: ['#24323D', '#CFC6B6'], tiles: ['#1C2730', '#9E2A2B', '#DC6868', '#6B9AB8', '#D49B6A'], lTiles: ['#E5DDD0', '#D8CEC0', '#9E2A2B', '#35566B', '#1E1D1B'], bar: ['#DC6868', '#9E2A2B'], meridian: 1 },
+  };
+
+  function renderSwissGridWorld(c, id, w, h, t, p, pr, ripple) {
+    const k = SWISS_WORLDS[id] ? id : 'obsidian-caustics', sp = SWISS_WORLDS[k], L = id === 'daylight-blinds' ? (pr.isLight !== false || pr.key !== 'warm-dark') : !!pr.isLight;
+    const isLightBg = id === 'daylight-blinds' ? (pr.isLight ? 1 : 0) : (L ? 1 : 0);
+    const bg = sp.bg[isLightBg], gd = sp.grid[isLightBg], tls = isLightBg ? sp.lTiles : sp.tiles, bar = sp.bar[isLightBg];
+    const px = (p && p.x) || 0, py = (p && p.y) || 0;
+    fr(c, bg, 0, 0, w, h);
+    const cell = M.max(44, M.round(M.min(w, h) / 10));
+    const ox = ((w % cell) >> 1) + M.round(px * 12), oy = ((h % cell) >> 1) + M.round(py * 10);
+    c.strokeStyle = gd; c.lineWidth = 1; c.globalAlpha = isLightBg ? 0.55 : 0.42;
+    c.beginPath();
+    for (let x = ox; x < w; x += cell) { c.moveTo(x + 0.5, 0); c.lineTo(x + 0.5, h); }
+    for (let y = oy; y < h; y += cell) { c.moveTo(0, y + 0.5); c.lineTo(w, y + 0.5); }
+    c.stroke(); c.globalAlpha = 1;
+    if (sp.stripes) {
+      const cols = 6, cw = w / cols;
+      for (let i = 0; i < cols; i++) {
+        const wave = 0.5 + 0.5 * M.sin(t * 0.35 + i * 0.9);
+        c.globalAlpha = (i === 4 ? 0.24 : 0.08 + wave * 0.06);
+        fr(c, i === 4 ? bar : tls[i % 2], i * cw + px * 10, 0, i === 4 ? cw * 0.42 : cw * 0.85, h);
+      }
+      c.globalAlpha = 0.85; fr(c, bar, 0, 0, w, 3); c.globalAlpha = 1;
+    } else if (sp.bands) {
+      for (let i = 0; i < 4; i++) {
+        const bh = h * (0.14 + i * 0.04), by = h * (0.12 + i * 0.21) + M.sin(t * 0.28 + i) * 8 + py * 10;
+        c.globalAlpha = i === 1 ? 0.24 : 0.14;
+        fr(c, tls[(i + 1) % tls.length], w * (0.08 + i * 0.12) + px * 14, by, w * 0.58, bh);
+      }
+      c.globalAlpha = 0.85; fr(c, bar, 0, 0, w, 3); c.globalAlpha = 1;
+    } else if (sp.meridian) {
+      const cx = w * (0.64 + px * 0.03), cy = h * (0.48 + py * 0.03);
+      c.globalAlpha = 0.22; fr(c, tls[1], cx - cell * 0.7, 0, cell * 1.4, h);
+      c.globalAlpha = 0.16; fr(c, tls[3], 0, cy - cell * 0.4, w, cell * 0.8);
+      c.globalAlpha = 0.55; c.strokeStyle = bar; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(cx, 0); c.lineTo(cx, h); c.moveTo(0, cy); c.lineTo(w, cy);
+      for (let i = -6; i <= 6; i++) if (i) { const l = i % 2 ? 6 : 14; c.moveTo(cx - l, cy + i * 32); c.lineTo(cx + l, cy + i * 32); }
+      c.stroke(); c.globalAlpha = 1;
+    } else {
+      const cs = M.ceil(w / cell) + 1, rs = M.ceil(h / cell) + 1;
+      for (let r = 0; r < rs; r++) for (let col = 0; col < cs; col++) {
+        const h1 = M.abs(M.sin(col * 127.1 + r * 311.7) * 43758.5) % 1;
+        if (h1 > (sp.mosaic ? 0.32 : 0.24)) continue;
+        const h2 = M.abs(M.sin((col + 19) * 73.3 + (r + 11) * 197.9) * 19381.2) % 1;
+        const wv = 0.5 + 0.5 * M.sin(t * 0.42 + h2 * 6.28 + col * 0.35 - r * 0.25);
+        const colFill = h2 > (sp.mosaic ? 0.45 : 0.74) ? tls[2 + (M.floor(h2 * 10) % 3)] : tls[h2 > 0.25 ? 1 : 0];
+        c.globalAlpha = (h2 > 0.7 ? 0.22 : 0.14) * (0.7 + 0.3 * wv);
+        fr(c, colFill, ox + col * cell + 3, oy + r * cell + 3, cell - 6, cell - 6);
+      }
+      c.globalAlpha = 0.88; fr(c, bar, 0, 0, w, 3); c.globalAlpha = 1;
+    }
+    if (ripple > 0.001 && ripple < 0.999) {
+      c.globalAlpha = M.sin(ripple * M.PI) * 0.32;
+      fr(c, bar, 0, M.round(h * ripple) - 1, w, 2);
+      c.globalAlpha = 1;
+    }
+  }
+
   function renderBuiltinWorld(c, id, w, h, t, p, pr, ripple) {
     if (!c || w <= 0 || h <= 0) return;
     const ptr = p || { x: 0, y: 0 }, prof = pr || THEME_PROFILES['obsidian-dark'];
-    if (masterMod && typeof masterMod.renderMasterWorld2D === 'function') {
-      masterMod.renderMasterWorld2D(c, resolveBuiltinWorldId(id), w, h, t || 0, ptr, prof, ripple || 0);
-      return;
-    }
-    if (id === 'monolith-meridian' || id === 'liquid-mica') renderMonolithMeridian(c, w, h, t || 0, ptr, prof);
-    else renderObsidianFacets(c, w, h, t || 0, ptr, prof);
+    renderSwissGridWorld(c, String(id || 'obsidian-caustics').trim().toLowerCase(), w, h, t || 0, ptr, prof, ripple || 0);
   }
 
   function renderAtmosphereLayer(c, w, h, dt, t, o) {
@@ -183,20 +242,9 @@
       if (onBgSwap) try { onBgSwap(nx, old); } catch {}
       return nx;
     };
-    const ensureBgContext = (canon) => {
+    const ensureBgContext = () => {
       if (!bg) return;
-      const wantGl = Boolean((canon === 'obsidian-caustics' || canon === 'liquid-mica') && !glFailed && masterMod && typeof masterMod.createMasterShaderRenderer === 'function');
-      if (wantGl) {
-        if (bgCtxKind === '2d') swapBgCanvas();
-        if (!glRend && bg) {
-          const r = masterMod.createMasterShaderRenderer(bg, { window: W, maxDpr: cfg.maxDpr, reducedMotion });
-          if (r && r.mode === 'webgl2') { glRend = r; bgCtxKind = 'webgl2'; return; }
-          if (r) try { r.destroy(); } catch {}
-          glFailed = true;
-        } else if (glRend) return;
-      } else if (glRend || bgCtxKind === 'webgl2') {
-        swapBgCanvas();
-      }
+      if (glRend || bgCtxKind === 'webgl2') swapBgCanvas();
       if (!bC && bg && typeof bg.getContext === 'function') {
         try { bC = bg.getContext('2d'); } catch { bC = null; }
         if (!bC) {
@@ -222,15 +270,10 @@
       const pr = resolveThemeProfile(cfg.theme, cfg.palette, cfg.lightPreset, cfg.accentKey);
       const rp = getRipple(Number.isFinite(ms) ? ms : now());
       if (cfg.useBuiltin && bg) {
-        const canon = resolveBuiltinWorldId(cfg.builtinId);
-        ensureBgContext(canon);
-        if (glRend && (canon === 'obsidian-caustics' || canon === 'liquid-mica')) {
-          glRend.setReducedMotion(reducedMotion || cfg.motion === 'off');
-          glRend.setMaxDpr(cfg.maxDpr);
-          const ok = glRend.render({ worldId: canon, profile: pr, width: +W.innerWidth || 1280, height: +W.innerHeight || 720, dpr: +W.devicePixelRatio || 1, timeSec: tS, pointer: pC, ripple: rp, hitlGlow: cfg.hitlGlow || 0 });
-          if (ok) { painted = true; paintedKey = worldKey(); }
-        } else if (bC && bg) {
-          const s = sz(bg); renderBuiltinWorld(bC, canon, s.w, s.h, tS, pC, pr, rp);
+        const rawId = String(cfg.builtinId || 'obsidian-caustics').trim().toLowerCase();
+        ensureBgContext();
+        if (bC && bg) {
+          const s = sz(bg); renderBuiltinWorld(bC, rawId, s.w, s.h, tS, pC, pr, rp);
           painted = true; paintedKey = worldKey();
         }
       }

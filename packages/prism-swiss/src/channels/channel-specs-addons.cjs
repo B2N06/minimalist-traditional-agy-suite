@@ -54,6 +54,7 @@ const ADDON_CHANNEL_SPECS = Object.freeze([
       'src/runtime/swiss-tokens.js',
       'src/runtime/swiss-kinetic.js',
       'src/runtime/swiss-chat-bg.js',
+      'src/runtime/swiss-sidebar-folder-motion.js',
       'src/runtime/swiss-v243-compat.js',
       'src/runtime/swiss-settings-suite.js',
       'src/runtime/swiss-brand-runtime.js',

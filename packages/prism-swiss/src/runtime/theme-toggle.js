@@ -78,6 +78,10 @@
     const dom = (o, h) => {
       const es = [D.body, h || de()], au = o === 'auto';
       if (au && !sn && !idEl) return;
+      if (!au && (!idEl || idEl.isConnected === false)) {
+        const e = qs('div.h-full.w-full.dark') || qs('[data-ag-th-root="1"]') || qs('#root > div.h-full.w-full') || qs('body > div > div.h-full.w-full');
+        if (e && e !== D.body && e !== de()) { idEl = e; idHad = clHas(e, 'dark'); sA(e, 'data-ag-th-root', '1'); }
+      }
       if (!au && sn && dm === o && es[0] && clHas(es[0], 'theme-' + o) && (!es[1] || clHas(es[1], 'theme-' + o)) && (!idEl || clHas(idEl, 'dark') === (o === 'dark'))) return;
       if (!au) { if (!sn) sn = [rdC(es[0]), rdC(es[1]), gp(es[0], CS), gp(es[1], CS), osD()]; dm = o; }
       const co = au ? osD() : void 0, osF = au && sn && typeof co === 'boolean' && typeof sn[4] === 'boolean' && co !== sn[4], exC = au && sn && dm && es[0] && !clHas(es[0], 'theme-' + dm);
@@ -91,11 +95,10 @@
           if (sn[i + 2]) sp(e, CS, sn[i + 2]); else e?.style?.removeProperty?.(CS);
         });
       }
-      if (!au && (!idEl || idEl.isConnected === false)) { const e = qs('div.h-full.w-full.dark'); if (e && e !== D.body && e !== de()) { idEl = e; idHad = clHas(e, 'dark'); } }
       if (idEl) {
         const w = au ? (osF ? co : idHad) : o === 'dark';
         if (!(au && exC) && clHas(idEl, 'dark') !== w) w ? idEl.classList?.add?.('dark') : idEl.classList?.remove?.('dark');
-        if (au) { idEl = null; idHad = false; }
+        if (au) { try { idEl.removeAttribute?.('data-ag-th-root'); } catch {} idEl = null; idHad = false; }
       }
       if (au) { sn = null; dm = ''; }
     };
@@ -173,7 +176,8 @@
       const h = de();
       if (isD() || !h) return { ok: false };
       const nv = m === 'dark' || m === 'light' || m === 'auto' ? m : (pd ?? dk()) ? 'light' : 'dark';
-      const ed = nv === 'auto' ? (sn ? hd(sn[0], sn[1]) : hd(rdC(D.body), rdC(h))) : nv === 'dark';
+      const co = nv === 'auto' ? osD() : void 0, osF = nv === 'auto' && sn && typeof co === 'boolean' && typeof sn[4] === 'boolean' && co !== sn[4];
+      const ed = nv === 'auto' ? (osF ? co : (sn ? hd(sn[0], sn[1]) : hd(rdC(D.body), rdC(h)))) : nv === 'dark';
       const rt = ed ? 'dark' : 'light';
       const d = { mode: nv, resolvedTheme: rt, themeOverride: nv, effectiveTheme: rt };
       const g = ++gn, r = bt?.isConnected ? bt.getBoundingClientRect?.() : null, iw = W.innerWidth || 1280, ih = W.innerHeight || 800;
@@ -269,6 +273,7 @@
         try { bt?.remove?.(); qs('.ag-prism-theme-toast')?.remove?.(); } catch {}
         bt = null;
         dom('auto');
+        try { qs('[data-ag-th-root="1"]')?.removeAttribute?.('data-ag-th-root'); } catch {}
         try { if (W.__agPrismToggleTheme === tg) delete W.__agPrismToggleTheme; } catch {}
       }
     };

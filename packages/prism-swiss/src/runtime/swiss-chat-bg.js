@@ -10,7 +10,8 @@ const TN={cobalt:[9,13],iris:[16,17],amber:[10,14],mono:[18,19]};
 const vis=e=>!!(e&&e.isConnected!==!1&&!e.hidden&&e.style?.display!='none'&&gA(e,BH)!='true');
 const rd=(d,w)=>{
 const e=d.documentElement,g=(k,f)=>gA(e,(f?'data-':DC)+k),pl=g('palette')||'obsidian',dk=g('theme')!='light',a0=g('ambient');
-const wp=g('ag-prism-wallpaper-hole',1)!='1'&&/^(?:on|1|dark|light)$/.test(g('ag-prism-wallpaper',1)||g('ag-wp-live',1));
+const ws=sf(()=>w?.__agPrismWallpaper?.getState?.());
+const wp=!(ws&&ws.activeSlot?.source?.kind==='builtin')&&g('ag-prism-wallpaper-hole',1)!='1'&&/^(?:on|1|dark|light)$/.test(g('ag-prism-wallpaper',1)||g('ag-wp-live',1));
 const bh=/true/.test(g('has-browser-hole',1)+g('has-drawer-browser-hole',1)+gA(d.body,BH)+gA(d.body,DBH));
 const sw=pl!='host'&&g('ag-swiss-safe-mode',1)!='1',m=a0===''?.7:max(0,min(1,+a0||0)),o=!sw||m<=0||wp||bh;
 const a=P.slice(dk?8:12,dk?12:16),tn=TN[g('accent')],ac=sw&&tn?P[tn[dk?0:1]]:0,dn=g('dark-aura')||'balanced',y=g('dark-aura-style')||'prism';
@@ -76,7 +77,7 @@ st.r?cR():!rf&&(lT=0,rf=rAF(tk));
 };
 const onM=e=>{if(k||st.o||st.r||st.b||!h||!s||min(s.clientWidth,s.clientHeight)<24)return;const t=nw();(!rc||t-rcT>350)&&(rc=sf(()=>h.getBoundingClientRect())||0,rcT=t);if(!rc||min(rc.width,rc.height)<24)return;const a=e.clientX-rc.left,b=e.clientY-rc.top;a>=0&&b>=0&&a<=rc.width&&b<=rc.height?(px=a,py=b,lM=t,rf||(rf=rAF(tk))):onL()};
 const onL=()=>{px=py=-9e3},onV=()=>!k&&(rc=0,ens()),onB=()=>!k&&ens(1),ps={passive:1},bus=w?.__agPrismDomBus||G.__agPrismDomBus;
-const bd=on=>{const m=(on?'add':'remove')+'EventListener';sf(()=>{w[m]('pointermove',onM,ps);de[m]('pointerleave',onL,ps);d[m]('visibilitychange',onV)})};
+const bd=on=>{const m=(on?'add':'remove')+'EventListener';sf(()=>{w[m]('pointermove',onM,ps);w[m]('ag-prism-wp-vars-updated',onV);de[m]('pointerleave',onL,ps);d[m]('visibilitychange',onV)})};
 bd(1);sf(()=>{am=new w.MutationObserver(ms=>{(!ms||ms.some(m=>!/stream-active|resizing/.test(m.attributeName)))&&onV()});am.observe(de,{attributes:1});d.body&&am.observe(d.body,{attributes:1,attributeFilter:[BH,DBH]})});
 bus?.subscribe&&(ub=bus.subscribe('sbg',onB,{doc:d,win:w,priority:'low',throttleMs:240,ignoreEditor:1}));
 const destroy=()=>{if(k)return;k=1;det();sf(()=>d.getElementById(SID).remove());bd(0);sf(()=>{ub?.();am?.disconnect?.()});ACT.delete(d)};

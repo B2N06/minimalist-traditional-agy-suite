@@ -20,6 +20,7 @@
     "src/runtime/swiss-kinetic.js",
     "src/runtime/swiss-safe-fallback.js",
     "src/runtime/swiss-settings-suite.js",
+    "src/runtime/swiss-sidebar-folder-motion.js",
     "src/runtime/swiss-tokens.js",
     "src/runtime/swiss-v243-compat.js",
     "test/flow-credits-rpc.test.mjs",
@@ -31,6 +32,7 @@
     "test/swiss-kinetic-budget.test.mjs",
     "test/swiss-safe-fallback.test.mjs",
     "test/swiss-settings-suite.test.mjs",
+    "test/swiss-sidebar-folder-motion.test.mjs",
     "test/swiss-studio-bar.test.mjs",
     "test/swiss-v243-compat.test.mjs",
     "test/win-lnk-shell-folders.test.mjs",
@@ -38,10 +40,12 @@
     "vendor/prompt-enhancer/swiss-studio-bar.js"
   ],
   "hookedUpstreamFiles": [
+    "config.example.json",
     "src/channels/builders-all.cjs",
     "src/channels/channel-specs-addons.cjs",
     "src/channels/channel-teardowns.cjs",
     "src/channels/registry.cjs",
+    "src/config/schema.cjs",
     "src/daemon/metrics-delta.mjs",
     "src/daemon/repo-update-coordinator.mjs",
     "src/daemon/rpc-dispatcher.mjs",
@@ -49,10 +53,22 @@
     "src/platform/shortcut-flags.cjs",
     "src/platform/shortcut-guard.cjs",
     "src/platform/win-lnk.cjs",
+    "src/runtime/theme-toggle.js",
     "vendor/context-guard/context-guard-client.js",
     "vendor/context-guard/context-guard-i18n.js",
     "vendor/context-guard/context-guard-shield.js",
-    "vendor/prompt-enhancer/prompt-enhancer-client.js"
+    "vendor/prism-dock/dock-specimen.js",
+    "vendor/prism-dock/dock-store.js",
+    "vendor/prism-dock/dock-tab-appearance.js",
+    "vendor/prism-dock/dock-tab-themes.js",
+    "vendor/prism-dock/dock-tab-wallpaper.js",
+    "vendor/prism-dock/dock-theme-covers.js",
+    "vendor/prism-dock/dock-theme-gallery.js",
+    "vendor/prompt-enhancer/prompt-enhancer-client.js",
+    "vendor/wallpaper/runtime-curator.js",
+    "vendor/wallpaper/runtime-dom.js",
+    "vendor/wallpaper/wallpaper-procedural.js",
+    "vendor/wallpaper/wallpaper-runtime.js"
   ],
   "brandingFiles": [
     "NOTICE",
@@ -60,6 +76,10 @@
     "settings-panel.js",
     "vendor/prism-dock/dock-i18n-cjk.js",
     "vendor/prism-dock/dock-i18n-latin.js",
-    "vendor/wallpaper/hud-i18n.js"
+    "vendor/prism-dock/dock-i18n-v2-cjk.js",
+    "vendor/prism-dock/dock-i18n-v2-latin.js",
+    "vendor/wallpaper/home-plaque.js",
+    "vendor/wallpaper/hud-i18n.js",
+    "vendor/wallpaper/settings-ui-i18n.js"
   ]
 }

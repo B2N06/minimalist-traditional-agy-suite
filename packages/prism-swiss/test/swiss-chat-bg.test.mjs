@@ -414,11 +414,19 @@ test('3. Yields on homeLayout=off, wallpaper=on, browser-hole, collapsed pane (<
   assert.equal(home.getAttribute('data-ag-sbg'), null);
   assert.equal(env.stage.getAttribute('data-ag-sbg'), '1');
 
-  // Wallpaper=on & browser-hole yield with 0 rAF
+  // Wallpaper=on (external / unknown) yields with 0 rAF, while builtin Swiss wallpaper keeps Swiss kinetic squares active
   env.html.setAttribute('data-ag-prism-wallpaper', 'on');
   env.triggerAttrMutation();
   assert.equal(ctl.getDebugState().mounted, false);
   assert.equal(ctl.getDebugState().activeRaf, 0);
+  env.win.__agPrismWallpaper = { getState: () => ({ activeSlot: { source: { kind: 'builtin', builtinId: 'obsidian-caustics' } } }) };
+  env.triggerAttrMutation();
+  assert.equal(ctl.getDebugState().mounted, true, 'Builtin wallpaper must NOT kill Swiss kinetic squares');
+  assert.equal(ctl.getDebugState().activeRaf, 1);
+  env.win.__agPrismWallpaper = { getState: () => ({ activeSlot: { source: { kind: 'custom' } } }) };
+  env.win.emit('ag-prism-wp-vars-updated', {});
+  assert.equal(ctl.getDebugState().mounted, false, 'Custom image/video wallpaper must yield immediately on ag-prism-wp-vars-updated');
+  delete env.win.__agPrismWallpaper;
   env.html.removeAttribute('data-ag-prism-wallpaper');
   env.html.setAttribute('data-has-browser-hole', 'true');
   env.triggerAttrMutation();

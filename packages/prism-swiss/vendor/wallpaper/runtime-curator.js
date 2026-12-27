@@ -288,25 +288,25 @@
     function buildBuiltinWorldDna(builtinId, prof) {
       const id = String(builtinId || '').trim().toLowerCase();
       const isLight = Boolean(prof && prof.isLight);
-      let seedRgb = (prof && prof.accentRgb) || [91, 137, 214];
-      if (id === 'daylight-blinds') seedRgb = [204, 162, 108];
-      else if ((id === 'liquid-mica' || id === 'monolith-meridian') && !isLight) seedRgb = [122, 167, 248];
+      let seedRgb = (prof && prof.accentRgb) || [178, 76, 93];
+      if (id === 'daylight-blinds') seedRgb = [122, 36, 50];
+      else if (id === 'liquid-mica') seedRgb = [53, 86, 107];
+      else if (id === 'obsidian-facets') seedRgb = [212, 155, 106];
+      else if (id === 'monolith-meridian') seedRgb = [158, 42, 43];
       const dna = buildFallbackDna(seedRgb, isLight);
       const trMap = {
-        'obsidian-caustics': isLight ? [236, 241, 249] : [12, 16, 26],
-        'daylight-blinds': isLight ? [244, 238, 226] : [26, 22, 18],
-        'liquid-mica': isLight ? [238, 242, 249] : [16, 20, 32],
-        'obsidian-facets': isLight ? [240, 243, 248] : [14, 15, 22],
-        'monolith-meridian': isLight ? [237, 241, 248] : [13, 18, 28],
+        'obsidian-caustics': isLight ? [247, 244, 237] : [20, 19, 18],
+        'daylight-blinds': isLight ? [247, 244, 237] : [26, 22, 20],
+        'liquid-mica': isLight ? [238, 242, 241] : [20, 28, 31],
+        'obsidian-facets': isLight ? [239, 234, 224] : [22, 20, 18],
+        'monolith-meridian': isLight ? [239, 234, 224] : [20, 27, 33],
       };
-      dna.topRightRgb = (trMap[id] || (isLight ? [240, 243, 248] : [14, 16, 24])).slice();
+      dna.topRightRgb = (trMap[id] || (isLight ? [247, 244, 237] : [20, 19, 18])).slice();
       dna.recommendedStage = 'melt';
-      if (id === 'daylight-blinds') {
-        dna.archetype = isLight ? 'minimal-editorial' : 'dark-neon';
-        dna.toneKey = 'amber';
-      } else if (id === 'liquid-mica' || id === 'monolith-meridian') {
-        dna.archetype = isLight ? 'minimal-editorial' : 'dark-neon';
-      }
+      dna.archetype = isLight ? 'minimal-editorial' : 'dark-neon';
+      if (id === 'obsidian-facets') dna.toneKey = 'amber';
+      else if (id === 'liquid-mica') dna.toneKey = 'cobalt';
+      else dna.toneKey = 'crimson';
       return dna;
     }
 

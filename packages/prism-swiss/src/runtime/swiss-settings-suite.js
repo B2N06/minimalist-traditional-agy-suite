@@ -12,8 +12,9 @@
   const F = Object.freeze, STYLE_ID = 'ag-prism-swiss-settings-css', SUITE_CARD_ATTR = 'data-ag-swiss-suite-card', DOCK_SLOT_ID = 'swiss-personal-suite', ORIG_ATTR = 'data-ag-swiss-orig-txt';
   const LEGACY_KEYS = F(['homeRipple', 'homeGlow', 'convRipple', 'mascot']), COMPACT_THRESHOLDS = F(['75', '80', '85', '90']);
   const SWISS_MARK = F([[0.5,0.5,23,23,'#F7F4ED',4,'#D5CEC0',1],[4,4,7.2,12.4,'#1E1D1B'],[12.8,4,7.2,6.8,'#7A2432'],[12.8,11.9,7.2,1.2,'#35566B'],[12.8,13.55,7.2,1.2,'#3B5E4B'],[12.8,15.2,7.2,1.2,'#87562B'],[4,18,16,2,'#1E1D1B']]);
+  const isFn = v => typeof v === 'function', isObj = v => !!(v && typeof v === 'object');
   let rpcReqSeq = 900000;
-  const nextRpcId = () => { rpcReqSeq = (rpcReqSeq + 1) % 2000000000 || 900001; return rpcReqSeq; };
+  const nextRpcId = () => ((rpcReqSeq = (rpcReqSeq + 1) % 2000000000 || 900001));
 
   const BASE_SWISS_PRESET = F({
     palette: 'obsidian', homeRipple: false, homeGlow: false, ripple: 'off', convRipple: 'off', mascot: 'off',
@@ -23,10 +24,11 @@
   });
 
   const PERSONAL_PRESETS = F({
-    xuanzhi: F({ ...BASE_SWISS_PRESET, themeOverride: 'light', lightPreset: 'crystal' }),
-    xuanmo: F({ ...BASE_SWISS_PRESET, themeOverride: 'dark', lightPreset: 'alabaster' }),
-    songci: F({ ...BASE_SWISS_PRESET, themeOverride: 'light', lightPreset: 'alabaster', darkAuraStyle: 'neon' }),
-    host: F({ palette: 'host' }),
+    xuanzhi: F({ ...BASE_SWISS_PRESET, themeOverride: 'light', lightPreset: 'crystal', accentTone: 'follow' }),
+    xuanmo: F({ ...BASE_SWISS_PRESET, themeOverride: 'dark', lightPreset: 'alabaster', accentTone: 'follow' }),
+    songci: F({ ...BASE_SWISS_PRESET, themeOverride: 'light', lightPreset: 'alabaster', accentTone: 'cobalt', darkAuraStyle: 'neon' }),
+    jiaocha: F({ ...BASE_SWISS_PRESET, palette: 'warm', themeOverride: 'dark', lightPreset: 'alabaster', accentTone: 'amber', darkAuraStyle: 'neon' }),
+    host: F({ themeId: 'classic', palette: 'host', themeOverride: 'auto', preAstraPalette: '' }),
   });
 
   const LOCALES = F(['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'es', 'fr', 'de', 'tr', 'vi', 'pt-BR']);
@@ -38,6 +40,7 @@
     pXuanzhi: e11('宣纸浅色', '宣紙淺色', 'Xuan Paper Light'),
     pXuanmo: e11('玄墨暗色', '玄墨暗色', 'Xuan Ink Dark'),
     pSongci: e11('宋瓷清浅', '宋瓷清淺', 'Song Celadon'),
+    pJiaocha: e11('焦茶暖墨', '焦茶暖墨', 'Warm Ink'),
     pHost: e11('原生回退', '原生回退', 'Host Native'),
     rowTelemetry: e11('三源额度与 Flow 直连积分', '三源額度與 Flow 直連積分', '3-Source Quota & Flow Credits'),
     rowTelemetryDesc: e11('显示 512K 上下文、5h/周配额及零浏览器 Google Flow 实时余额', '顯示 512K 上下文、5h/週配額及零瀏覽器 Google Flow 即時餘額', 'Shows context, 5h/weekly pools & zero-browser Google Flow balance'),
@@ -56,28 +59,29 @@
     dockNotice: e11('随时按 Alt+Shift+P 打开右侧极简传统色快捷控制栏', '隨時按 Alt+Shift+P 開啟右側極簡傳統色快捷控制欄', 'Press Alt+Shift+P anytime to open the Swiss Traditional Control Dock'),
   });
 
+  const RC = (t, d, o, dDark) => ({ t, d, ...(dDark ? { dDark } : null), ...(o ? { o } : null) });
   const ROW_COPY = F({
-    palette: { t: ['套件配色基调', 'Suite Palette Base'], d: ['在「跟随原生」、焦茶暖墨与玄墨宣纸三套极简传统色基调间切换。', 'Switch between Host Native, Warm Ink, and Xuan Ink / Xuan Paper Swiss palettes.'], o: { host: ['跟随原生', 'Host Native'], warm: ['焦茶暖墨', 'Warm Ink'], obsidian: ['玄墨宣纸', 'Xuan Ink / Paper'] } },
-    lightPreset: { t: ['浅色传统纸瓷质感', 'Light Paper & Celadon Surface'], d: ['在宣纸素白与宋瓷汝窑青白两套传统浅色材质间切换。', 'Switch between Xuan Paper warm ivory and Song Celadon pale glaze in light mode.'], dDark: ['当前处于玄墨暗色，切换至浅色模式后生效（宣纸素白 / 宋瓷汝窑）。', 'Currently in dark Xuan Ink mode; applies when switching to light theme.'], o: { crystal: ['宣纸素白', 'Xuan Paper'], alabaster: ['宋瓷汝窑', 'Song Celadon'] } },
-    darkAuraStyle: { t: ['瑞士方块阵列风格', 'Swiss Square Grid Style'], d: ['切换聊天背景瑞士国际主义实色动效方块的配色排布：秩序方阵或四色传统色韵。', 'Choose chat background solid-square arrangement: architectural grid or 4-color traditional palette.'], o: { prism: ['秩序方阵', 'Ordered Grid'], neon: ['传统色韵', 'Traditional Palette'] } },
-    accentTone: { t: ['传统强调色倾向', 'Traditional Accent Tone'], d: ['调节线条高亮、焦点环、刻度指示与聊天背景悬停方块的中国传统色主调。', 'Adjust highlight lines, focus rings, telemetry ticks, and chat background hover accent.'], o: { follow: ['勃艮第红', 'Burgundy'], cobalt: ['花青靛', 'Huaqing Blue'], iris: ['雪青紫', 'Xueqing Iris'], amber: ['赭石暖', 'Zheshi Ochre'], mono: ['玄墨单色', 'Ink Mono'] } },
-    cornerStyle: { t: ['界面几何圆角', 'Geometric Corner Radius'], d: ['统一调节输入框、卡片与弹出面板的瑞士网格几何边角曲率。', 'Adjust Swiss grid geometric corner radius across composer, cards, and popovers.'], o: { sharp: ['瑞士锐角', 'Swiss Sharp'], balanced: ['均衡标准', 'Balanced'], soft: ['柔和圆润', 'Soft'] } },
-    ambientIntensity: { t: ['聊天方块背景透明度', 'Chat Square Background Opacity'], d: ['控制聊天界面瑞士国际主义实色动效方块的透明度，默认柔和（70%）不遮挡正文阅读。', 'Control opacity of the Swiss solid-color kinetic squares chat background (70% default, text-safe).'], o: { 0: ['关闭 (0%)', 'Off (0%)'], 35: ['微隐 (35%)', 'Subtle (35%)'], 70: ['柔和 (70%)', 'Soft (70%)'], 100: ['清晰 (100%)', 'Clear (100%)'] } },
-    darkAura: { t: ['方块动效活跃度', 'Square Motion Activity'], d: ['调节聊天背景瑞士方块在平常待机与鼠标滑过时的律动密度与响应幅度。', 'Adjust idle breathing density and hover response cadence of the Swiss square background.'], o: { subtle: ['静谧', 'Quiet'], balanced: ['均衡', 'Balanced'], vivid: ['灵动', 'Lively'] } },
-    motionLevel: { t: ['套件动效等级', 'Suite Motion Level'], d: ['控制 2px 瑞士线条与聊天方块背景动效幅度；关闭后静态呈现，零持续动画开销。', 'Control 2px Swiss line traces and chat square background motion; Off renders statically at 0 rAF.'] },
-    performanceMode: { t: ['套件性能模式', 'Suite Performance Mode'], d: ['在性能优先（1x DPR 降频）、均衡与画质优先之间调节聊天背景方块与交互动效开销。', 'Balance chat square background DPR/frame rate and transitions between Performance, Balanced, and Quality.'] },
-    ignoreReducedMotion: { t: ['忽略系统减弱动效', 'Ignore System Reduced Motion'], d: ['开启后即使系统启用减弱动效，仍保留 2px 瑞士线条与聊天方块待机/悬停动效。', 'Keep 2px Swiss line traces and chat square motion active even when OS reduced motion is enabled.'] },
-    homeGlow: { t: ['旧版首页地平线光晕', 'Legacy Home Horizon Glow'], d: ['瑞士模式下默认礼让关闭以保持纸本极简质感；切换「跟随原生」后生效。', 'Auto-yielded in Swiss mode for flat paper clarity; active in Host Native mode.'] },
-    targetFps: { t: ['动效帧率上限', 'Motion Frame-Rate Cap'], d: ['控制聊天方块悬停交互与过渡动效的最高刷新率上限，兼顾流畅度与低功耗。', 'Cap refresh rate for hover interactions and transitions to balance smoothness and battery.'] },
-    homeLayout: { t: ['欢迎页工作台版式', 'Welcome Workspace Layout'], d: ['切换欢迎页为个人极简瑞士工作台、经典布局或宿主原生首页。', 'Switch home view between Personal Swiss Studio, Classic, or Host Native layout.'] },
-    homeRipple: { t: ['旧版首页水波纹', 'Legacy Home Ripple'], d: ['瑞士模式下默认礼让关闭以保持纸本极简质感；切换「跟随原生」后生效。', 'Auto-yielded in Swiss mode to preserve flat paper clarity; active in Host Native mode.'] },
-    convRipple: { t: ['旧版对话极光涟漪', 'Legacy Conversation Aura'], d: ['已由瑞士国际主义实色动效方块聊天背景替代；切换「跟随原生」后可恢复。', 'Replaced by the Swiss solid-color kinetic squares background; available in Host Native mode.'] },
-    logoInk: { t: ['品牌印记着色', 'Brand Mark Ink'], d: ['选择套件顶部标志采用当前传统强调色（勃艮第红等）或常规墨色。', 'Render the top brand mark using the active traditional accent or neutral ink.'] },
-    hostLocalization: { t: ['界面中文汉化', 'Host Chinese Localization'], d: ['将宿主英文界面与菜单自动转译为简体中文，支持自动识别或手动开关。', 'Translate host UI and menus to Chinese automatically or toggle manually.'] },
-    composerRestyle: { t: ['输入栏瑞士网格排版', 'Swiss Grid Composer'], d: ['为对话输入区应用 1px 网格细线、零毛玻璃卡片与个人 Studio 工具栏。', 'Apply 1px Swiss hairline framing, zero blur, and Personal Studio toolbar to composer.'] },
-    telemetryModule: { t: ['三源额度与上下文条', '3-Source Telemetry Bar'], d: ['在对话栏显示上下文窗口占比、5h/周配额及 Google Flow 直连实时积分。', 'Display context usage, 5h/weekly quotas, and live Google Flow credits in chat.'] },
-    sidebarRestyle: { t: ['侧边栏极简网格排版', 'Swiss Grid Sidebar'], d: ['为侧边栏应用宣纸/玄墨底色与 1px 瑞士分割线，减少视觉干扰。', 'Apply traditional paper/ink tones and 1px Swiss hairlines to the sidebar.'] },
-    mascot: { t: ['旧版桌面宠物', 'Legacy Desktop Mascot'], d: ['瑞士极简模式下默认关闭以专注对话阅读；需要时可手动开启。', 'Disabled by default in Minimalist Swiss mode for distraction-free reading.'] },
+    palette: RC(['套件配色基调','Suite Palette Base'],['在「跟随原生」、焦茶暖墨与玄墨宣纸三套极简传统色基调间切换。','Switch between Host Native, Warm Ink, and Xuan Ink / Xuan Paper Swiss palettes.'],{host:['跟随原生','Host Native'],warm:['焦茶暖墨','Warm Ink'],obsidian:['玄墨宣纸','Xuan Ink / Paper']}),
+    lightPreset: RC(['浅色传统纸瓷质感','Light Paper & Celadon Surface'],['在宣纸素白与宋瓷汝窑青白两套传统浅色材质间切换。','Switch between Xuan Paper warm ivory and Song Celadon pale glaze in light mode.'],{crystal:['宣纸素白','Xuan Paper'],alabaster:['宋瓷汝窑','Song Celadon']},['当前处于玄墨暗色，切换至浅色模式后生效（宣纸素白 / 宋瓷汝窑）。','Currently in dark Xuan Ink mode; applies when switching to light theme.']),
+    darkAuraStyle: RC(['瑞士方块阵列风格','Swiss Square Grid Style'],['切换聊天背景瑞士国际主义实色动效方块的配色排布：秩序方阵或四色传统色韵。','Choose chat background solid-square arrangement: architectural grid or 4-color traditional palette.'],{prism:['秩序方阵','Ordered Grid'],neon:['传统色韵','Traditional Palette']}),
+    accentTone: RC(['传统强调色倾向','Traditional Accent Tone'],['调节线条高亮、焦点环、刻度指示与聊天背景悬停方块的中国传统色主调。','Adjust highlight lines, focus rings, telemetry ticks, and chat background hover accent.'],{follow:['勃艮第红','Burgundy'],cobalt:['花青靛','Huaqing Blue'],iris:['雪青紫','Xueqing Iris'],amber:['赭石暖','Zheshi Ochre'],mono:['玄墨单色','Ink Mono']}),
+    cornerStyle: RC(['界面几何圆角','Geometric Corner Radius'],['统一调节输入框、卡片与弹出面板的瑞士网格几何边角曲率。','Adjust Swiss grid geometric corner radius across composer, cards, and popovers.'],{sharp:['瑞士锐角','Swiss Sharp'],balanced:['均衡标准','Balanced'],soft:['柔和圆润','Soft']}),
+    ambientIntensity: RC(['聊天方块背景透明度','Chat Square Background Opacity'],['控制聊天界面瑞士国际主义实色动效方块的透明度，默认柔和（70%）不遮挡正文阅读。','Control opacity of the Swiss solid-color kinetic squares chat background (70% default, text-safe).'],{0:['关闭 (0%)','Off (0%)'],35:['微隐 (35%)','Subtle (35%)'],70:['柔和 (70%)','Soft (70%)'],100:['清晰 (100%)','Clear (100%)']}),
+    darkAura: RC(['方块动效活跃度','Square Motion Activity'],['调节聊天背景瑞士方块在平常待机与鼠标滑过时的律动密度与响应幅度。','Adjust idle breathing density and hover response cadence of the Swiss square background.'],{subtle:['静谧','Quiet'],balanced:['均衡','Balanced'],vivid:['灵动','Lively']}),
+    motionLevel: RC(['套件动效等级','Suite Motion Level'],['控制 2px 瑞士线条与聊天方块背景动效幅度；关闭后静态呈现，零持续动画开销。','Control 2px Swiss line traces and chat square background motion; Off renders statically at 0 rAF.']),
+    performanceMode: RC(['套件性能模式','Suite Performance Mode'],['在性能优先（1x DPR 降频）、均衡与画质优先之间调节聊天背景方块与交互动效开销。','Balance chat square background DPR/frame rate and transitions between Performance, Balanced, and Quality.']),
+    ignoreReducedMotion: RC(['忽略系统减弱动效','Ignore System Reduced Motion'],['开启后即使系统启用减弱动效，仍保留 2px 瑞士线条与聊天方块待机/悬停动效。','Keep 2px Swiss line traces and chat square motion active even when OS reduced motion is enabled.']),
+    homeGlow: RC(['旧版首页地平线光晕','Legacy Home Horizon Glow'],['瑞士模式下默认礼让关闭以保持纸本极简质感；切换「跟随原生」后生效。','Auto-yielded in Swiss mode for flat paper clarity; active in Host Native mode.']),
+    targetFps: RC(['动效帧率上限','Motion Frame-Rate Cap'],['控制聊天方块悬停交互与过渡动效的最高刷新率上限，兼顾流畅度与低功耗。','Cap refresh rate for hover interactions and transitions to balance smoothness and battery.']),
+    homeLayout: RC(['欢迎页工作台版式','Welcome Workspace Layout'],['切换欢迎页为个人极简瑞士工作台、经典布局或宿主原生首页。','Switch home view between Personal Swiss Studio, Classic, or Host Native layout.']),
+    homeRipple: RC(['旧版首页水波纹','Legacy Home Ripple'],['瑞士模式下默认礼让关闭以保持纸本极简质感；切换「跟随原生」后生效。','Auto-yielded in Swiss mode to preserve flat paper clarity; active in Host Native mode.']),
+    convRipple: RC(['旧版对话极光涟漪','Legacy Conversation Aura'],['已由瑞士国际主义实色动效方块聊天背景替代；切换「跟随原生」后可恢复。','Replaced by the Swiss solid-color kinetic squares background; available in Host Native mode.']),
+    logoInk: RC(['品牌印记着色','Brand Mark Ink'],['选择套件顶部标志采用当前传统强调色（勃艮第红等）或常规墨色。','Render the top brand mark using the active traditional accent or neutral ink.']),
+    hostLocalization: RC(['界面中文汉化','Host Chinese Localization'],['将宿主英文界面与菜单自动转译为简体中文，支持自动识别或手动开关。','Translate host UI and menus to Chinese automatically or toggle manually.']),
+    composerRestyle: RC(['输入栏瑞士网格排版','Swiss Grid Composer'],['为对话输入区应用 1px 网格细线、零毛玻璃卡片与个人 Studio 工具栏。','Apply 1px Swiss hairline framing, zero blur, and Personal Studio toolbar to composer.']),
+    telemetryModule: RC(['三源额度与上下文条','3-Source Telemetry Bar'],['在对话栏显示上下文窗口占比、5h/周配额及 Google Flow 直连实时积分。','Display context usage, 5h/weekly quotas, and live Google Flow credits in chat.']),
+    sidebarRestyle: RC(['侧边栏极简网格排版','Swiss Grid Sidebar'],['为侧边栏应用宣纸/玄墨底色与 1px 瑞士分割线，减少视觉干扰。','Apply traditional paper/ink tones and 1px Swiss hairlines to the sidebar.']),
+    mascot: RC(['旧版桌面宠物','Legacy Desktop Mascot'],['瑞士极简模式下默认关闭以专注对话阅读；需要时可手动开启。','Disabled by default in Minimalist Swiss mode for distraction-free reading.']),
   });
 
   const SEC = 'html[data-ag-cs-style]:not(#_) #ag-cs-settings-sec[data-ag-swiss-suite="1"]';
@@ -93,7 +97,7 @@
     `$E :is(.ag-cs-subtab-btn:is([aria-selected="true"],.is-active),.ag-cs-seg-btn:is([aria-pressed="true"],[data-active="1"],.is-active)){background:$Sa,#B24C5D)!;color:var(--s-accent-on-fill,#FAF8F3)!;border-color:$Sa,#B24C5D)!}` +
     `$E .ag-cs-beta-notice{background:var(--s-surface-sidebar,#1C1A18)!;border:1px solid $Sh,#2C2926)!;border-left:2px solid $Sa,#B24C5D)!;$R;color:var(--s-text-secondary,#A39C90)!;$N}` +
     '$C-card{--sw-ac:var(--c-accent-line,#7A2432);--sw-on:var(--s-accent-on-fill,#FAF8F3);display:flex;flex-direction:column;gap:10px;padding:12px 14px;margin:4px 0 10px;border:1px solid $B;border-top:2px solid var(--sw-ac);border-radius:2px;background:var(--card,#FAF8F3);font-variant-numeric:tabular-nums}' +
-    'html[data-ag-cs-theme="dark"] $C-card,:host([data-theme="dark"]) $C-card{--sw-ac:var(--c-accent-line,#CE6A7B);--sw-on:var(--s-accent-on-fill,#141312);background:#1C1A18;border-color:#2E2A26;border-top-color:var(--sw-ac)}' +
+    'html[data-ag-cs-theme="dark"] $C-card,:host([data-theme="dark"]) $C-card{--sw-ac:var(--c-accent-line,#CE6A7B);--sw-on:#FAF8F3;background:#1C1A18;border-color:#2E2A26;border-top-color:var(--sw-ac)}' +
     CARD_ACC +
     '$C-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px solid $B}' +
     '$C-brand{display:inline-flex;align-items:center;gap:7px;min-width:0}$C-title{font-size:13.5px;font-weight:700;letter-spacing:.02em;color:$P}' +
@@ -154,140 +158,120 @@
     if (ls.includes('ai')) nx.hiddenDockTabs = ls.filter(t => t !== 'ai').join(',');
     return nx;
   };
+  const disableWpForSwiss = (w, d, ov) => {
+    const h = d?.documentElement;
+    const on = h && (h.getAttribute?.('data-ag-prism-wallpaper') === 'on' || /^(?:1|dark|light)$/.test(h.getAttribute?.('data-ag-wp-live') || ''));
+    if (!on) return;
+    try { const wc = w?.__agPrismWallpaper || G.__agPrismWallpaper; wc?.applyConfig?.({ ...(wc.getState?.() || null), enabled: !1 }); } catch {}
+    try { h.removeAttribute?.('data-ag-prism-wallpaper'); h.removeAttribute?.('data-ag-wp-live'); } catch {}
+    const pre = ov || 'auto', pay = { enabled: !1, preWallpaperTheme: pre, slot: 'dark', slotKey: 'dark' };
+    try { const dk = w?.__agPrismDock || G.__agPrismDock; if (isFn(dk?.syncWp)) dk.syncWp({ enabled: !1, preWallpaperTheme: pre }); else (w?.__agPrismDockStore || G.__agPrismDockStore)?.setWallpaperState?.({ enabled: !1, preWallpaperTheme: pre }); } catch {}
+    try { const f = w?.__agPrismWallpaperCall || G.__agPrismWallpaperCall; if (isFn(f)) f(JSON.stringify({ id: nextRpcId(), action: 'save-config', payload: pay })); } catch {}
+  };
   const applyPatch = (c, p) => {
-    if (!p || typeof p !== 'object') return;
-    const fp = withAiFeatureUnblocked(c, p);
+    if (!isObj(p)) return;
+    const fp = withAiFeatureUnblocked(c, p), w = c?.win || G, d = c?.doc || w?.document || G?.document;
+    if (fp.palette && fp.palette !== 'host') disableWpForSwiss(w, d, fp.themeOverride);
+    const tg = fp.themeOverride && isFn(w?.__agPrismToggleTheme) ? w.__agPrismToggleTheme : null;
+    const ovChg = Boolean(tg && fp.themeOverride !== String(readCfgVal(c, 'themeOverride', 'auto')));
+    const batch = tg ? Object.fromEntries(Object.entries(fp).filter(([k]) => k !== 'themeOverride')) : fp;
     try {
-      if (typeof c?.saveSettingsBatch === 'function') return c.saveSettingsBatch(fp);
-      if (typeof c?.patchConfig === 'function') return void c.patchConfig(fp);
-      if (typeof c?.saveSetting === 'function') for (const [k, v] of Object.entries(fp)) c.saveSetting(k, v);
+      if (Object.keys(batch).length) {
+        if (isFn(c?.saveSettingsBatch)) c.saveSettingsBatch(batch);
+        else if (isFn(c?.patchConfig)) c.patchConfig(batch, ovChg ? { rerender: !1 } : void 0);
+        else if (isFn(c?.saveSetting)) for (const [k, v] of Object.entries(batch)) c.saveSetting(k, v);
+      }
+      if (tg) tg(fp.themeOverride);
     } catch {}
   };
   const detectActivePreset = c => {
     const pal = String(readCfgVal(c, 'palette', 'obsidian'));
     if (pal === 'host') return 'host';
     if (String(readCfgVal(c, 'promptEnhancer', 'off')) !== 'on' || String(readCfgVal(c, 'contextGuard', 'off')) !== 'on') return '';
-    const th = String(readCfgVal(c, 'themeOverride', 'dark'));
-    if (th === 'dark') return 'xuanmo';
+    let th = String(readCfgVal(c, 'themeOverride', 'auto'));
+    if (th !== 'dark' && th !== 'light') th = (c?.doc || G?.document)?.documentElement?.getAttribute?.('data-ag-cs-theme') === 'light' ? 'light' : 'dark';
+    if (th === 'dark') return pal === 'warm' ? 'jiaocha' : 'xuanmo';
     const lp = String(readCfgVal(c, 'lightPreset', 'alabaster'));
-    return th === 'light' ? (lp === 'crystal' ? 'xuanzhi' : lp === 'alabaster' ? 'songci' : '') : '';
+    return lp === 'crystal' ? 'xuanzhi' : lp === 'alabaster' ? 'songci' : '';
   };
+  const RPC_MAPS = new WeakMap();
   function callRawRpc(win, rk, fn, py, ms, ok, to) {
-    const id = nextRpcId(), prev = win[rk]; let done = 0;
-    const rs = () => { if (win[rk] === my) win[rk] = prev; };
-    const my = (rid, r) => { if (Number(rid) === id) { if (done) return; done = 1; clearTimeout(tm); rs(); ok(r); return; } if (typeof prev === 'function') prev(rid, r); };
-    const tm = setTimeout(() => { if (done) return; done = 1; rs(); to(); }, ms); tm?.unref?.();
-    try { win[rk] = my; fn(JSON.stringify({ id, ...py })); } catch (e) { done = 1; clearTimeout(tm); rs(); ok({ ok: false, reason: String(e?.message || e) }); }
+    let mp = RPC_MAPS.get(win); if (!mp) RPC_MAPS.set(win, mp = Object.create(null));
+    let reg = mp[rk];
+    if (!reg) {
+      const m = new Map();
+      reg = mp[rk] = { m, prev: win[rk], disp: null };
+      reg.disp = (rid, r) => { const e = m.get(Number(rid)); if (e) { m.delete(Number(rid)); clearTimeout(e.tm); e.ok(r); return; } if (isFn(reg.prev)) reg.prev(rid, r); };
+      win[rk] = reg.disp;
+    } else if (win[rk] !== reg.disp) { reg.prev = win[rk]; win[rk] = reg.disp; }
+    const id = nextRpcId(), tm = setTimeout(() => { if (!reg.m.delete(id)) return; to(); }, ms); tm?.unref?.();
+    reg.m.set(id, { ok, tm });
+    try { fn(JSON.stringify({ id, ...py })); } catch (e) { if (reg.m.delete(id)) { clearTimeout(tm); ok({ ok: !1, reason: String(e?.message || e) }); } }
   }
   const applyFlowResult = (r, bg, st) => {
     const fc = r?.flowCredits;
     if (fc?.ok && Number.isFinite(fc.credits)) { if (bg) bg.textContent = `Flow ${fc.credits} cr`; if (st) st.textContent = `Flow 实时积分已刷新：${fc.credits} 积分（profile: ${fc.profile || 'default'}）`; }
     else if (st) st.textContent = `Flow 状态：${fc?.status || 'unavailable'}（${fc?.reason || '未登录或网络超时'}）`;
   };
-  function requestFlowRefresh(win, bg, st) {
-    const b = win?.__agPrismMetricsBridge || G.__agPrismMetricsBridge;
-    if (b && typeof b.getMetrics === 'function') {
+  function requestFlowRefresh(w, bg, st) {
+    const b = w?.__agPrismMetricsBridge || G.__agPrismMetricsBridge;
+    if (isFn(b?.getMetrics)) {
       if (st) st.textContent = '正在零浏览器直连刷新 Google Flow 积分…';
-      return void Promise.resolve(b.getMetrics({ flowRefresh: true, force: true })).then(r => applyFlowResult(r, bg, st), e => { if (st) st.textContent = `Flow 刷新异常：${String(e?.message || e)}`; });
+      return void Promise.resolve(b.getMetrics({ flowRefresh: !0, force: !0 })).then(r => applyFlowResult(r, bg, st), e => { if (st) st.textContent = `Flow 刷新异常：${String(e?.message || e)}`; });
     }
-    const call = win?.__agPrismMetricsCall || G.__agPrismMetricsCall || win?.__agPrismMetrics || G.__agPrismMetrics;
-    if (typeof call !== 'function') { if (st) st.textContent = 'Flow RPC 通道未连接（请确认 prism-swiss 守护进程运行中）'; return; }
+    const call = w?.__agPrismMetricsCall || G.__agPrismMetricsCall || w?.__agPrismMetrics || G.__agPrismMetrics;
+    if (!isFn(call)) { if (st) st.textContent = 'Flow RPC 通道未连接（请确认守护进程运行中）'; return; }
     if (st) st.textContent = '正在零浏览器直连刷新 Google Flow 积分…';
-    callRawRpc(win, '__agPrismMetricsResolve', call, { input: { flowRefresh: true } }, 22000, r => applyFlowResult(r, bg, st), () => { if (st && st.textContent.includes('正在')) st.textContent = '刷新请求超时或后台执行中，稍后自动更新顶栏'; });
+    callRawRpc(w, '__agPrismMetricsResolve', call, { input: { flowRefresh: !0 } }, 22000, r => applyFlowResult(r, bg, st), () => { if (st?.textContent.includes('正在')) st.textContent = '刷新请求超时或后台执行中，稍后自动更新'; });
   }
-  function callStudioAction(win, action, input, cb) {
-    const b = win?.__agPrismRepoBridge || G.__agPrismRepoBridge, raw = win?.__agPrismRepoCall || G.__agPrismRepoCall || win?.__agPrismRepo || G.__agPrismRepo, py = { action, input: input || {} };
-    if (typeof b === 'function') return void Promise.resolve(b(py)).then(cb, e => cb({ ok: false, reason: String(e?.message || e) }));
-    if (b && typeof b.call === 'function') return void Promise.resolve(b.call(py)).then(cb, e => cb({ ok: false, reason: String(e?.message || e) }));
-    if (typeof raw === 'function') return void callRawRpc(win, '__agPrismRepoResolve', raw, py, 15000, cb, () => cb({ ok: false, timeout: true, reason: 'studio_rpc_timeout' }));
-    cb({ ok: false, reason: 'studio_bridge_offline' });
+  function callStudioAction(w, a, inp, cb) {
+    const b = w?.__agPrismRepoBridge || G.__agPrismRepoBridge, raw = w?.__agPrismRepoCall || G.__agPrismRepoCall || w?.__agPrismRepo || G.__agPrismRepo, py = { action: a, input: inp || {} };
+    const fail = e => cb({ ok: !1, reason: String(e?.message || e) });
+    if (isFn(b)) return void Promise.resolve(b(py)).then(cb, fail);
+    if (isFn(b?.call)) return void Promise.resolve(b.call(py)).then(cb, fail);
+    if (isFn(raw)) return void callRawRpc(w, '__agPrismRepoResolve', raw, py, 15000, cb, () => cb({ ok: !1, timeout: !0, reason: 'studio_rpc_timeout' }));
+    cb({ ok: !1, reason: 'studio_bridge_offline' });
   }
-
-  function buildSuiteCard(doc, ctx) {
-    const win = ctx.win || (typeof window !== 'undefined' ? window : G), lang = ctx.lang || 'zh-CN';
-    const card = mk(doc, 'div', 'ag-swiss-suite-card');
-    card.setAttribute(SUITE_CARD_ATTR, '1');
-    const accTone = String(readCfgVal(ctx, 'accentTone', doc?.documentElement?.getAttribute?.('data-ag-cs-accent') || 'follow'));
-    if (accTone && accTone !== 'follow') card.setAttribute('data-sw-ac', accTone);
-
-    const hdr = mk(doc, 'div', 'ag-swiss-suite-hdr'), brWrap = mk(doc, 'span', 'ag-swiss-suite-brand');
-    const bIcon = mkBrandIcon(doc, 18);
-    if (bIcon) brWrap.appendChild(bIcon);
-    brWrap.appendChild(mk(doc, 'span', 'ag-swiss-suite-title', tx(lang, 'brand')));
-    hdr.appendChild(brWrap);
-    hdr.appendChild(mk(doc, 'span', 'ag-swiss-suite-sub', tx(lang, 'sub')));
-    card.appendChild(hdr);
-
-    const mkBtn = (label, active, ak, av, onClick) => {
-      const b = mk(doc, 'button', 'ag-swiss-btn', label);
-      b.type = 'button';
+  function buildSuiteCard(d, c) {
+    const w = c.win || (typeof window < 'u' ? window : G), l = c.lang || 'zh-CN', cd = mk(d, 'div', 'ag-swiss-suite-card');
+    cd.setAttribute(SUITE_CARD_ATTR, '1');
+    const ac = String(readCfgVal(c, 'accentTone', d?.documentElement?.getAttribute?.('data-ag-cs-accent') || 'follow'));
+    if (ac && ac !== 'follow') cd.setAttribute('data-sw-ac', ac);
+    const hd = mk(d, 'div', 'ag-swiss-suite-hdr'), bw = mk(d, 'span', 'ag-swiss-suite-brand'), ic = mkBrandIcon(d, 18);
+    if (ic) bw.appendChild(ic);
+    bw.appendChild(mk(d, 'span', 'ag-swiss-suite-title', tx(l, 'brand')));
+    hd.appendChild(bw); hd.appendChild(mk(d, 'span', 'ag-swiss-suite-sub', tx(l, 'sub'))); cd.appendChild(hd);
+    const mB = (lb, act, ak, av, fn) => {
+      const b = mk(d, 'button', 'ag-swiss-btn', lb); b.type = 'button';
       if (ak) b.setAttribute(ak, av);
-      if (active) b.setAttribute('data-active', '1');
-      b.addEventListener('click', (ev) => { ev?.stopPropagation?.(); onClick(); });
+      if (act) b.setAttribute('data-active', '1');
+      b.addEventListener('click', ev => { ev?.stopPropagation?.(); fn(); });
       return b;
     };
-
-    const actPreset = detectActivePreset(ctx), preRow = mk(doc, 'div', 'ag-swiss-suite-presets'), pills = mk(doc, 'div', 'ag-swiss-suite-pills');
-    preRow.appendChild(mk(doc, 'span', 'ag-swiss-row-t', tx(lang, 'presetsLbl')));
-    for (const [pid, lk] of [['xuanzhi', 'pXuanzhi'], ['xuanmo', 'pXuanmo'], ['songci', 'pSongci'], ['host', 'pHost']]) {
-      pills.appendChild(mkBtn(tx(lang, lk), actPreset === pid, 'data-ag-swiss-preset', pid, () => applyPatch(ctx, PERSONAL_PRESETS[pid])));
-    }
-    preRow.appendChild(pills);
-    card.appendChild(preRow);
-
-    const rows = mk(doc, 'div', 'ag-swiss-suite-rows'), statusEl = mk(doc, 'div', 'ag-swiss-status', '');
-    const addRow = (title, desc, ctrls) => {
-      const r = mk(doc, 'div', 'ag-swiss-row'), meta = mk(doc, 'div', 'ag-swiss-row-meta'), act = mk(doc, 'div', 'ag-swiss-row-act');
-      meta.appendChild(mk(doc, 'span', 'ag-swiss-row-t', title));
-      meta.appendChild(mk(doc, 'span', 'ag-swiss-row-d', desc));
-      for (const el of ctrls) act.appendChild(el);
-      r.appendChild(meta); r.appendChild(act); rows.appendChild(r);
+    const ap = detectActivePreset(c), pr = mk(d, 'div', 'ag-swiss-suite-presets'), pl = mk(d, 'div', 'ag-swiss-suite-pills');
+    pr.appendChild(mk(d, 'span', 'ag-swiss-row-t', tx(l, 'presetsLbl')));
+    for (const [id, lk] of [['xuanzhi', 'pXuanzhi'], ['xuanmo', 'pXuanmo'], ['songci', 'pSongci'], ['jiaocha', 'pJiaocha'], ['host', 'pHost']]) pl.appendChild(mB(tx(l, lk), ap === id, 'data-ag-swiss-preset', id, () => applyPatch(c, PERSONAL_PRESETS[id])));
+    pr.appendChild(pl); cd.appendChild(pr);
+    const rs = mk(d, 'div', 'ag-swiss-suite-rows'), st = mk(d, 'div', 'ag-swiss-status', '');
+    const row = (t, ds, cs) => {
+      const r = mk(d, 'div', 'ag-swiss-row'), m = mk(d, 'div', 'ag-swiss-row-meta'), a = mk(d, 'div', 'ag-swiss-row-act');
+      m.appendChild(mk(d, 'span', 'ag-swiss-row-t', t)); m.appendChild(mk(d, 'span', 'ag-swiss-row-d', ds));
+      for (const e of cs) a.appendChild(e);
+      r.appendChild(m); r.appendChild(a); rs.appendChild(r);
     };
-
-    const telVal = String(readCfgVal(ctx, 'telemetryModule', 'auto')), telOn = telVal !== 'off' && telVal !== 'false';
-    const cachedFc = (() => { try { return (win?.__agPrismMetricsBridge || G.__agPrismMetricsBridge)?.getLatestSnapshot?.()?.flowCredits || null; } catch { return null; } })();
-    const flowBadge = mk(doc, 'span', 'ag-swiss-badge', cachedFc?.ok && Number.isFinite(cachedFc.credits) ? `Flow ${cachedFc.credits} cr` : 'Flow ···');
-    flowBadge.setAttribute('data-ag-swiss-flow-badge', '1');
-    addRow(tx(lang, 'rowTelemetry'), tx(lang, 'rowTelemetryDesc'), [
-      flowBadge,
-      mkBtn(tx(lang, telOn ? 'btnOn' : 'btnOff'), telOn, 'data-ag-swiss-toggle', 'telemetryModule', () => applyPatch(ctx, telOn ? { telemetryModule: 'off' } : { telemetryModule: 'on', telemetryQuotaMode: 'both', telemetryMetrics: 'five,week,flow,context' })),
-      mkBtn(tx(lang, 'btnRefreshFlow'), false, 'data-ag-swiss-action', 'refresh-flow', () => requestFlowRefresh(win, flowBadge, statusEl)),
-    ]);
-
-    const cgOn = String(readCfgVal(ctx, 'contextGuard', 'off')) === 'on', curThresh = String(readCfgVal(ctx, 'compactThreshold', '80'));
-    addRow(tx(lang, 'rowHandoff'), tx(lang, 'rowHandoffDesc'), [
-      mkBtn(tx(lang, cgOn ? 'btnOn' : 'btnOff'), cgOn, 'data-ag-swiss-toggle', 'contextGuard', () => applyPatch(ctx, { contextGuard: cgOn ? 'off' : 'on' })),
-      ...COMPACT_THRESHOLDS.map((th) => mkBtn(th + '%', curThresh === th, 'data-ag-swiss-threshold', th, () => applyPatch(ctx, { contextGuard: 'on', compactThreshold: th }))),
-    ]);
-
-    const peOn = String(readCfgVal(ctx, 'promptEnhancer', 'off')) === 'on';
-    addRow(tx(lang, 'rowStudio'), tx(lang, 'rowStudioDesc'), [
-      mkBtn(tx(lang, peOn ? 'btnOn' : 'btnOff'), peOn, 'data-ag-swiss-toggle', 'promptEnhancer', () => applyPatch(ctx, { promptEnhancer: peOn ? 'off' : 'on' })),
-      mkBtn(tx(lang, 'btnGeminiSplit'), false, 'data-ag-swiss-action', 'gemini-split', () => {
-        statusEl.textContent = '正在准备 Gemini.exe 分屏协同…';
-        callStudioAction(win, 'studio.geminiSplit', { dryRun: false, autoSend: false }, (res) => {
-          statusEl.textContent = res?.ok ? 'Gemini 分屏协同已触发（半自动模式，已保护防误发）' : `Gemini 分屏未执行：${res?.reason || 'offline'}`;
-        });
-      }),
-    ]);
-
-    const hiOn = String(readCfgVal(ctx, 'hostLocalization', 'auto')) !== 'off';
-    addRow(tx(lang, 'rowAlloc'), `${tx(lang, 'rowI18n')}：${tx(lang, hiOn ? 'btnOn' : 'btnOff')}`, [
-      mkBtn(`${tx(lang, 'rowI18n')} · ${tx(lang, hiOn ? 'btnOn' : 'btnOff')}`, hiOn, 'data-ag-swiss-toggle', 'hostLocalization', () => applyPatch(ctx, { hostLocalization: hiOn ? 'off' : 'auto' })),
-      mkBtn(tx(lang, 'btnScanAlloc'), false, 'data-ag-swiss-action', 'scan-allocator', () => {
-        statusEl.textContent = '正在干跑扫描插件库与孤儿 IndexedDB 缓存…';
-        callStudioAction(win, 'studio.allocator', { dryRun: true }, (res) => {
-          const s = res?.allocator?.plan?.summary || res?.plan?.summary, h = res?.hygiene?.scan || res?.hygiene;
-          statusEl.textContent = s
-            ? `扫描完成：核心常驻 ${s.keptInGlobalCount ?? 0} 个 · 中央库 ${s.alreadyInLibraryCount ?? 0} 个 · 待收纳 ${s.moveToLibraryCount ?? 0} 个 · 可回收缓存 ${h?.reclaimableMB ?? 0} MB`
-            : `扫描未返回汇总：${res?.reason || 'bridge_offline'}`;
-        });
-      }),
-    ]);
-
-    card.appendChild(rows);
-    card.appendChild(statusEl);
-    return card;
+    const tv = String(readCfgVal(c, 'telemetryModule', 'auto')), tOn = tv !== 'off' && tv !== 'false';
+    const fc = (() => { try { return (w?.__agPrismMetricsBridge || G.__agPrismMetricsBridge)?.getLatestSnapshot?.()?.flowCredits || null; } catch { return null; } })();
+    const fb = mk(d, 'span', 'ag-swiss-badge', fc?.ok && Number.isFinite(fc.credits) ? `Flow ${fc.credits} cr` : 'Flow ···');
+    fb.setAttribute('data-ag-swiss-flow-badge', '1');
+    row(tx(l, 'rowTelemetry'), tx(l, 'rowTelemetryDesc'), [fb, mB(tx(l, tOn ? 'btnOn' : 'btnOff'), tOn, 'data-ag-swiss-toggle', 'telemetryModule', () => applyPatch(c, tOn ? { telemetryModule: 'off' } : { telemetryModule: 'on', telemetryQuotaMode: 'both', telemetryMetrics: 'five,week,flow,context' })), mB(tx(l, 'btnRefreshFlow'), !1, 'data-ag-swiss-action', 'refresh-flow', () => requestFlowRefresh(w, fb, st))]);
+    const cOn = String(readCfgVal(c, 'contextGuard', 'off')) === 'on', cTh = String(readCfgVal(c, 'compactThreshold', '80'));
+    row(tx(l, 'rowHandoff'), tx(l, 'rowHandoffDesc'), [mB(tx(l, cOn ? 'btnOn' : 'btnOff'), cOn, 'data-ag-swiss-toggle', 'contextGuard', () => applyPatch(c, { contextGuard: cOn ? 'off' : 'on' })), ...COMPACT_THRESHOLDS.map(th => mB(th + '%', cTh === th, 'data-ag-swiss-threshold', th, () => applyPatch(c, { contextGuard: 'on', compactThreshold: th })))]);
+    const pOn = String(readCfgVal(c, 'promptEnhancer', 'off')) === 'on';
+    row(tx(l, 'rowStudio'), tx(l, 'rowStudioDesc'), [mB(tx(l, pOn ? 'btnOn' : 'btnOff'), pOn, 'data-ag-swiss-toggle', 'promptEnhancer', () => applyPatch(c, { promptEnhancer: pOn ? 'off' : 'on' })), mB(tx(l, 'btnGeminiSplit'), !1, 'data-ag-swiss-action', 'gemini-split', () => { st.textContent = '正在准备 Gemini.exe 分屏协同…'; callStudioAction(w, 'studio.geminiSplit', { dryRun: !1, autoSend: !1 }, r => { st.textContent = r?.ok ? 'Gemini 分屏协同已触发（半自动模式，已保护防误发）' : `Gemini 分屏未执行：${r?.reason || 'offline'}`; }); })]);
+    const hOn = String(readCfgVal(c, 'hostLocalization', 'auto')) !== 'off';
+    row(tx(l, 'rowAlloc'), `${tx(l, 'rowI18n')}：${tx(l, hOn ? 'btnOn' : 'btnOff')}`, [mB(`${tx(l, 'rowI18n')} · ${tx(l, hOn ? 'btnOn' : 'btnOff')}`, hOn, 'data-ag-swiss-toggle', 'hostLocalization', () => applyPatch(c, { hostLocalization: hOn ? 'off' : 'auto' })), mB(tx(l, 'btnScanAlloc'), !1, 'data-ag-swiss-action', 'scan-allocator', () => { st.textContent = '正在干跑扫描插件库与孤儿 IndexedDB 缓存…'; callStudioAction(w, 'studio.allocator', { dryRun: !0 }, r => { const s = r?.allocator?.plan?.summary || r?.plan?.summary, h = r?.hygiene?.scan || r?.hygiene; st.textContent = s ? `扫描完成：核心常驻 ${s.keptInGlobalCount ?? 0} 个 · 中央库 ${s.alreadyInLibraryCount ?? 0} 个 · 待收纳 ${s.moveToLibraryCount ?? 0} 个 · 可回收缓存 ${h?.reclaimableMB ?? 0} MB` : `扫描未返回汇总：${r?.reason || 'bridge_offline'}`; }); })]);
+    cd.appendChild(rs); cd.appendChild(st);
+    return cd;
   }
 
   function setReversibleText(el, nextText) {
@@ -307,171 +291,142 @@
     } catch {}
   }
 
-  function applyHeaderBrand(rootEl, doc, lang, isSwiss) {
-    isSwiss ? rootEl.setAttribute('data-ag-swiss-suite', '1') : rootEl.removeAttribute('data-ag-swiss-suite');
-    if (!isSwiss) return;
-    const brand = tx(lang, 'brand');
-    const h3 = rootEl.querySelector?.('h3');
-    if (h3) setReversibleText(h3, brand);
-    const bm = rootEl.querySelector?.('.ag-cs-settings-brand-mark');
-    if (bm && !bm.querySelector?.('[data-swiss-mark="1"]')) {
-      const ico = mkBrandIcon(doc, 20);
-      if (ico) { ico.setAttribute?.('class', 'ag-cs-brand-logo-svg'); bm.replaceChildren ? bm.replaceChildren(ico) : (bm.textContent = '', bm.appendChild(ico)); }
+  function applyHeaderBrand(r, d, l, sw) {
+    sw ? r.setAttribute('data-ag-swiss-suite', '1') : r.removeAttribute('data-ag-swiss-suite');
+    if (!sw) return;
+    const br = tx(l, 'brand'), h3 = qs(r, 'h3'), bm = qs(r, '.ag-cs-settings-brand-mark');
+    if (h3) setReversibleText(h3, br);
+    if (bm && !qs(bm, '[data-swiss-mark="1"]')) {
+      const ic = mkBrandIcon(d, 20);
+      if (ic) { sa(ic, 'class', 'ag-cs-brand-logo-svg'); bm.replaceChildren ? bm.replaceChildren(ic) : (bm.textContent = '', bm.appendChild(ic)); }
     }
-    const nTxt = rootEl.querySelector?.('[data-ag-cs-migrate="1"]')?.querySelector?.('span') || rootEl.querySelector?.('.ag-cs-beta-notice')?.querySelector?.('span');
-    if (nTxt) setReversibleText(nTxt, tx(lang, 'dockNotice'));
-    const aboutTitle = rootEl.querySelector?.('.ag-cs-about-repo-info')?.querySelector?.('span');
-    if (aboutTitle) {
-      const m = String(aboutTitle.textContent || '').match(/(v[0-9][^\s]*)/);
-      setReversibleText(aboutTitle, m ? `${brand} ${m[1]}` : brand);
-    }
+    const nt = qs(qs(r, '[data-ag-cs-migrate="1"]') || qs(r, '.ag-cs-beta-notice'), 'span');
+    if (nt) setReversibleText(nt, tx(l, 'dockNotice'));
+    const at = qs(qs(r, '.ag-cs-about-repo-info'), 'span');
+    if (at) { const m = String(at.textContent || '').match(/(v[0-9][^\s]*)/); setReversibleText(at, m ? `${br} ${m[1]}` : br); }
   }
-
-  function applySwissRowCopy(rootEl, doc, lang, ctx, isSwiss) {
-    if (!rootEl) return;
-    if (!isSwiss) { restoreReversibleText(rootEl); return; }
-    const thOv = String(readCfgVal(ctx, 'themeOverride', 'auto'));
-    const isDark = thOv === 'light' ? false : thOv === 'dark' ? true : doc?.documentElement?.getAttribute?.('data-ag-cs-theme') !== 'light';
-    for (const [key, spec] of Object.entries(ROW_COPY)) {
-      const row = rootEl.querySelector?.(`[data-ag-cs-row="${key}"]`) || rootEl.querySelector?.(`button[data-ag-cs-key="${key}"]`)?.closest?.('.py-2');
-      if (!row) continue;
-      const tEl = row.querySelector?.('[data-k="t"]');
-      if (tEl && spec.t) { tEl.querySelector?.('.ag-swiss-legacy-chip')?.remove?.(); setReversibleText(tEl, pickPair(spec.t, lang)); }
-      const dEl = row.querySelector?.('[data-k="d"]'), dSrc = (isDark && spec.dDark) ? spec.dDark : spec.d;
-      if (dEl && dSrc) setReversibleText(dEl, pickPair(dSrc, lang));
-      if (spec.o) {
-        for (const btn of row.querySelectorAll?.(`button[data-ag-cs-key="${key}"]`) || []) {
-          const rawVal = btn.getAttribute?.('data-ag-cs-val');
-          if (rawVal == null) continue;
-          let parsed = rawVal;
-          try { parsed = JSON.parse(rawVal); } catch {}
-          const optPair = spec.o[String(parsed)];
-          if (!optPair) continue;
-          const lbl = pickPair(optPair, lang);
-          if (key === 'accentTone') { const sp = btn.querySelector?.('span:not(.ag-cs-tone-dot)'); if (sp) setReversibleText(sp, lbl); }
-          else setReversibleText(btn, lbl);
-        }
+  function applySwissRowCopy(r, d, l, c, sw) {
+    if (!r) return;
+    if (!sw) return restoreReversibleText(r);
+    const ov = String(readCfgVal(c, 'themeOverride', 'auto'));
+    const dk = ov === 'light' ? !1 : ov === 'dark' ? !0 : d?.documentElement?.getAttribute?.('data-ag-cs-theme') !== 'light';
+    for (const [k, sp] of Object.entries(ROW_COPY)) {
+      const rw = qs(r, `[data-ag-cs-row="${k}"]`) || qs(r, `button[data-ag-cs-key="${k}"]`)?.closest?.('.py-2');
+      if (!rw) continue;
+      const te = qs(rw, '[data-k="t"]'), de = qs(rw, '[data-k="d"]'), ds = dk && sp.dDark ? sp.dDark : sp.d;
+      if (te && sp.t) { qs(te, '.ag-swiss-legacy-chip')?.remove?.(); setReversibleText(te, pickPair(sp.t, l)); }
+      if (de && ds) setReversibleText(de, pickPair(ds, l));
+      if (sp.o) for (const b of rw.querySelectorAll?.(`button[data-ag-cs-key="${k}"]`) || []) {
+        const rv = b.getAttribute?.('data-ag-cs-val'); if (rv == null) continue;
+        let pv = rv; try { pv = JSON.parse(rv); } catch {}
+        const op = sp.o[String(pv)]; if (!op) continue;
+        const lb = pickPair(op, l);
+        if (k === 'accentTone') { const s = qs(b, 'span:not(.ag-cs-tone-dot)'); if (s) setReversibleText(s, lb); } else setReversibleText(b, lb);
       }
     }
   }
-
-  function markLegacyRows(rootEl, doc, lang) {
-    const tagTxt = tx(lang, 'legacyTag');
+  function markLegacyRows(r, d, l) {
+    const tg = tx(l, 'legacyTag');
     for (const k of LEGACY_KEYS) {
-      const btn = rootEl.querySelector?.(`button[data-ag-cs-key="${k}"]`), row = btn?.closest?.('.py-2') || btn?.parentElement?.parentElement;
-      if (!row) continue;
-      row.setAttribute('data-ag-swiss-legacy-row', '1');
-      const titleEl = row.querySelector?.('[data-k="t"]');
-      if (titleEl && !row.querySelector?.('.ag-swiss-legacy-chip')) titleEl.appendChild(mk(doc, 'span', 'ag-swiss-legacy-chip', tagTxt));
+      const b = qs(r, `button[data-ag-cs-key="${k}"]`), rw = b?.closest?.('.py-2') || b?.parentElement?.parentElement;
+      if (!rw) continue;
+      rw.setAttribute('data-ag-swiss-legacy-row', '1');
+      const te = qs(rw, '[data-k="t"]');
+      if (te && !qs(rw, '.ag-swiss-legacy-chip')) te.appendChild(mk(d, 'span', 'ag-swiss-legacy-chip', tg));
     }
   }
-
-  function registerDockSlot(win) {
-    if (!win) return;
+  function registerDockSlot(w) {
+    if (!w) return;
     const slot = {
       id: DOCK_SLOT_ID, tab: 'appearance', order: 1,
-      render(container, dockCtx) {
-        const doc = dockCtx?.doc || container?.ownerDocument || (typeof document < 'u' ? document : null);
-        if (!doc || !container) return;
-        const rn = typeof container.getRootNode === 'function' ? container.getRootNode() : null;
-        ensureStyle(doc, rn && rn !== doc ? rn : null);
-        try { (dockCtx?.win || win)?.__agPrismSwissV243Compat?.sync?.(doc); } catch {}
-        const cfg = dockCtx?.state?.config || {}, lang = dockCtx?.state?.lang || cfg.language || 'zh-CN';
-        const card = buildSuiteCard(doc, { doc, win: dockCtx?.win || win, lang, effVal: (k) => cfg[k], patchConfig: dockCtx?.patchConfig });
-        container.replaceChildren ? container.replaceChildren(card) : (container.textContent = '', container.appendChild(card));
+      render(ct, dc) {
+        const d = dc?.doc || ct?.ownerDocument || (typeof document < 'u' ? document : null);
+        if (!d || !ct) return;
+        const rn = isFn(ct.getRootNode) ? ct.getRootNode() : null;
+        ensureStyle(d, rn && rn !== d ? rn : null);
+        try { (dc?.win || w)?.__agPrismSwissV243Compat?.sync?.(d); } catch {}
+        const cf = dc?.state?.config || {}, l = dc?.state?.lang || cf.language || 'zh-CN';
+        const cd = buildSuiteCard(d, { doc: d, win: dc?.win || w, lang: l, effVal: k => cf[k], patchConfig: dc?.patchConfig });
+        ct.replaceChildren ? ct.replaceChildren(cd) : (ct.textContent = '', ct.appendChild(cd));
       },
     };
-    const arr = Array.isArray(G.__agPrismDockSlots) ? G.__agPrismDockSlots : (Array.isArray(win.__agPrismDockSlots) ? win.__agPrismDockSlots : []);
-    const had = arr.some((s) => s && s.id === DOCK_SLOT_ID);
+    const arr = Array.isArray(G.__agPrismDockSlots) ? G.__agPrismDockSlots : (Array.isArray(w.__agPrismDockSlots) ? w.__agPrismDockSlots : []);
+    const had = arr.some(s => s && s.id === DOCK_SLOT_ID);
     for (let i = arr.length - 1; i >= 0; i--) if (!arr[i] || arr[i].id === DOCK_SLOT_ID) arr.splice(i, 1);
     arr.push(slot);
-    try { G.__agPrismDockSlots = arr; win.__agPrismDockSlots = arr; } catch {}
-    if (!had) try { if (win.__agPrismDock?.getState?.()?.open) win.__agPrismDock.refresh?.({ skipHydrate: true }); } catch {}
+    try { G.__agPrismDockSlots = arr; w.__agPrismDockSlots = arr; } catch {}
+    if (!had) try { if (w.__agPrismDock?.getState?.()?.open) w.__agPrismDock.refresh?.({ skipHydrate: !0 }); } catch {}
   }
-
-  function syncHeader(palOverride, docOv, langOv) {
-    const doc = docOv || (typeof document < 'u' ? document : G?.document || null);
-    const sec = doc?.getElementById?.('ag-cs-settings-sec');
-    if (!sec) return false;
-    const win = doc.defaultView || (typeof window < 'u' ? window : G);
-    const pal = String(palOverride || doc.documentElement?.getAttribute?.('data-ag-cs-palette') || win?.__agPrism?.getState?.()?.cfg?.palette || 'obsidian');
-    const lang = langOv || doc.documentElement?.getAttribute?.('data-ag-cs-lang') || win?.__agPrism?.getState?.()?.cfg?.language || 'zh-CN';
-    const isSwiss = pal !== 'host';
-    ensureStyle(doc, getDockSr(doc));
-    applyHeaderBrand(sec, doc, lang, isSwiss);
-    if (!isSwiss) restoreReversibleText(sec);
-    return true;
+  function syncHeader(po, dO, lO) {
+    const d = dO || (typeof document < 'u' ? document : G?.document || null), s = d?.getElementById?.('ag-cs-settings-sec');
+    if (!s) return !1;
+    const w = d.defaultView || (typeof window < 'u' ? window : G);
+    const p = String(po || d.documentElement?.getAttribute?.('data-ag-cs-palette') || w?.__agPrism?.getState?.()?.cfg?.palette || 'obsidian');
+    const l = lO || d.documentElement?.getAttribute?.('data-ag-cs-lang') || w?.__agPrism?.getState?.()?.cfg?.language || 'zh-CN';
+    const sw = p !== 'host';
+    ensureStyle(d, getDockSr(d)); applyHeaderBrand(s, d, l, sw);
+    if (!sw) restoreReversibleText(s);
+    return !0;
   }
-
-  function formatSummary(pal, lightPreset, motLvl, ui = {}) {
-    const isZhUi = /[\u4e00-\u9fff]/.test(String(ui.optObsidian || ui.optMotionStandard || ui.sectionTitle || ''));
-    const lang = isZhUi ? 'zh-CN' : 'en';
-    const runHdr = () => { try { syncHeader(pal, null, lang); } catch {} };
-    runHdr();
-    try { Promise.resolve().then(runHdr); } catch {}
-    if (pal === 'host') {
-      const palLbl = ui.optHost || 'Host';
-      const lightLbl = lightPreset === 'alabaster' ? (ui.optLightAlabaster || 'Warm Alabaster') : (ui.optLightCrystal || 'Daylight Crystal');
-      const motLbl = ({ off: ui.optMotionOff || 'Off', subtle: ui.optMotionSubtle || 'Subtle', standard: ui.optMotionStandard || 'Standard' })[motLvl] || ui.optMotionUltra || 'Ultra';
-      return `${palLbl} · ${lightLbl} · ${motLbl}`;
+  function formatSummary(p, lp, m, ui = {}) {
+    const zh = /[\u4e00-\u9fff]/.test(String(ui.optObsidian || ui.optMotionStandard || ui.sectionTitle || '')), l = zh ? 'zh-CN' : 'en';
+    const run = () => { try { syncHeader(p, null, l); } catch {} };
+    run(); try { Promise.resolve().then(run); } catch {}
+    const ml = ({ off: ui.optMotionOff || (zh ? '关闭' : 'Off'), subtle: ui.optMotionSubtle || (zh ? '静谧' : 'Subtle'), standard: ui.optMotionStandard || (zh ? '标准' : 'Standard') })[m] || ui.optMotionUltra || (zh ? '完整' : 'Full');
+    if (p === 'host') return `${ui.optHost || 'Host'} · ${lp === 'alabaster' ? (ui.optLightAlabaster || 'Warm Alabaster') : (ui.optLightCrystal || 'Daylight Crystal')} · ${ml}`;
+    return `${pickPair(ROW_COPY.palette.o[p === 'warm' ? 'warm' : 'obsidian'], l)} · ${pickPair(ROW_COPY.lightPreset.o[lp === 'alabaster' ? 'alabaster' : 'crystal'], l)} · ${ml}`;
+  }
+  function sync(r, c = {}) {
+    if (!r) return !1;
+    const d = c.doc || r.ownerDocument || (typeof document < 'u' ? document : null);
+    if (!d) return !1;
+    const w = c.win || d.defaultView || (typeof window < 'u' ? window : G);
+    ensureStyle(d, getDockSr(d)); try { w?.__agPrismSwissV243Compat?.sync?.(d); } catch {} registerDockSlot(w);
+    const p = String(readCfgVal(c, 'palette', 'obsidian')), sw = p !== 'host', l = c.lang || 'zh-CN';
+    applyHeaderBrand(r, d, l, sw);
+    if (!sw) {
+      try { r.querySelectorAll?.('[data-ag-swiss-legacy-row="1"]')?.forEach?.(n => n.removeAttribute?.('data-ag-swiss-legacy-row')); } catch {}
+      try { r.querySelectorAll?.('.ag-swiss-legacy-chip')?.forEach?.(n => n.remove?.()); } catch {}
     }
-    const palLbl = pickPair(ROW_COPY.palette.o[pal === 'warm' ? 'warm' : 'obsidian'], lang);
-    const lightLbl = pickPair(ROW_COPY.lightPreset.o[lightPreset === 'alabaster' ? 'alabaster' : 'crystal'], lang);
-    const motLbl = ({ off: ui.optMotionOff || (isZhUi ? '关闭' : 'Off'), subtle: ui.optMotionSubtle || (isZhUi ? '静谧' : 'Subtle'), standard: ui.optMotionStandard || (isZhUi ? '标准' : 'Standard') })[motLvl] || ui.optMotionUltra || (isZhUi ? '完整' : 'Full');
-    return `${palLbl} · ${lightLbl} · ${motLbl}`;
-  }
-
-  function sync(rootEl, ctx = {}) {
-    if (!rootEl) return false;
-    const doc = ctx.doc || rootEl.ownerDocument || (typeof document < 'u' ? document : null);
-    if (!doc) return false;
-    const win = ctx.win || doc.defaultView || (typeof window < 'u' ? window : G);
-    ensureStyle(doc, getDockSr(doc));
-    try { win?.__agPrismSwissV243Compat?.sync?.(doc); } catch {}
-    registerDockSlot(win);
-    const pal = String(readCfgVal(ctx, 'palette', 'obsidian')), isSwiss = pal !== 'host', lang = ctx.lang || 'zh-CN';
-    applyHeaderBrand(rootEl, doc, lang, isSwiss);
-    if (!isSwiss) {
-      try { rootEl.querySelectorAll?.('[data-ag-swiss-legacy-row="1"]')?.forEach?.((n) => n.removeAttribute?.('data-ag-swiss-legacy-row')); } catch {}
-      try { rootEl.querySelectorAll?.('.ag-swiss-legacy-chip')?.forEach?.((n) => n.remove?.()); } catch {}
+    applySwissRowCopy(r, d, l, c, sw);
+    const op = qs(r, '.ag-cs-preset-row'); if (op) sw ? op.setAttribute('hidden', '') : op.removeAttribute('hidden');
+    const ac = String(readCfgVal(c, 'accentTone', d?.documentElement?.getAttribute?.('data-ag-cs-accent') || 'follow'));
+    const sig = [l, p, ac, d?.documentElement?.getAttribute?.('data-ag-cs-theme') || '', readCfgVal(c, 'themeOverride', 'dark'), readCfgVal(c, 'lightPreset', 'alabaster'), readCfgVal(c, 'telemetryModule', 'auto'), readCfgVal(c, 'telemetryQuotaMode', 'both'), readCfgVal(c, 'contextGuard', 'off'), readCfgVal(c, 'compactThreshold', '80'), readCfgVal(c, 'promptEnhancer', 'off'), readCfgVal(c, 'hostLocalization', 'auto')].join('|');
+    const ex = qs(r, `[${SUITE_CARD_ATTR}="1"]`);
+    if (ex && r.__agSwissSuiteSig === sig) { if (sw) markLegacyRows(r, d, l); return !0; }
+    const an = qs(r, '.ag-cs-settings-topdeck') || qs(r, '.ag-cs-settings-groups');
+    if (an && an.parentNode) {
+      const nx = buildSuiteCard(d, { ...c, doc: d, win: w, lang: l });
+      ex && ex.parentNode ? ex.parentNode.replaceChild(nx, ex) : an.parentNode.insertBefore(nx, an);
+      r.__agSwissSuiteSig = sig;
     }
-    applySwissRowCopy(rootEl, doc, lang, ctx, isSwiss);
-    const oldP = rootEl.querySelector?.('.ag-cs-preset-row');
-    if (oldP) isSwiss ? oldP.setAttribute('hidden', '') : oldP.removeAttribute('hidden');
-    const acc = String(readCfgVal(ctx, 'accentTone', doc?.documentElement?.getAttribute?.('data-ag-cs-accent') || 'follow'));
-    const sig = [lang, pal, acc, readCfgVal(ctx, 'themeOverride', 'dark'), readCfgVal(ctx, 'lightPreset', 'alabaster'), readCfgVal(ctx, 'telemetryModule', 'auto'), readCfgVal(ctx, 'telemetryQuotaMode', 'both'), readCfgVal(ctx, 'contextGuard', 'off'), readCfgVal(ctx, 'compactThreshold', '80'), readCfgVal(ctx, 'promptEnhancer', 'off'), readCfgVal(ctx, 'hostLocalization', 'auto')].join('|');
-    const ex = rootEl.querySelector?.(`[${SUITE_CARD_ATTR}="1"]`);
-    if (ex && rootEl.__agSwissSuiteSig === sig) { if (isSwiss) markLegacyRows(rootEl, doc, lang); return true; }
-    const anc = rootEl.querySelector?.('.ag-cs-settings-topdeck') || rootEl.querySelector?.('.ag-cs-settings-groups');
-    if (anc && anc.parentNode) {
-      const next = buildSuiteCard(doc, { ...ctx, doc, win, lang });
-      ex && ex.parentNode ? ex.parentNode.replaceChild(next, ex) : anc.parentNode.insertBefore(next, anc);
-      rootEl.__agSwissSuiteSig = sig;
-    }
-    if (isSwiss) markLegacyRows(rootEl, doc, lang);
-    return true;
+    if (sw) markLegacyRows(r, d, l);
+    return !0;
   }
-
-  function dispose(docOv, winOv) {
-    const doc = docOv || (typeof document < 'u' ? document : null), win = winOv || (typeof window < 'u' ? window : G);
-    try { doc?.getElementById?.(STYLE_ID)?.remove?.(); } catch {}
+  function dispose(dO, wO) {
+    const d = dO || (typeof document < 'u' ? document : null), w = wO || (typeof window < 'u' ? window : G);
     try {
-      const sr = getDockSr(doc);
-      sr?.getElementById?.(STYLE_ID)?.remove?.();
-      sr?.querySelectorAll?.(`[data-dock-slot-id="${DOCK_SLOT_ID}"]`)?.forEach?.((n) => n.remove?.());
+      const mp = w && RPC_MAPS.get(w);
+      if (mp) {
+        for (const [rk, reg] of Object.entries(mp)) {
+          for (const e of reg.m.values()) clearTimeout(e.tm);
+          reg.m.clear();
+          if (w[rk] === reg.disp) { if (reg.prev !== void 0) w[rk] = reg.prev; else delete w[rk]; }
+        }
+        RPC_MAPS.delete(w);
+      }
     } catch {}
-    try { doc?.querySelectorAll?.(`[${SUITE_CARD_ATTR}="1"], .ag-swiss-legacy-chip`)?.forEach?.((n) => n.remove?.()); } catch {}
+    try { d?.getElementById?.(STYLE_ID)?.remove?.(); } catch {}
+    try { const sr = getDockSr(d); sr?.getElementById?.(STYLE_ID)?.remove?.(); sr?.querySelectorAll?.(`[data-dock-slot-id="${DOCK_SLOT_ID}"]`)?.forEach?.(n => n.remove?.()); } catch {}
+    try { d?.querySelectorAll?.(`[${SUITE_CARD_ATTR}="1"], .ag-swiss-legacy-chip`)?.forEach?.(n => n.remove?.()); } catch {}
     try {
-      const sec = doc?.getElementById?.('ag-cs-settings-sec');
-      sec?.removeAttribute?.('data-ag-swiss-suite');
-      sec?.querySelector?.('.ag-cs-preset-row')?.removeAttribute?.('hidden');
-      sec?.querySelectorAll?.('[data-ag-swiss-legacy-row="1"]')?.forEach?.((n) => n.removeAttribute?.('data-ag-swiss-legacy-row'));
-      restoreReversibleText(sec);
+      const s = d?.getElementById?.('ag-cs-settings-sec');
+      s?.removeAttribute?.('data-ag-swiss-suite'); qs(s, '.ag-cs-preset-row')?.removeAttribute?.('hidden');
+      s?.querySelectorAll?.('[data-ag-swiss-legacy-row="1"]')?.forEach?.(n => n.removeAttribute?.('data-ag-swiss-legacy-row'));
+      restoreReversibleText(s);
     } catch {}
-    for (const tg of [win, G]) {
-      try { if (Array.isArray(tg?.__agPrismDockSlots)) tg.__agPrismDockSlots = tg.__agPrismDockSlots.filter((s) => !s || s.id !== DOCK_SLOT_ID); } catch {}
-    }
-    try { if (win?.__agPrismDock?.getState?.()?.open) win.__agPrismDock.refresh?.({ skipHydrate: true }); } catch {}
+    for (const tg of [w, G]) try { if (Array.isArray(tg?.__agPrismDockSlots)) tg.__agPrismDockSlots = tg.__agPrismDockSlots.filter(s => !s || s.id !== DOCK_SLOT_ID); } catch {}
+    try { if (w?.__agPrismDock?.getState?.()?.open) w.__agPrismDock.refresh?.({ skipHydrate: !0 }); } catch {}
   }
 
   return { STYLE_ID, DOCK_SLOT_ID, PERSONAL_PRESETS, LEGACY_KEYS, ROW_COPY, LOCALES, I18N, mkBrandIcon, registerDockSlot, syncHeader, formatSummary, sync, dispose };

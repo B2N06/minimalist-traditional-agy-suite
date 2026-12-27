@@ -86,6 +86,9 @@
     };
     function syncBrandPriorityVars(brandOn, bt) {
       const h = doc.documentElement, b = doc.body; if (!h?.style) return;
+      const swissBuiltin = h.getAttribute?.('data-ag-cs-style') === '1' && (h.getAttribute?.('data-ag-cs-palette') || 'obsidian') !== 'host' && rt.renderMode === 'builtin';
+      const hadBrandAttr = h.getAttribute?.(C.WALLPAPER_BRAND_ATTR) === '1';
+      if (swissBuiltin) brandOn = false;
       const snap = (s, p) => (s?.getPropertyValue ? { v: s.getPropertyValue(p) || '', pr: s.getPropertyPriority?.(p) || '' } : { v: '', pr: '' });
       const rest = (s, p, e) => { if (!s) return; if (e?.v) s.setProperty?.(p, e.v, e.pr || ''); else s.removeProperty?.(p); };
       if (brandOn && bt && !isHole()) {
@@ -106,6 +109,7 @@
       const hc = sCache.get(h);
       for (const k of ['rgb', 'hex', 'fg', 'soft', 'border']) { const p = `${WP}brand-${k}`; hc?.delete(p); h.style.removeProperty?.(p); }
       if (rt.brandApplied) { const sv = rt.savedInlineBrand; rt.brandApplied = false; rt.savedInlineBrand = null; for (const p of BRAND_P) { rest(h.style, p, sv?.html?.[p]); rest(b?.style, p, sv?.body?.[p]); } }
+      else if (swissBuiltin && hadBrandAttr) { for (const p of BRAND_P) { h.style.removeProperty?.(p); b?.style?.removeProperty?.(p); } }
     }
     function releaseFxCanvas() {
       if (rt.procEngine) { try { rt.procEngine.destroy(); } catch {} rt.procEngine = null; }

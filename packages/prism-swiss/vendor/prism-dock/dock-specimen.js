@@ -24,11 +24,11 @@
   };
   const dv=(x,c,ch)=>mk(x,'div',{class:c},ch),sp=(x,c,o,ch)=>mk(x,'span',{...(c?{class:c}:null),...o},ch),AH={attrs:{'aria-hidden':'true'}};
   const ACC_MAP={
-    follow:{d:'#8ab4f8',l:'#42403a',g:'rgba(138,180,248,0.24)'},
-    cobalt:{d:'#4f8ef7',l:'#2563eb',g:'rgba(79,142,247,0.28)'},
-    iris:{d:'#9a7cf7',l:'#6d4aff',g:'rgba(154,124,247,0.26)'},
-    amber:{d:'#e09a3c',l:'#b4690e',g:'rgba(224,154,60,0.26)'},
-    mono:{d:'#b4bac8',l:'#181816',g:'rgba(180,186,200,0.16)'},
+    follow:{d:'#B24C5D',l:'#7A2432',g:'rgba(178,76,93,0.22)'},
+    cobalt:{d:'#6B9AB8',l:'#35566B',g:'rgba(107,154,184,0.22)'},
+    iris:{d:'#9F8EC4',l:'#5B4B7A',g:'rgba(159,142,196,0.22)'},
+    amber:{d:'#D49B6A',l:'#87562B',g:'rgba(212,155,106,0.22)'},
+    mono:{d:'#8C857A',l:'#5E584F',g:'rgba(140,133,122,0.16)'},
   };
   const RAD_MAP={sharp:'2px',balanced:'5px',soft:'9px'};
   const STR_MAP={subtle:'0.52',balanced:'0.88',vivid:'1'};
@@ -43,8 +43,8 @@
     const palLbl=isL?(o.lightPreset==='crystal'?tx(ctx,'ao.crys','Crystal'):tx(ctx,'ao.alab','Alabaster')):(pal==='host'?tx(ctx,'ao.host','Native'):(pal==='warm'?tx(ctx,'ao.warm','Warm'):tx(ctx,'ao.obs','Obsidian')));
     const glowLbl=gs==='neon'?tx(ctx,'ao.neon','Neon'):tx(ctx,'ao.prism','Prism');
     const rimGrad=gs==='neon'
-      ?'linear-gradient(90deg,transparent,#38bdf8 24%,#a855f7 52%,#f472b6 78%,transparent)'
-      :(pal==='warm'&&!isL?'linear-gradient(90deg,transparent,#e08a58 22%,#eab34d 54%,#d97757 82%,transparent)':'var(--prism-top-sheen)');
+      ?'linear-gradient(90deg,#7A2432 0%,#35566B 34%,#3B5E4B 67%,#87562B 100%)'
+      :`linear-gradient(90deg,transparent,${isL?acc.l:acc.d} 24%,${isL?acc.l:acc.d} 76%,transparent)`;
     const stObj={
       '--spec-radius':rad,
       '--spec-accent':isL?acc.l:acc.d,

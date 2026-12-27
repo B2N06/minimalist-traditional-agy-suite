@@ -427,3 +427,128 @@ test('4. Collapsed Settings header, GitHub Swiss SVG brand mark (logo.svg / bran
 
   suite.dispose(doc, win);
 });
+
+test('5. Swiss Traditional-Color presets completely replace Obsidian Theme Gallery, Built-in Wallpapers & Factory Defaults', async () => {
+  const { doc, win, body, mkNode } = makeMiniDom();
+  if (!doc.documentElement) doc.documentElement = mkNode('html');
+  doc.createTextNode = (txt) => { const t = mkNode('#text'); t.textContent = String(txt ?? ''); return t; };
+  const covers = require(path.join(ROOT, 'vendor', 'prism-dock', 'dock-theme-covers.js'));
+  const gallery = require(path.join(ROOT, 'vendor', 'prism-dock', 'dock-theme-gallery.js'));
+  win.__agPrismThemeCovers = covers;
+
+  const cfg = {
+    themeId: 'classic',
+    palette: 'obsidian',
+    themeOverride: 'dark',
+    lightPreset: 'alabaster',
+  };
+  const hostEl = mkNode('div');
+  body.appendChild(hostEl);
+  let patched = null;
+  gallery.renderThemeGallery(
+    {
+      doc,
+      win,
+      state: { lang: 'zh-CN', config: cfg },
+      config: cfg,
+      patchConfig: (p) => { patched = p; Object.assign(cfg, p); return Promise.resolve({ ok: true }); },
+      refresh: () => {},
+    },
+    hostEl,
+    {}
+  );
+
+  const cards = hostEl.querySelectorAll('.pd-theme-card').map((c) => c.getAttribute('data-theme-id'));
+  assert.deepEqual(cards, ['xuanmo', 'xuanzhi', 'songci', 'jiaocha', 'host']);
+  assert.equal(hostEl.querySelector('[data-theme-id="borealis"]'), null, 'Borealis card must be removed');
+  assert.equal(hostEl.querySelector('[data-theme-id="classic"]'), null, 'Classic Obsidian card must be removed');
+  assert.equal(hostEl.querySelector('[data-testid="pd-theme-auto-update-card"]'), null, 'Auto-update DLC card must be removed');
+
+  const xuanzhiBtn = hostEl.querySelector('[data-testid="pd-theme-enable-xuanzhi"]');
+  assert.ok(xuanzhiBtn, 'Xuan Paper enable button must exist');
+  xuanzhiBtn.click();
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(patched?.themeOverride, 'light');
+  assert.equal(patched?.lightPreset, 'crystal');
+  assert.equal(patched?.homeRipple, false);
+  assert.equal(patched?.mascot, 'off');
+
+  // Verify race-free theme switch when setThemeMode + active wallpaper are present
+  const wpCalls = [];
+  const modeCalls = [];
+  let batchNoOverride = null;
+  doc.documentElement.setAttribute('data-ag-prism-wallpaper', 'on');
+  doc.documentElement.setAttribute('data-ag-wp-live', 'dark');
+  const hostEl2 = doc.createElement('div');
+  body.appendChild(hostEl2);
+  const st2 = { lang: 'zh-CN', config: { ...cfg, palette: 'obsidian', themeOverride: 'dark' }, wallpaper: { enabled: true, config: { enabled: true } } };
+  gallery.renderThemeGallery(
+    {
+      doc,
+      win,
+      state: st2,
+      config: st2.config,
+      patchConfig: (p) => { batchNoOverride = p; return Promise.resolve({ ok: true }); },
+      setThemeMode: (m) => { modeCalls.push(m); return Promise.resolve({ ok: true, themeOverride: m }); },
+      callWallpaper: (act, pay) => { wpCalls.push({ act, pay }); return Promise.resolve({ ok: true }); },
+      refresh: () => {},
+    },
+    hostEl2,
+    {}
+  );
+  const songciEnable = hostEl2.querySelector('[data-testid="pd-theme-enable-songci"]');
+  assert.ok(songciEnable);
+  songciEnable.click();
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal('themeOverride' in (batchNoOverride || {}), false, 'Must not double-patch themeOverride when setThemeMode handles it');
+  assert.equal(batchNoOverride?.lightPreset, 'alabaster');
+  assert.equal(batchNoOverride?.accentTone, 'cobalt');
+  assert.deepEqual(modeCalls, ['light']);
+  assert.equal(wpCalls.length, 1);
+  assert.equal(wpCalls[0].pay.enabled, false, 'Activating Swiss theme must disable active wallpaper');
+  assert.equal(doc.documentElement.getAttribute('data-ag-prism-wallpaper'), null);
+  assert.equal(st2.wallpaper.enabled, false, 'ctx.state.wallpaper.enabled must sync to false immediately');
+  assert.equal(st2.wallpaper.config.enabled, false, 'ctx.state.wallpaper.config.enabled must sync to false immediately');
+
+  // Same-polarity Dock slot preset switch (xuanmo -> jiaocha) must NOT suppress Dock rerender
+  const dockSlotCalls = [];
+  win.__agPrismToggleTheme = (m) => ({ ok: true, themeOverride: m });
+  const slotHost = mkNode('div');
+  body.appendChild(slotHost);
+  suite.registerDockSlot(win);
+  const slotEntry = win.__agPrismDockSlots.find((s) => s.id === suite.DOCK_SLOT_ID);
+  assert.ok(slotEntry);
+  slotEntry.render(slotHost, {
+    doc,
+    win,
+    state: { lang: 'zh-CN', config: { ...cfg, palette: 'obsidian', themeOverride: 'dark', promptEnhancer: 'on', contextGuard: 'on' } },
+    patchConfig: (p, opt) => { dockSlotCalls.push({ p, opt }); return Promise.resolve({ ok: true }); },
+  });
+  const jiaochaBtn = slotHost.querySelector('button[data-ag-swiss-preset="jiaocha"]');
+  assert.ok(jiaochaBtn);
+  jiaochaBtn.click();
+  assert.equal(dockSlotCalls.length, 1);
+  assert.equal(dockSlotCalls[0].p.palette, 'warm');
+  assert.equal(dockSlotCalls[0].opt, undefined, 'Same-polarity preset switch must not suppress Dock rerender');
+  delete win.__agPrismToggleTheme;
+
+  const dockCjk = require(path.join(ROOT, 'vendor', 'prism-dock', 'dock-i18n-cjk.js')).packs['zh-CN'];
+  assert.equal(dockCjk.wpWorldCaustics, '玄墨勃艮第');
+  assert.equal(dockCjk.wpWorldBlinds, '宣纸朱砂');
+  assert.equal(dockCjk.wpWorldMica, '宋瓷青釉');
+  assert.equal(dockCjk.wpWorldFacets, '松烟赭石');
+  assert.equal(dockCjk.wpWorldMeridian, '花青银朱');
+
+  const schema = require(path.join(ROOT, 'src', 'config', 'schema.cjs'));
+  assert.equal(schema.DEFAULT_CONFIG.homeRipple, false);
+  assert.equal(schema.DEFAULT_CONFIG.homeGlow, false);
+  assert.equal(schema.DEFAULT_CONFIG.mascot, 'off');
+  assert.equal(schema.DEFAULT_CONFIG.ambientIntensity, '70');
+  assert.equal(schema.DEFAULT_CONFIG.darkAura, 'balanced');
+  assert.equal(schema.DEFAULT_CONFIG.promptEnhancer, 'on');
+  assert.equal(schema.DEFAULT_CONFIG.contextGuard, 'on');
+  assert.equal(schema.DEFAULT_CONFIG.telemetryModule, 'on');
+  assert.equal(schema.DEFAULT_CONFIG.telemetryQuotaMode, 'both');
+  assert.equal(schema.DEFAULT_CONFIG.themeAutoUpdate, false);
+  assert.equal(schema.DEFAULT_CONFIG.showDownloadableContent, false);
+});

@@ -2,7 +2,7 @@
 (function(G){
 'use strict';
 if(!G)return;
-const GOLDEN_WORLDS='obsidian-caustics|Caustics|#0f1628,#23498f 55%,#5b8ff9;daylight-blinds|Blinds|#e5ecf6,#c7d6ec 52%,#f4e6d2;liquid-mica|Mica|#171c2b,#3c4d73 50%,#8fa8d8;obsidian-facets|Facets|#12131c,#2b2f45 55%,#626c94;monolith-meridian|Meridian|#161b26,#36425c 50%,#c49a6c'
+const GOLDEN_WORLDS='obsidian-caustics|Caustics|#141312,#2C2926 54%,#7A2432;daylight-blinds|Blinds|#F7F4ED,#EFEAE0 56%,#7A2432;liquid-mica|Mica|#182428,#35566B 54%,#78A68C;obsidian-facets|Facets|#161412,#312B25 54%,#D49B6A;monolith-meridian|Meridian|#141B21,#253542 54%,#9E2A2B'
   .split(';').map((r)=>{const[id,fb,g]=r.split('|');return{id,tKey:'wpWorld'+fb,fb,grad:`linear-gradient(135deg,${g})`};});
 const LRE=/^(http:\/\/127\.0\.0\.1:\d{1,5})(?:\/|$)/i,VRE=/\.(?:mp4|webm|mov|mkv|m4v)(?:[?#]|$)/i;
 const A=Array.isArray,S=String,O=(v)=>!!(v&&typeof v==='object'&&!A(v)),Fn=(v)=>typeof v==='function',St=(v)=>typeof v==='string';
@@ -36,7 +36,7 @@ const showErr=(c,e)=>Fn(c?.showHumanError)?c.showHumanError(e):(Fn(gB(c)?.showHu
 const rBase=(w,g)=>{const sh=pS(w?.studioBaseUrl,g?.studioBaseUrl,w?.masterAssets?.['daylight-blinds']?.beauty,g?.masterAssets?.['daylight-blinds']?.beauty);if(LRE.test(sh))return LRE.exec(sh)[1];const sp=+w?.studioPort||+g?.studioPort||0;if(sp>0&&sp<=65535&&Number.isInteger(sp))return'http://127.0.0.1:'+sp;const fh=pS(w?.mediaUrl,g?.mediaUrl,g?.slotMediaUrls?.dark,g?.slotMediaUrls?.light),fp=+w?.diagnostics?.serverPort||0;return LRE.test(fh)?LRE.exec(fh)[1]:(fp>0&&fp<=65535&&Number.isInteger(fp)?'http://127.0.0.1:'+fp:'');};
 const rTok=(c,w,g)=>pS(w.studioToken,g.studioToken,c?.state?.studioToken,ui.studioToken,G.__SIDECAR_UI_TOKEN__);
 const thU=(c,w,g,rt)=>{const b=rBase(w,g);if(!b)return'';const r=rt[0]==='/'?rt:'/'+rt,t=rTok(c,w,g);return!t||/[?&]token=/.test(r)?b+r:b+r+(r.includes('?')?'&':'?')+'token='+encodeURIComponent(t);};
-const mU=(w,g,id)=>{const b=pS(w.masterAssets?.[id]?.beauty,g.masterAssets?.[id]?.beauty);return LRE.test(b)?b:(id==='daylight-blinds'?thU(null,w,g,'/masters/daylight-blinds.avif'):'');};
+const mU=()=>'';
 const syncSt=(c,o)=>{try{(c?.store||gw('__agPrismDockStore'))?.setWallpaperState?.(o);}catch{}};
 const setCommitted=(c,wp,cfg)=>{if(ui.committedCtx!==c||!ui.svInFlight){ui.committedCtx=c;ui.lastCommitted={enabled:!!cfg.enabled,preWallpaperTheme:okOv(cfg.preWallpaperTheme)||okOv(wp.preWallpaperTheme)||'auto'};}};
 
