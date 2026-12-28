@@ -96,7 +96,7 @@ jobs:
         continue-on-error: true
         run: |
           node scripts/task.mjs test
-          node --test packages/prism-swiss/test/dock-legacy-parity.test.mjs packages/prism-swiss/test/host-compat-probe.test.mjs
+          node --test packages/prism-swiss/test/dock-legacy-parity.test.mjs packages/prism-swiss/test/host-compat-probe.test.mjs packages/prism-swiss/test/theme-toggle.test.mjs
 
       - name: Create or update PR on clean green sync
         shell: bash

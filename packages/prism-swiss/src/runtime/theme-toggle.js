@@ -78,9 +78,9 @@
     const dom = (o, h) => {
       const es = [D.body, h || de()], au = o === 'auto';
       if (au && !sn && !idEl) return;
-      if (!au && (!idEl || idEl.isConnected === false)) {
-        const e = qs('div.h-full.w-full.dark') || qs('[data-ag-th-root="1"]') || qs('#root > div.h-full.w-full') || qs('body > div > div.h-full.w-full');
-        if (e && e !== D.body && e !== de()) { idEl = e; idHad = clHas(e, 'dark'); sA(e, 'data-ag-th-root', '1'); }
+      if (!au && !idEl?.isConnected) {
+        const e = qs('div.h-full.w-full.dark,[data-ag-th-root="1"],#root>div.h-full.w-full,body>div>div.h-full.w-full');
+        if (e && e !== D.body && e !== de()) { idEl = e; idHad = clHas(e, 'dark'); sA(e, 'data-ag-th-root', 1); }
       }
       if (!au && sn && dm === o && es[0] && clHas(es[0], 'theme-' + o) && (!es[1] || clHas(es[1], 'theme-' + o)) && (!idEl || clHas(idEl, 'dark') === (o === 'dark'))) return;
       if (!au) { if (!sn) sn = [rdC(es[0]), rdC(es[1]), gp(es[0], CS), gp(es[1], CS), osD()]; dm = o; }
@@ -140,9 +140,9 @@
         let t = qs('.ag-prism-theme-toast');
         if (!t) { t = D.createElement('div'); t.className = 'ag-cs-ctx-toast ag-prism-theme-toast'; sA(t, 'data-ag-owned', 1); (D.body || de())?.appendChild?.(t); }
         while (t.firstChild) t.removeChild(t.firstChild);
-        const ls = tx(), isDk = dk(), sw = (gC().palette || 'obsidian') !== 'host', eco = sw || gC().performanceMode === 'performance' || de()?.getAttribute?.('data-ag-cs-motion') === 'off';
+        const ls = tx(), isDk = dk(), eco = gC().performanceMode === 'performance' || de()?.getAttribute?.('data-ag-cs-motion') === 'off';
         const pos = wpPrevOv !== null ? 'top:auto;bottom:24px;left:50%;transform:translateX(-50%);' : 'top:54px;bottom:auto;left:50%;transform:translateX(-50%);';
-        const base = `${pos}border-radius:${sw ? '2px' : '999px'};display:flex;align-items:center;gap:10px;white-space:nowrap;backdrop-filter:${eco ? 'none' : 'blur(16px)'};` +
+        const base = `${pos}border-radius:999px;display:flex;align-items:center;gap:10px;white-space:nowrap;backdrop-filter:${eco ? 'none' : 'blur(16px)'};` +
           (isDk
             ? 'background:rgba(20,22,28,.88);color:#f4f4f6;border:1px solid #ffffff24;box-shadow:inset 0 1px 0 #ffffff1f,0 12px 30px -8px #00000085;'
             : 'background:rgba(255,255,255,.92);color:#18181b;border:1px solid #0f172a1a;box-shadow:inset 0 1px 0 #fffffff5,0 10px 28px -8px #0f172a2e,0 2px 6px #0f172a0f;');
@@ -187,8 +187,7 @@
       const ext = isExt(h);
       const isBr = h.getAttribute?.('data-ag-theme-id') === 'borealis';
       const hadFrz = ext && h.getAttribute?.('data-ag-br-vt-freeze') === '1';
-      const samePol = nv === ov() && ed === dk();
-      const useVt = !samePol && typeof D.startViewTransition === 'function' && !mR() && gC().performanceMode !== 'performance';
+      const useVt = (nv !== ov() || ed !== dk()) && typeof D.startViewTransition === 'function' && !mR() && gC().performanceMode !== 'performance';
       pd = ed; CT(gT);
       if (!ext) h.classList?.add?.(NT);
       else if (useVt && !hadFrz) {

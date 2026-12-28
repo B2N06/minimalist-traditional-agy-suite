@@ -1,23 +1,30 @@
-# Task Handoff [COMPLETED]
+# Task Handoff [ACTIVE-CLEAN]
 
-- **Status**: Completed (V1 Phases 1–4 全部交付验收并完成无损热同步)
-- **Updated**: 2026-12-16 19:23
+- **Status**: Up to date (v1.1.3 base + Ch32 `swissSuite` + Apple HIG spring motion + budget/hook hardening)
+- **Updated**: 2026-12-28
 - **Workspace**: `D:\GitHub项目维护\极简传统色 agy suite`
-- **Goal**: 完成《极简传统色 agy suite》全部四个阶段（Phase 1–4），其中 Google Flow 与 Gemini 额度接入直接整合 GitHub 开源插件并执行无损热同步与实机验收。
+- **Remote**: `https://github.com/B2N06/minimalist-traditional-agy-suite.git` (`main`)
 
-## Completed
-- **Phase 1 `[ACCEPTED]` & Checkpoint 3 `[PASSED]`**：双包底座、无损原子热同步、代理快捷方式守护与选择器降级、三层传统色瑞士网格 Tokens、纯 GPU 非线性彩色线条动效、三源状态栏与零浏览器 Flow 积分、半自动 `2px` 勃艮第红告警条 + 顺序双门禁 `Handoff -> Lessons -> /compact`、`SessionStart` 续接横幅与 5h `<15min` 跨端逃生链。
-- **Phase 2 `[ACCEPTED]`**：3 天周期 `~/.gemini/library/plugins/` 零拷贝分配引擎（保留 7 核心插件，纳管 5 大真实项目，支持 `.agents/plugins.json` 与一键回滚）、80 个环回 IndexedDB 孤儿目录扫描与可逆隔离（实机识别 73 个 / 8.7 MB 可回收）、项目自适应传统色瑞士印章与 `ui://personal-studio/allocator-matrix.html` MCP App。
-- **Phase 3 `[ACCEPTED]`**：GitHub 开源额度桥（`ffroliva/gflow-cli` MIT + `n2ns/antigravity-panel` Apache-2.0 `GetUserStatus`/`RetrieveUserQuotaSummary` & `availableFlowCredits` 兜底 + `elviscjn-cjn/antigravity-context-viewer` MIT + `RMvdesi/obsidian-prism` GPL-3.0）、`Gemini.exe` 半自动左右分屏协同桥、固定单会话 Gemini Web【优化提示词 + 背景导读】双栏瑞士卡片。
-- **Phase 4 `[ACCEPTED]`**：四类媒体（图片/视频/PPT/音乐）默认“每次询问”双入口路由 + 积分防呆、`.meta.json` 资产溯源匣 + `ui://personal-studio/asset-vault.html` MCP App、`personal-studio`（8 工具 + 2 UI 资源）与 `gflow` 双 MCP 挂载（`mcp_config.json`）、`Ch23` 瑞士协同条集成。
-- **独立安全与代码审计 & 实机热同步**：闭合全部 `3 P0 + 8 P1 + 8 P2` 获 **`VERDICT: APPROVE (P0=0/P1=0/P2=0)`**；`scripts/task.mjs test` **`114/114 PASS`** + 上游 `Ch23/Ch24` **`27/27 PASS`**；已完成终版 `sync:apply`（快照 `.backups/20261216-192240-026`，宿主 `config.json` SHA-256 零变动）并通过实机已安装 MCP / Hook 冒烟验收。
+## Completed Milestones
+- **Dual-Package Architecture**: `packages/prism-swiss` (GPL-3.0-only, based on `RMvdesi/obsidian-prism v1.1.3` `f4de4e9`) physically isolated from `packages/personal-studio` (UNLICENSED, 0 `node_modules`).
+- **Ch32 (`swissSuite`) Isolated Runtime**:
+  - 75 three-layer Chinese traditional-color Design Tokens (`assets/design-tokens.json` -> `swiss-tokens.js`), 4 personal presets (玄墨暗色 / 宣纸浅色 / 宋瓷清浅 / 焦茶暖墨) + Host Native fallback replacing Obsidian presets across Settings, Theme Gallery, and built-in wallpapers.
+  - `swiss-apple-motion.js` (Apple HIG damped-spring non-linear motion across Host UI, Settings, Studio Rail, and Dock Shadow DOM), `swiss-sidebar-folder-motion.js`, `swiss-chat-bg.js`, `swiss-kinetic.js`, `swiss-v243-compat.js`.
+  - Split `swiss-settings-suite.js` + `swiss-settings-data.js`, split `handoff-fsm-rpc.mjs` + `handoff-fsm-helpers.mjs`, and moved Dock/Wallpaper i18n & Specimen overrides to `swiss-dock-overrides.js` (restoring 7 upstream files to pure v1.1.3 and expanding `Ch1` / `prismDock` / Law 2 headroom).
+- **Telemetry, Handoff & Personal Studio**:
+  - 3-source quota (Context + Antigravity 2.43.1 native 5h/weekly + zero-browser `flow_wire` Google Flow credits), semi-auto `2px` burgundy `Handoff -> Lessons -> /compact` FSM, 5h `<15min` Gemini.exe escape relay, and right-hand vertical Swiss Studio Rail.
+  - `personal-studio` MCP server + `SessionStart` `HANDOFF.md` auto-detect hook + 3-day central library zero-copy allocator & orphan IndexedDB cache hygiene + Gemini split/web prompt guide + 4-media Flow/built-in router & `.meta.json` asset vault.
+- **Automation & CI**:
+  - Automated upstream sync (`scripts/upstream-sync.mjs` + `.github/workflows/upstream-sync.yml` every 3 days) and dual-OS CI (`ubuntu-latest` + `windows-latest` in `.github/workflows/ci.yml`).
 
-## Next Steps (Optional User Actions)
-1. 如需实际执行 21 个垂直插件向 `~/.gemini/library/plugins/` 的零拷贝迁移，先审阅干跑清单后运行：`& "$env:APPDATA\Antigravity\bin\agy-node.cmd" "D:\GitHub项目维护\极简传统色 agy suite\packages\personal-studio\bin\allocator-cli.mjs" --apply`（支持 `--rollback` 一键还原）。
-2. 如需登录本地 `gflow` 账号以启用实时 Flow 媒体生成与直连积分，运行：`D:\视频\.venv\Scripts\gflow.exe auth login --browser chrome`。
-3. 建议在 Antigravity 侧栏「MCP Servers」刷新以加载新同步的 `personal-studio` 与 `gflow` MCP 服务器。
+## Standing Redlines
+- Never kill or restart `Antigravity.exe`.
+- Never modify host `C:\Users\10769\.gemini\config\config.json` (always verify SHA-256 unchanged around `sync:apply`).
+- Run Node via `& "$env:APPDATA\Antigravity\bin\agy-node.cmd"`.
+- Enforce LF-only, 0 BOM, 0 `innerHTML`, Law 2 (`<= 800` lines / `<= 40,960 B`), and Law 9a (0 CJK in non-CJK locales).
 
-## Verification
-- `& "$env:APPDATA\Antigravity\bin\agy-node.cmd" "D:\GitHub项目维护\极简传统色 agy suite\scripts\task.mjs" test`（114/114 PASS）
-- `& "$env:APPDATA\Antigravity\bin\agy-node.cmd" "D:\GitHub项目维护\极简传统色 agy suite\scripts\task.mjs" sync:dry-run`（0 diff）
-- `& "$env:APPDATA\Antigravity\bin\agy-node.cmd" "D:\GitHub项目维护\极简传统色 agy suite\scripts\task.mjs" allocator:dry-run`
+## Key Verification Commands
+- Full gates & suites: `& "$env:APPDATA\Antigravity\bin\agy-node.cmd" scripts/task.mjs test`
+- Upstream parity tests: `& "$env:APPDATA\Antigravity\bin\agy-node.cmd" --test packages/prism-swiss/test/dock-legacy-parity.test.mjs packages/prism-swiss/test/host-compat-probe.test.mjs packages/prism-swiss/test/theme-toggle.test.mjs`
+- Upstream sync check: `& "$env:APPDATA\Antigravity\bin\agy-node.cmd" scripts/task.mjs upstream:check`
+- Lossless hot-sync: `& "$env:APPDATA\Antigravity\bin\agy-node.cmd" scripts/task.mjs sync:apply`

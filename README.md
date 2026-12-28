@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  哑光传统色视觉与汉化 · 三源额度与零浏览器 Flow 积分 · 半自动 Handoff/Compact 护栏 · 3 天周期零拷贝插件分配 · Gemini 双端协同 · Google Flow 四类媒体双入口路由
+  哑光传统色与 4 套个人预设 · Apple 阻尼弹簧与侧边栏非线性动效 · 三源额度与零浏览器 Flow 积分 · 半自动 Handoff/Compact 护栏 · 3 天周期零拷贝插件分配 · Gemini 双端协同 · Google Flow 四类媒体双入口路由
 </p>
 
 ---
@@ -19,8 +19,9 @@
 本插件遵循**瑞士国际主义排版风格（Swiss International Typographic Style）**与中国传统哑光颜料色系的克制结合：
 
 - **0 霓虹发光、0 毛玻璃模糊（`backdrop-filter: none`）、0 冗余装饰**，全部采用清晰 `1px` 网格线、等宽数字（`tabular-nums`）与纯合成层 GPU 细线动效。
-- **三套传统色主题**：玄墨暗色（`#141312` / `#1C1A18`）、宣纸浅色（`#F7F4ED` / `#FAF8F3`）、宋瓷浅色（`#EEF3F2` / `#F6F9F8`），全部通过 WCAG 2.1 AA/AAA 对比度门禁校验。
+- **四套个人传统色主题预设（全面替代原版 Obsidian 预设，支持一键原生回退）**：玄墨暗色（`#141312` / `#1C1A18`）、宣纸浅色（`#F7F4ED` / `#FAF8F3`）、宋瓷清浅（`#EEF2F1` / `#F6F9F8`）、焦茶暖墨（`#161412` / `#1C1A18`），全部通过 WCAG 2.1 AA/AAA 对比度门禁校验。
 - **语义功能色标**：勃艮第红（`#7A2432` · 核心强调与交接警戒）、花青（`#35566B` · 额度与视频链路）、竹青（`#3B5E4B` · 正常状态与配乐链路）、赭石（`#87562B` · 缓存与演示文稿链路）。
+- **克制的非线性物理动效**：参考 Apple HIG / SwiftUI 阻尼弹簧曲线为全界面可操作控件（按钮、开关、分段控件、弹窗与 Dock Shadow DOM）提供独立合成层回弹，并为侧边栏文件夹提供非线性展开/收纳与聊天界面瑞士实色方块待机/悬停动效；零空转 `rAF`，支持 `motion=off`、性能模式、省电模式与系统减弱动效全链路门控。
 
 ---
 
@@ -30,16 +31,17 @@
 
 | 包目录 | 许可证 | 职责与核心能力 |
 | :--- | :--- | :--- |
-| [`packages/prism-swiss`](packages/prism-swiss) | `GPL-3.0-only` | 基于 `RMvdesi/obsidian-prism v1.1.3`（11 语言、原生 `GetUserStatus`/`modelQuotaApi` 2.43.1 配额与 `nativeSkin`）构建，通过独立隔离通道 **`Ch32 (swissSuite)`** 注入瑞士传统色视觉层、聊天实色方块动效背景、三源额度与零浏览器直连 Google Flow 积分、半自动上下文超限 `Handoff -> /compact` 状态机、`5h` 配额耗尽预警与右侧竖向 Studio 工具栏 |
+| [`packages/prism-swiss`](packages/prism-swiss) | `GPL-3.0-only` | 基于 `RMvdesi/obsidian-prism v1.1.3`（11 语言、原生 `GetUserStatus`/`modelQuotaApi` 2.43.1 配额与 `nativeSkin`）构建，通过独立隔离通道 **`Ch32 (swissSuite)`** 注入瑞士传统色视觉层、4 套个人传统色预设与运行期词典覆盖、Apple 阻尼弹簧全控件动效、侧边栏文件夹非线性展开、聊天实色方块动效背景、三源额度与零浏览器直连 Google Flow 积分、半自动上下文超限 `Handoff -> /compact` 状态机、`5h` 配额耗尽预警与右侧竖向 Studio 工具栏 |
 | [`packages/personal-studio`](packages/personal-studio) | `UNLICENSED` | 零外部 `node_modules` 依赖的独立调度与 MCP 工具插件：承载 `SessionStart` 交接自动续接钩子、3 天周期中央插件库零拷贝分配与孤儿 IndexedDB 缓存瘦身、项目自适应传统色印章、Gemini 桌面分屏与网页端单会话提示词导读、四类媒体（图/视频/PPT/音乐）双入口路由与 `.meta.json` 创作资产溯源匣 |
 
 ---
 
 ## 核心功能总览
 
-1. **视觉与中文体验（`prism-swiss`）**
-   - 75 项三层 Design Tokens（[`assets/design-tokens.json`](assets/design-tokens.json)），独立运行时注入，不破坏上游核心 CSS 基线与 28 项官方门禁。
-   - 全部核心遥测以静态极简刻度条默认渲染，无水瓶 Canvas 与空转 `rAF` 动画。
+1. **视觉、交互动效与中文体验（`prism-swiss`）**
+   - 75 项三层 Design Tokens（[`assets/design-tokens.json`](assets/design-tokens.json)），通过 `Ch32 (swissSuite)` 独立运行时注入，并在运行期覆盖 Dock/壁纸词典与 Specimen 预览（`palette=host` 或卸载时无损还原），不破坏上游核心 CSS 基线与 28 项官方门禁。
+   - **Apple HIG 阻尼弹簧动效（`swiss-apple-motion.js`）** + **侧边栏文件夹非线性展开/收纳（`swiss-sidebar-folder-motion.js`）** + **聊天界面瑞士实色方块背景（`swiss-chat-bg.js`）**：事件驱动合成层动画，零空转 `rAF`，完整兼容 React 虚拟列表与 Antigravity 2.43.1 Onyx 表面。
+   - 全部核心遥测以静态极简刻度条默认渲染，无水瓶 Canvas 与空转动画。
 2. **三源额度与零浏览器 Google Flow 直连积分**
    - 同步显示当前对话上下文占用、Gemini 5h / 每周配额池与 Google Flow 实时积分。
    - 内置代理感知的零浏览器 `flow_wire` 探针（兼容 Windows 系统代理与 `NO_PROXY` 环境，5 分钟 TTL 缓存、非阻塞后台刷新，不弹窗、不消耗积分），并兼容 `n2ns/antigravity-panel` 订阅额度兜底模型。
@@ -103,7 +105,7 @@ gflow auth renew --profile default --json
 
 所有瑞士传统色模块已物理隔离至独立通道 **`Ch32 (swissSuite)`**，配合 [`upstream-sync.manifest.json`](upstream-sync.manifest.json)、[`scripts/upstream-sync.mjs`](scripts/upstream-sync.mjs) 与 GitHub Actions [`.github/workflows/upstream-sync.yml`](.github/workflows/upstream-sync.yml) 实现与 `RMvdesi/obsidian-prism` 的自动联动更新：
 
-- **自动定时巡检（每 3 天）+ 手动触发（`workflow_dispatch`）**：自动检测上游新版本，安全同步非冲突上游文件并执行全套 28 项官方门禁与套件测试；全绿且 0 冲突时自动提 PR，若上游触及挂钩点或品牌文件则自动创建追踪 Issue 防止盲覆盖。
+- **自动定时巡检（每 3 天）+ 双平台 CI（`ubuntu-latest` + `windows-latest`）**：自动检测上游新版本，安全同步非冲突上游文件并执行全套 28 项官方门禁、主题切换与套件测试；全绿且 0 冲突时自动提 PR，若上游触及挂钩点或品牌文件则自动创建追踪 Issue 防止盲覆盖。
 - **本地一键命令**：
 
 ```powershell

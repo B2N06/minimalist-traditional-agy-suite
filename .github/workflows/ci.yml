@@ -13,7 +13,12 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    name: Verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,5 +31,5 @@ jobs:
       - name: Run full suite gates and unit tests
         run: node scripts/task.mjs test
 
-      - name: Run upstream dock & host compat parity tests
-        run: node --test packages/prism-swiss/test/dock-legacy-parity.test.mjs packages/prism-swiss/test/host-compat-probe.test.mjs
+      - name: Run upstream dock, host compat & theme toggle parity tests
+        run: node --test packages/prism-swiss/test/dock-legacy-parity.test.mjs packages/prism-swiss/test/host-compat-probe.test.mjs packages/prism-swiss/test/theme-toggle.test.mjs

@@ -42,6 +42,7 @@
     `${R} [role="switch"]:disabled{opacity:.48!important;cursor:not-allowed!important}`,
     `${R} :is(.agy-select-trigger,[data-slot="toggle-group"]>button,[role="switch"],[data-testid^="settings-nav-item-"],[data-testid="settings-search-input"],.agy-stop-button,.agy-send-button):focus-visible{outline:2px solid var(--s-accent-line)!important;outline-offset:1px!important}`,
     `${R} .agy-shortcut-keycap{background-color:var(--s-surface-canvas)!important;border:1px solid var(--s-border-hairline)!important;color:var(--s-text-secondary)!important}`,
+    `${R} .ag-prism-theme-toast{border-radius:2px!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}`,
     `${R} [data-testid="plugin-nav-items"] button:is([aria-current="page"],[data-selected="true"]){background-color:var(--s-surface-card)!important;border-left:2px solid var(--s-accent-line)!important}`,
   ].join('\n');
 

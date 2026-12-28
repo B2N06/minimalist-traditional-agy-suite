@@ -21,7 +21,7 @@
     'zh-CN': [
       '壁纸光学栏', '调光', '切换壁纸开关', '开', '关',
       '自动', '画报', '专注', '沉浸',
-      '按住透视原图', '壁纸栏', '打开极简传统色壁纸面板', '请点击右上角插件图标（或按 Alt+Shift+P）打开壁纸设置栏',
+      '按住透视原图', '壁纸栏', '打开黑曜棱镜壁纸面板', '请点击右上角黑曜棱镜图标（或按 Alt+Shift+P）打开壁纸设置栏',
       '还原自动策展', '已还原自动策展最佳成片',
       '暗房微控', '折叠为迷你胶囊', '展开光学胶囊', '关闭悬浮栏',
       '融溶', '纸岛', '取景',
@@ -33,7 +33,7 @@
     'zh-TW': [
       '桌布光學欄', '調光', '切換桌布開關', '開', '關',
       '自動', '畫報', '專注', '沉浸',
-      '按住透視原圖', '桌布欄', '開啟極簡傳統色桌布面板', '請點擊右上角外掛圖示（或按 Alt+Shift+P）開啟桌布設定欄',
+      '按住透視原圖', '桌布欄', '開啟黑曜稜鏡桌布面板', '請點擊右上角黑曜稜鏡圖示（或按 Alt+Shift+P）開啟桌布設定欄',
       '還原自動策展', '已還原自動策展最佳成片',
       '暗房微控', '摺疊為迷你膠囊', '展開光學膠囊', '關閉懸浮欄',
       '融溶', '紙島', '取景',
@@ -45,7 +45,7 @@
     en: [
       'Wallpaper Optics', 'Optics', 'Toggle Wallpaper', 'On', 'Off',
       'Auto', 'Editorial', 'Focus', 'Immersive',
-      'Hold to Peek', 'Dock', 'Open Swiss Dock Wallpaper', 'Click the Swiss Suite icon at the top-right (or press Alt+Shift+P) to open Wallpaper settings',
+      'Hold to Peek', 'Dock', 'Open Prism Dock Wallpaper', 'Click the Obsidian Prism icon at the top-right (or press Alt+Shift+P) to open Wallpaper settings',
       'Reset to Auto Curated', 'Restored auto-curated look',
       'Darkroom', 'Collapse Pill', 'Expand Optics Pill', 'Close HUD',
       'Melt', 'Island', 'Aperture',

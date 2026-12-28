@@ -21,7 +21,9 @@ const SWISS_SUITE_FILES = Object.freeze([
   'src/runtime/swiss-sidebar-folder-motion.js',
   'src/runtime/swiss-apple-motion.js',
   'src/runtime/swiss-v243-compat.js',
+  'src/runtime/swiss-settings-data.js',
   'src/runtime/swiss-settings-suite.js',
+  'src/runtime/swiss-dock-overrides.js',
   'src/runtime/swiss-brand-runtime.js',
   'vendor/prompt-enhancer/swiss-studio-bar.js',
   'vendor/context-guard/context-guard-handoff.js',
@@ -58,6 +60,7 @@ const SWISS_SUITE_CLEANUP_SNIPPET = `
       try { ((typeof window !== 'undefined' && window.__agPrismSwissStudioBarActive) || globalThis.__agPrismSwissStudioBarActive)?.destroy?.(); } catch {}
       try { ((typeof window !== 'undefined' && window.__agPrismContextGuard) || globalThis.__agPrismContextGuard)?.handoff?.()?.destroy?.(); } catch {}
       try { ((typeof window !== 'undefined' && window.__agPrismSwissBrandRuntime) || globalThis.__agPrismSwissBrandRuntime)?.dispose?.(document, typeof window !== 'undefined' ? window : globalThis); } catch {}
+      try { ((typeof window !== 'undefined' && window.__agPrismSwissDockOverrides) || globalThis.__agPrismSwissDockOverrides)?.dispose?.(typeof window !== 'undefined' ? window : globalThis); } catch {}
       try { ((typeof window !== 'undefined' && window.__agPrismSwissSettingsSuite) || globalThis.__agPrismSwissSettingsSuite)?.dispose?.(document, typeof window !== 'undefined' ? window : globalThis); } catch {}
       try { ((typeof window !== 'undefined' && window.__agPrismSwissV243Compat) || globalThis.__agPrismSwissV243Compat)?.dispose?.(document); } catch {}
       try { ((typeof window !== 'undefined' && window.__agPrismSwissChatBg) || globalThis.__agPrismSwissChatBg)?.dispose?.(document, typeof window !== 'undefined' ? window : globalThis); } catch {}
@@ -109,7 +112,7 @@ const SWISS_SUITE_CLEANUP_SNIPPET = `
       for (const k of [
         '__agPrismSwissSuite', '__agPrismSwissSuitePending', '__agPrismSwissSafeFallback',
         '__agPrismSwissTokens', '__agPrismSwissKinetic', '__agPrismSwissChatBg', '__agPrismSwissFolderMotion', '__agPrismSwissAppleMotion',
-        '__agPrismSwissV243Compat', '__agPrismSwissSettingsSuite', '__agPrismSwissBrandRuntime', '__agPrismSwissStudioBar', '__agPrismSwissStudioBarActive',
+        '__agPrismSwissV243Compat', '__agPrismSwissSettingsData', '__agPrismSwissSettingsSuite', '__agPrismSwissDockOverrides', '__agPrismSwissBrandRuntime', '__agPrismSwissStudioBar', '__agPrismSwissStudioBarActive',
         '__agPrismContextGuardHandoff',
       ]) {
         try { if (typeof window !== 'undefined') delete window[k]; } catch {}
@@ -271,6 +274,7 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
         try { (rootWin.__agPrismSwissStudioBarActive || globalThis.__agPrismSwissStudioBarActive)?.destroy?.(); } catch {}
         try { (rootWin.__agPrismContextGuard || globalThis.__agPrismContextGuard)?.handoff?.()?.destroy?.(); } catch {}
         try { rootWin.__agPrismSwissBrandRuntime?.dispose?.(doc, rootWin); } catch {}
+        try { rootWin.__agPrismSwissDockOverrides?.dispose?.(rootWin); } catch {}
         try { rootWin.__agPrismSwissSettingsSuite?.dispose?.(doc, rootWin); } catch {}
         try { rootWin.__agPrismSwissV243Compat?.dispose?.(doc); } catch {}
         try { rootWin.__agPrismSwissChatBg?.dispose?.(doc, rootWin); } catch {}

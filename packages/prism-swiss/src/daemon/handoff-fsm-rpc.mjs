@@ -3,6 +3,16 @@ import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  buildEscapeBrief,
+  hasDotDot,
+  inspectGeminiExe,
+  isBadPath,
+  redactSecretText,
+  scanSecretPatterns,
+} from './handoff-fsm-helpers.mjs';
+
+export { inspectGeminiExe, redactSecretText, scanSecretPatterns };
 
 export const HANDOFF_ACTIONS = Object.freeze({
   PREPARE_ARCHIVE: 'handoff.prepareArchive',
@@ -14,20 +24,6 @@ export const HANDOFF_QUIET_MS = 500;
 export const HANDOFF_FRESH_MS = 15 * 60_000;
 const MAX_ARCHIVE_SUFFIX = 99;
 const MAX_SCAN_BYTES = 256 * 1024;
-const MAX_BRIEF_CHARS = 6000;
-
-const SECRET_PATTERNS = Object.freeze([
-  ['private_key', /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/],
-  ['bearer', /\bBearer\s+(?!\[REDACTED\])[A-Za-z0-9._~+/=-]{12,}/i],
-  ['jwt', /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/],
-  ['openai_sk', /\bsk-[A-Za-z0-9_-]{12,}\b/],
-  ['github_pat', /\bgh[pousr]_[A-Za-z0-9_]{16,}\b/],
-  ['google_key', /\bAIza[0-9A-Za-z_-]{20,}\b/],
-  ['aws_akia', /\bAKIA[0-9A-Z]{16}\b/],
-  ['api_key_assign', /\bapi_?key["']?\s*[:=]\s*["']?(?!\[REDACTED\])[^\s"',;]{4,}/i],
-  ['snlm0e', /\bSNlM0e["']?\s*[:=]\s*["']?(?!\[REDACTED\])[^\s"',;]{8,}/i],
-  ['sid_cookie', /\b(?:__Secure-1PSID|SAPISID|HSID|SSID|APISID|SID)\s*=\s*["']?(?!\[REDACTED\])[^\s"',;]{4,}/i],
-]);
 
 const sha256Buf = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 const normCmp = (p) => (process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p));
@@ -36,89 +32,11 @@ const isInside = (rootReal, targetReal, strict) => {
   if (t === r) return !strict;
   return t.startsWith(r.endsWith(path.sep) ? r : r + path.sep);
 };
-const isBadPath = (s) => typeof s !== 'string' || !s.trim() || /[\0\r\n]/.test(s) || /^[\\/]{2}/.test(s.trim());
-const hasDotDot = (s) => /(?:^|[\\/])\.\.(?:[\\/]|$)/.test(String(s || ''));
 const failRes = (action, reason, extra = {}) => ({ ok: false, action, error: reason, reason, ...extra });
 
 function formatStamp(ms) {
   const d = new Date(ms), p = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
-}
-
-export function scanSecretPatterns(text) {
-  const s = String(text || ''), matches = [];
-  if (s) for (const [id, re] of SECRET_PATTERNS) if (re.test(s)) matches.push(id);
-  return { detected: matches.length > 0, matches };
-}
-
-const REDACT_REPLACEMENTS = Object.freeze([
-  [/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g, '[REDACTED]'],
-  [/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*$/g, '[REDACTED]'],
-  [/(\bBearer\s+)(?!\[REDACTED\])[A-Za-z0-9._~+/=-]{12,}/gi, '$1[REDACTED]'],
-  [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, '[REDACTED]'],
-  [/\bsk-[A-Za-z0-9_-]{12,}\b/g, '[REDACTED]'],
-  [/\bgh[pousr]_[A-Za-z0-9_]{16,}\b/g, '[REDACTED]'],
-  [/\bAIza[0-9A-Za-z_-]{20,}\b/g, '[REDACTED]'],
-  [/\bAKIA[0-9A-Z]{16}\b/g, '[REDACTED]'],
-  [/(\bapi_?key["']?\s*[:=]\s*["']?)(?!\[REDACTED\])[^\s"',;]{4,}/gi, '$1[REDACTED]'],
-  [/(\bSNlM0e["']?\s*[:=]\s*["']?)(?!\[REDACTED\])[^\s"',;]{8,}/gi, '$1[REDACTED]'],
-  [/(\b(?:__Secure-1PSID|SAPISID|HSID|SSID|APISID|SID)\s*=\s*["']?)(?!\[REDACTED\])[^\s"',;]{4,}/gi, '$1[REDACTED]'],
-]);
-
-export function redactSecretText(text) {
-  let out = String(text || '');
-  for (const [re, rep] of REDACT_REPLACEMENTS) out = out.replace(re, rep);
-  return out;
-}
-
-function resolveDefaultGeminiExePath() {
-  const localAppData = process.env.LOCALAPPDATA;
-  if (typeof localAppData !== 'string' || !localAppData.trim()) return '';
-  return path.join(localAppData.trim(), 'Google', 'Gemini', 'Gemini.exe');
-}
-
-export function inspectGeminiExe(fsApi, opts = {}) {
-  const rawExe = typeof opts.geminiExePath === 'string' ? opts.geminiExePath.trim() : resolveDefaultGeminiExePath();
-  if (!rawExe || isBadPath(rawExe) || hasDotDot(rawExe) || !path.isAbsolute(rawExe)) {
-    return { installed: false, exePath: '', reason: 'invalid_gemini_exe' };
-  }
-  const abs = path.resolve(rawExe);
-  if (path.basename(abs).toLowerCase() !== 'gemini.exe') {
-    return { installed: false, exePath: '', reason: 'invalid_gemini_exe' };
-  }
-  const { root: pRoot } = path.parse(abs), segs = abs.slice(pRoot.length).split(path.sep).filter(Boolean);
-  let cur = pRoot, st = null;
-  for (let i = 0; i < segs.length; i++) {
-    cur = path.join(cur, segs[i]);
-    try { st = fsApi.lstatSync(cur); } catch (e) { return { installed: false, exePath: '', reason: e?.code === 'ENOENT' ? 'gemini_not_installed' : 'gemini_stat_failed' }; }
-    if (st.isSymbolicLink() || (i < segs.length - 1 && !st.isDirectory())) return { installed: false, exePath: '', reason: 'gemini_symlink_rejected' };
-  }
-  if (!st?.isFile()) return { installed: false, exePath: '', reason: 'gemini_not_file' };
-  try {
-    const real = fsApi.realpathSync(abs);
-    return path.basename(real).toLowerCase() === 'gemini.exe' ? { installed: true, exePath: real, reason: 'ok' } : { installed: false, exePath: '', reason: 'invalid_gemini_exe' };
-  } catch { return { installed: false, exePath: '', reason: 'gemini_realpath_failed' }; }
-}
-
-function buildEscapeBrief(root, hSnap, nowAt, rawInput = {}) {
-  const wsName = path.basename(root) || root;
-  const rawPct = rawInput?.quota5hPct ?? rawInput?.remainingPct;
-  const pctNum = rawPct === null || rawPct === undefined || rawPct === '' ? NaN : Number(rawPct);
-  const pctLine = Number.isFinite(pctNum) ? `${Math.max(0, Math.min(100, Math.round(pctNum)))}%` : 'unknown';
-  const iso = new Date(nowAt).toISOString();
-  if (hSnap.exists && hSnap.text.trim()) {
-    const body = redactSecretText(hSnap.text).replace(/\r\n/g, '\n').trim();
-    const header = `[Quota Escape Handoff | Workspace: ${wsName} | 5h Remaining: ${pctLine} | Exported: ${iso}]\n\n`;
-    const merged = header + body;
-    return merged.length > MAX_BRIEF_CHARS ? merged.slice(0, MAX_BRIEF_CHARS) + '\n...[truncated]' : merged;
-  }
-  return redactSecretText([
-    '# Task Handoff (Quota Escape Fallback)',
-    `- Workspace: ${wsName}`,
-    `- Exported: ${iso}`,
-    `- 5h Quota Remaining: ${pctLine}`,
-    '- Note: HANDOFF.md was not found; continue directly from the current workspace state.',
-  ].join('\n'));
 }
 
 function makeFsApi(opts = {}) {

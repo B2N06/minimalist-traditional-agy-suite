@@ -80,6 +80,7 @@
       const sw = pNow !== 'host';
       const lNow = cNow.language || cNow.lang || doc.documentElement?.getAttribute?.('data-ag-cs-lang') || lang;
       try { win?.__agPrismSwissV243Compat?.sync?.(doc); } catch {}
+      try { (win?.__agPrismSwissDockOverrides || G.__agPrismSwissDockOverrides)?.sync?.(win, sw); } catch {}
       stampDockIcons(doc, win, sw);
       const sec = doc.getElementById?.('ag-cs-settings-sec');
       if (sec && suite?.sync) suite.sync(sec, { doc, win, lang: lNow, effVal: (k) => cNow[k], saveSettingsBatch: patchBatch });
@@ -89,6 +90,7 @@
     };
     if (!isSwiss) {
       try { const rec = RT_OBS.get(doc); if (rec) { rec.stop(); RT_OBS.delete(doc); } } catch {}
+      try { (win?.__agPrismSwissDockOverrides || G.__agPrismSwissDockOverrides)?.dispose?.(win); } catch {}
       try { suite?.dispose?.(doc, win); } catch {}
       stampDockIcons(doc, win, false);
       return true;
@@ -126,6 +128,7 @@
     const doc = docOv || (typeof document < 'u' ? document : null);
     const win = winOv || (typeof window < 'u' ? window : G);
     try { const rec = doc && RT_OBS.get(doc); if (rec) { rec.stop(); RT_OBS.delete(doc); } } catch {}
+    try { (win?.__agPrismSwissDockOverrides || G.__agPrismSwissDockOverrides)?.dispose?.(win); } catch {}
     stampDockIcons(doc, win, false);
   }
 

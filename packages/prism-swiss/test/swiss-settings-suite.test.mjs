@@ -426,13 +426,31 @@ test('4. Collapsed Settings header, GitHub Swiss SVG brand mark (logo.svg / bran
   assert.equal(trigBtn.querySelector('[data-ag-swiss-brand-icon="1"]'), null, 'Dispose must remove stamped Swiss icon');
   assert.equal(origSvg.hidden, false, 'Dispose must restore original Dock trigger SVG');
 
+  const dockOverrides = require(path.join(ROOT, 'src', 'runtime', 'swiss-dock-overrides.js'));
   const dockCjk = require(path.join(ROOT, 'vendor', 'prism-dock', 'dock-i18n-cjk.js'));
+  const dockLatin = require(path.join(ROOT, 'vendor', 'prism-dock', 'dock-i18n-latin.js'));
+  const dockSpec = require(path.join(ROOT, 'vendor', 'prism-dock', 'dock-specimen.js'));
+  const wpHud = require(path.join(ROOT, 'vendor', 'wallpaper', 'hud-i18n.js'));
+  const wpSet = require(path.join(ROOT, 'vendor', 'wallpaper', 'settings-ui-i18n.js'));
+  win.__agPrismDockI18n = dockCjk;
+  win.__agPrismDockSpecimen = dockSpec;
+  win.__agPrismWallpaperHudI18n = wpHud;
+  win.__agPrismWallpaperSettingsI18n = wpSet;
+  const origDockTitle = dockCjk.packs['zh-CN'].dockTitle;
+  const origEnTitle = dockLatin.packs.en.dockTitle;
+  dockOverrides.sync(win, true);
   assert.equal(dockCjk.packs['zh-CN'].dockTitle, '极简传统色控制栏');
   assert.equal(dockCjk.packs['zh-CN']['ao.obs'], '玄墨宣纸');
   assert.equal(dockCjk.packs['zh-CN']['ao.alab'], '宋瓷汝窑');
-  const dockLatin = require(path.join(ROOT, 'vendor', 'prism-dock', 'dock-i18n-latin.js'));
   assert.equal(dockLatin.packs.en.dockTitle, 'Swiss Traditional Dock');
   assert.equal(/[\u3400-\u9FFF]/.test(JSON.stringify(dockLatin.packs.en)), false, 'Latin Dock pack must contain 0 CJK');
+  assert.equal(wpHud.HUD_I18N['zh-CN'].studioTip, '打开极简传统色壁纸面板');
+  assert.equal(wpSet.WALLPAPER_I18N['zh-CN'].worldBlinds, '宣纸朱砂');
+  assert.equal(win.__agPrismDockSpecimen.__agSwissWrapped, true, 'Specimen must be wrapped in Swiss mode');
+  dockOverrides.dispose(win);
+  assert.equal(dockCjk.packs['zh-CN'].dockTitle, origDockTitle, 'Dispose must restore upstream Dock zh-CN title');
+  assert.equal(dockLatin.packs.en.dockTitle, origEnTitle, 'Dispose must restore upstream Dock en title');
+  assert.equal(win.__agPrismDockSpecimen, dockSpec, 'Dispose must restore original frozen Specimen object');
 
   suite.dispose(doc, win);
 });
@@ -541,12 +559,17 @@ test('5. Swiss Traditional-Color presets completely replace Obsidian Theme Galle
   assert.equal(dockSlotCalls[0].opt, undefined, 'Same-polarity preset switch must not suppress Dock rerender');
   delete win.__agPrismToggleTheme;
 
-  const dockCjk = require(path.join(ROOT, 'vendor', 'prism-dock', 'dock-i18n-cjk.js')).packs['zh-CN'];
+  const dockOverrides2 = require(path.join(ROOT, 'src', 'runtime', 'swiss-dock-overrides.js'));
+  const dockI18nObj = require(path.join(ROOT, 'vendor', 'prism-dock', 'dock-i18n-cjk.js'));
+  win.__agPrismDockI18n = dockI18nObj;
+  dockOverrides2.sync(win, true);
+  const dockCjk = dockI18nObj.packs['zh-CN'];
   assert.equal(dockCjk.wpWorldCaustics, '玄墨勃艮第');
   assert.equal(dockCjk.wpWorldBlinds, '宣纸朱砂');
   assert.equal(dockCjk.wpWorldMica, '宋瓷青釉');
   assert.equal(dockCjk.wpWorldFacets, '松烟赭石');
   assert.equal(dockCjk.wpWorldMeridian, '花青银朱');
+  dockOverrides2.dispose(win);
 
   const schema = require(path.join(ROOT, 'src', 'config', 'schema.cjs'));
   assert.equal(schema.DEFAULT_CONFIG.homeRipple, false);
