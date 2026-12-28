@@ -27,7 +27,7 @@ let dead=0,fold=0,bar=0,sty=0,crd=0,cKey='',mH=0,offs=[],stamps=DEF.slice(),lG=0
 const mk=(t,c,p,x)=>{const e=D.createElement(t);c&&(e.className=c);x!=null&&(e.textContent=''+x);p&&p.appendChild(e);return e},dv=(c,p,x)=>mk('div',c,p,x),spn=(c,p,x)=>mk('span',c,p,x),bt=(c,p,x)=>{const b=mk('button',c,p,x);b.type='button';return b};
 const de=()=>D?.documentElement,rtEl=()=>D&&(D.body||de()),qa=(r,s)=>r?.querySelectorAll?.(s)||[],tl=()=>W?.__agPrismTelemetry||G.__agPrismTelemetry,mb=()=>W?.__agPrismMetricsBridge||G.__agPrismMetricsBridge;
 const own=e=>(sa(e,'data-ag-swiss-sb-owned','1'),e),setH=(e,h)=>{e.hidden=!!h;h?sa(e,'hidden',''):ra(e,'hidden')};
-const rpc=(a,data={})=>{const b=O.repoBridge||W?.__agPrismRepoBridge,p={action:'studio.'+a,input:{...data}};return fn(b)?pR(b(p)):b?.call?pR(b.call(p)):pR({ok:!1,reason:'repo_bridge_unavailable'})};
+const rpc=(a,data={})=>{const b=O.repoBridge||W?.__agPrismRepoBridge,p={action:'studio.'+a,input:{...data}};return pR().then(()=>fn(b)?b(p):b?.call?b.call(p):{ok:!1,reason:'repo_bridge_unavailable'}).catch(e=>({ok:!1,reason:''+(e?.message||e)}))};
 const clip=(s,m=2400)=>{let x=''+(s||'');try{while(JSON.stringify(x).length>m)x=x.slice(0,max(0,(x.length*.8|0)-1))}catch{return x.slice(0,600)}return x};
 const copy=async x=>{if(!x)return!1;try{if(W?.navigator?.clipboard?.writeText){await W.navigator.clipboard.writeText(x);return!0}}catch{}return!!sf(()=>{const a=D?.execCommand&&mk('textarea','',rtEl());if(!a)return;a.value=x;a.select?.();const r=!!D.execCommand('copy');a.remove?.();return r})};
 const fEd=()=>O.findEditor?.()||D?.querySelector?.(`[${DT}="agent-input-box"] textarea,[${DT}="agent-input-box"] [contenteditable="true"],[data-lexical-editor="true"]`),isI=e=>e.tagName=='TEXTAREA'||e.tagName=='INPUT';
@@ -114,8 +114,8 @@ if(!up(sty)){sty=D.getElementById?.(CID)||own(mk('style','',D.head||rtEl()||host
 up(bar)&&bar.remove();
 bar=own(mk('aside','ag-sb',rtEl()||host.parentNode||host));bar.id=BID;sa(bar,DT,BID);sa(bar,'data-collapsed',fold?'1':'0');
 mH=host;sa(de(),RA,'1');sSW();bBr();
-const top=dv(C+'top',bar);spn(C+'ttl',top,fold?'工具':'瑞士工具栏');
-const fb=bt(C+'fold',top,fold?'‹':'›');fb.title=fold?'展开':'收起';sa(fb,DA,'toggle-fold');onB(fb,()=>{fold=!fold;cC();rB()});
+const top=dv(C+'top',bar),ttl=spn(C+'ttl',top,fold?'工具':'瑞士工具栏');
+const fb=bt(C+'fold',top,fold?'‹':'›');fb.title=fold?'展开':'收起';sa(fb,DA,'toggle-fold');onB(fb,()=>{fold=!fold;cC();if(up(bar)){sa(bar,'data-collapsed',fold?'1':'0');ttl.textContent=fold?'工具':'瑞士工具栏';fb.textContent=fold?'‹':'›';fb.title=fold?'展开':'收起'}else rB()});
 const body=dv(C+'body',bar),sec=(k,c)=>{const s=dv(C+'sec',body);sa(s,'data-sb-sec',k);spn(C+'cap',s,c);return s};
 const sTel=sec(TM,'额度 · FLOW'),mkM=(k,l,ac,f,wb)=>{const b=bt(C+'m',sTel);sa(b,'data-sb-tel',k);b.style?.setProperty?.('--ac',acV(ac));const r=spn(C+'mr',b);spn(C+'mk',r,l);const v=spn(C+'mv',r,'—'),fl=wb?mk('i','',spn(C+'trk',b)):null;onB(b,f);return{b,v,f:fl}},oT=()=>oTC();
 tR=[mkM('ctx','上下文','b',oT,1),mkM('five','5h 额','z',oT),mkM('week','周额','z',oT),mkM('flow','Flow','h',()=>void rFQ())];

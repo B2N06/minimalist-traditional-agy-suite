@@ -28,10 +28,17 @@ export function parseAllocatorArgs(argv) {
     else if (a === '--hygiene') opts.mode = 'hygiene';
     else if (a === '--force') opts.force = true;
     else if (a === '--skip-locked') opts.skipLocked = true;
+    else if (a === '--clean-cache') opts.cleanCache = true;
     else if (a === '--json') opts.json = true;
-    else if (a === '--stamps') opts.stampsPath = argv[++i] || process.cwd();
-    else if (a === '--manifest') opts.backupManifest = argv[++i] || '';
-    else if (a === '--help' || a === '-h') opts.mode = 'help';
+    else if (a === '--stamps') {
+      const next = argv[i + 1];
+      if (!next || next.startsWith('--')) throw new Error('Option --stamps requires a directory path');
+      opts.stampsPath = argv[++i];
+    } else if (a === '--manifest') {
+      const next = argv[i + 1];
+      if (!next || next.startsWith('--')) throw new Error('Option --manifest requires a file path');
+      opts.backupManifest = argv[++i];
+    } else if (a === '--help' || a === '-h') opts.mode = 'help';
     else throw new Error(`Unknown argument: ${a}`);
   }
   return opts;
@@ -73,7 +80,7 @@ function main() {
       : { ok: true, mode: 'dry-run', applied: false, plan: planLibraryAllocation({ force: cli.force }) };
   const hygiene =
     cli.mode === 'apply'
-      ? cleanOrphanIndexedDbCaches({ dryRun: true })
+      ? cleanOrphanIndexedDbCaches({ dryRun: !cli.cleanCache })
       : { ok: true, mode: 'dry-run', scan: scanOrphanIndexedDbCaches() };
 
   const out = { allocator: alloc, hygiene };

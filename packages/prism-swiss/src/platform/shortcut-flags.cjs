@@ -80,6 +80,45 @@ function hasRemoteDebuggingPortSwitch(commandLine) {
   return false;
 }
 
+// 引号感知线性扫描检测命令行是否携带 --remote-debugging-pipe 开关
+function hasRemoteDebuggingPipeSwitch(commandLine) {
+  const raw = String(commandLine || '');
+  if (!raw) return false;
+  const tokens = tokenizeCommandArguments(raw);
+  for (const tok of tokens) {
+    const low = tok.value.toLowerCase();
+    if (!low || /\s/.test(low)) continue;
+    if (low === '--remote-debugging-pipe' || low.startsWith('--remote-debugging-pipe=')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// 引号感知线性提取 --remote-debugging-port=N 或 --remote-debugging-port N 的整数端口（0..65535，遵循 Chromium 最后一项覆盖语义，区分 0 与 null）
+function extractRemoteDebuggingPort(commandLine) {
+  const raw = String(commandLine || '');
+  if (!raw) return null;
+  const tokens = tokenizeCommandArguments(raw);
+  let lastValid = null;
+  for (let i = 0; i < tokens.length; i++) {
+    const low = tokens[i].value.toLowerCase();
+    if (!low || /\s/.test(low)) continue;
+    let numStr = '';
+    if (low.startsWith(`${CDP_SWITCH_PREFIX}=`)) {
+      numStr = tokens[i].value.slice(CDP_SWITCH_PREFIX.length + 1).trim();
+    } else if (low === CDP_SWITCH_PREFIX && i + 1 < tokens.length) {
+      numStr = tokens[i + 1].value.trim();
+    } else {
+      continue;
+    }
+    if (!/^\d{1,5}$/.test(numStr)) continue;
+    const n = Number.parseInt(numStr, 10);
+    if (Number.isInteger(n) && n >= 0 && n <= 65535) lastValid = n;
+  }
+  return lastValid;
+}
+
 // 无损追加 --remote-debugging-port=0（若已含任意 --remote-debugging-port 则原样保留）
 function appendCdpFlagToArguments(rawArgs) {
   const orig = String(rawArgs || '');
@@ -166,6 +205,8 @@ function isMainAntigravityProcessSignature(imageName, commandLine = '') {
     normCmd.includes('language_server') ||
     normCmd.includes('sidecar_sdk') ||
     normCmd.includes('register_loader.js') ||
+    normCmd.includes('sidecars/daemon/boot.mjs') ||
+    normCmd.includes('/daemon/boot.mjs') ||
     normCmd.includes('sidecars/daemon/main.mjs') ||
     normCmd.includes('/daemon/main.mjs') ||
     normCmd.includes('/watch.js') ||
@@ -214,6 +255,8 @@ module.exports = {
   PATCHED_SHORTCUTS_FILENAME,
   tokenizeCommandArguments,
   hasRemoteDebuggingPortSwitch,
+  hasRemoteDebuggingPipeSwitch,
+  extractRemoteDebuggingPort,
   appendCdpFlagToArguments,
   stripCdpFlagFromArguments,
   isAntigravityShortcutTarget,

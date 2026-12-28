@@ -32,6 +32,12 @@ export const STAMP_CATALOG = Object.freeze({
     { id: 'brief-summary', label: '进展提炼', accent: 'zhuqing', prompt: '请将当前工作区近期交付与未完结事项提炼为一页可执行摘要。' },
     { id: 'handoff-sync', label: '交接续接', accent: 'zheshi', prompt: '请读取或更新当前工作区 HANDOFF.md，确认断点并列出下一步行动。' },
   ],
+  'science-lab': [
+    { id: 'lit-check', label: '文献核验', accent: 'huaqing', prompt: '请检索相关最新一手文献与权威参考，逐条核验方法学假设与统计结论。' },
+    { id: 'exp-log', label: '实验复盘', accent: 'zhuqing', prompt: '请整理本轮实验参数、对照组指标与误差来源，生成可复现记录。' },
+    { id: 'data-audit', label: '数据校验', accent: 'burgundy', prompt: '请检查数据处理脚本的边界条件、单位换算与异常值处理是否存在静默偏差。' },
+    { id: 'handoff-now', label: '交接归档', accent: 'zheshi', prompt: '请更新 HANDOFF.md（<=80 行、零密钥）记录实验断点与下阶段验证计划。' },
+  ],
   general: [
     { id: 'prompt-guide', label: '提示词导读', accent: 'burgundy', prompt: '请优化当前任务提示词，并给出关键背景概念与执行前注意事项。' },
     { id: 'plan-slice', label: '切片规划', accent: 'huaqing', prompt: '请将当前需求拆解为可独立验证的最小垂直切片，并明确验收门禁。' },

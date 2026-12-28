@@ -664,6 +664,17 @@ test('场景 6: dryRun 100% 零写盘预览、backup-manifest.json 二进制快�
   assert.equal(fs.readFileSync(lnk2).equals(origBuf2), true, 'Target .lnk must remain untouched on tampered snapshot');
 });
 
+test('场景 8: hasRemoteDebuggingPipeSwitch 与 extractRemoteDebuggingPort 严格兼容上游 v1.1.3 守护进程诊断契约', () => {
+  assert.equal(shortcutFlags.hasRemoteDebuggingPipeSwitch('Antigravity.exe --remote-debugging-pipe'), true);
+  assert.equal(shortcutFlags.hasRemoteDebuggingPipeSwitch('Antigravity.exe --remote-debugging-pipe=1'), true);
+  assert.equal(shortcutFlags.hasRemoteDebuggingPipeSwitch('Antigravity.exe --note="--remote-debugging-pipe"'), false);
+  assert.equal(shortcutFlags.extractRemoteDebuggingPort('Antigravity.exe --remote-debugging-port=0'), 0);
+  assert.equal(shortcutFlags.extractRemoteDebuggingPort('Antigravity.exe --remote-debugging-port=9222'), 9222);
+  assert.equal(shortcutFlags.extractRemoteDebuggingPort('Antigravity.exe --remote-debugging-port 57733'), 57733);
+  assert.equal(shortcutFlags.extractRemoteDebuggingPort('Antigravity.exe --remote-debugging-port=99999'), null);
+  assert.equal(shortcutFlags.extractRemoteDebuggingPort('Antigravity.exe --note="--remote-debugging-port=9222"'), null);
+});
+
 test('卫生与合规自检: Task 2a 修改文件满足 NOTICE §1(c)、0 BOM、0 CRLF、<=800 行 / <=40KB 与 0 AV 高敏特征', () => {
   const modifiedPrismFiles = [
     'src/platform/shortcut-flags.cjs',

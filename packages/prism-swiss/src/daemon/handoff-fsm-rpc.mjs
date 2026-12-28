@@ -86,30 +86,18 @@ export function inspectGeminiExe(fsApi, opts = {}) {
   if (path.basename(abs).toLowerCase() !== 'gemini.exe') {
     return { installed: false, exePath: '', reason: 'invalid_gemini_exe' };
   }
-  const { root: pRoot } = path.parse(abs);
-  const segs = abs.slice(pRoot.length).split(path.sep).filter(Boolean);
-  let cur = pRoot;
-  let st = null;
+  const { root: pRoot } = path.parse(abs), segs = abs.slice(pRoot.length).split(path.sep).filter(Boolean);
+  let cur = pRoot, st = null;
   for (let i = 0; i < segs.length; i++) {
     cur = path.join(cur, segs[i]);
-    try {
-      st = fsApi.lstatSync(cur);
-    } catch (e) {
-      return { installed: false, exePath: '', reason: e?.code === 'ENOENT' ? 'gemini_not_installed' : 'gemini_stat_failed' };
-    }
-    if (st.isSymbolicLink()) return { installed: false, exePath: '', reason: 'gemini_symlink_rejected' };
-    if (i < segs.length - 1 && !st.isDirectory()) return { installed: false, exePath: '', reason: 'gemini_symlink_rejected' };
+    try { st = fsApi.lstatSync(cur); } catch (e) { return { installed: false, exePath: '', reason: e?.code === 'ENOENT' ? 'gemini_not_installed' : 'gemini_stat_failed' }; }
+    if (st.isSymbolicLink() || (i < segs.length - 1 && !st.isDirectory())) return { installed: false, exePath: '', reason: 'gemini_symlink_rejected' };
   }
-  if (!st || !st.isFile()) return { installed: false, exePath: '', reason: 'gemini_not_file' };
+  if (!st?.isFile()) return { installed: false, exePath: '', reason: 'gemini_not_file' };
   try {
     const real = fsApi.realpathSync(abs);
-    if (path.basename(real).toLowerCase() !== 'gemini.exe') {
-      return { installed: false, exePath: '', reason: 'invalid_gemini_exe' };
-    }
-    return { installed: true, exePath: real, reason: 'ok' };
-  } catch {
-    return { installed: false, exePath: '', reason: 'gemini_realpath_failed' };
-  }
+    return path.basename(real).toLowerCase() === 'gemini.exe' ? { installed: true, exePath: real, reason: 'ok' } : { installed: false, exePath: '', reason: 'invalid_gemini_exe' };
+  } catch { return { installed: false, exePath: '', reason: 'gemini_realpath_failed' }; }
 }
 
 function buildEscapeBrief(root, hSnap, nowAt, rawInput = {}) {
@@ -136,6 +124,7 @@ function buildEscapeBrief(root, hSnap, nowAt, rawInput = {}) {
 function makeFsApi(opts = {}) {
   const b = opts.fs && typeof opts.fs === 'object' ? opts.fs : fs;
   return {
+    existsSync: b.existsSync || fs.existsSync,
     lstatSync: b.lstatSync || fs.lstatSync,
     realpathSync: b.realpathSync || fs.realpathSync,
     readFileSync: b.readFileSync || fs.readFileSync,
@@ -204,7 +193,8 @@ export function resolveAllowedWorkspaceRoots(upd, opts = {}, rawInput = {}) {
     if (!rawList.length) {
       try { const g = typeof upd?.resolveGitRepoDir === 'function' ? upd.resolveGitRepoDir() : null; if (g) rawList.push(g); } catch {}
       if (typeof upd?.gitRepoDir === 'string' && upd.gitRepoDir.trim()) rawList.push(upd.gitRepoDir);
-      if (typeof upd?.rootDir === 'string' && upd.rootDir.trim()) rawList.push(upd.rootDir);
+      const rd = typeof upd?.rootDir === 'string' ? upd.rootDir.trim() : '';
+      if (rd && !(fsApi.existsSync?.(path.join(rd, 'plugin.json')) && fsApi.existsSync?.(path.join(rd, 'cdp.js')))) rawList.push(rd);
     }
   }
   const seen = new Set(), out = [];

@@ -129,13 +129,14 @@ const GFLOW_DIRECT_WIRE_PY = [
   '        except ValueError:',
   '            total_sec = 18.0',
   '        req_sec = max(1.5, total_sec - 2.0)',
+  '        async def _send_wire():',
+  '            async with httpx.AsyncClient(follow_redirects=False, trust_env=True, proxy=_resolve_proxy(), timeout=httpx.Timeout(req_sec, connect=min(6.0, req_sec)), cookies=CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))) as client:',
+  '                tokens = await flow_wire.shell_tokens(client, profile_dir, headers, "nzlxg")',
+  '                req = flow_wire.build_rpc_request("nzlxg", tokens, headers)',
+  '                return await client.send(req)',
   '        try:',
-  '            async with asyncio.timeout(total_sec):',
-  '                async with httpx.AsyncClient(follow_redirects=False, trust_env=True, proxy=_resolve_proxy(), timeout=httpx.Timeout(req_sec, connect=min(6.0, req_sec)), cookies=CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))) as client:',
-  '                    tokens = await flow_wire.shell_tokens(client, profile_dir, headers, "nzlxg")',
-  '                    req = flow_wire.build_rpc_request("nzlxg", tokens, headers)',
-  '                    resp = await client.send(req)',
-  '        except (httpx.RequestError, TimeoutError, ValueError, ImportError):',
+  '            resp = await asyncio.wait_for(_send_wire(), timeout=total_sec)',
+  '        except (httpx.RequestError, asyncio.TimeoutError, TimeoutError, ValueError, ImportError):',
   '            raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.NETWORK) from None',
   '        if 300 <= resp.status_code < 400: raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.REDIRECT)',
   '        if resp.status_code == 400: raise flow_wire.WireReadUnavailable(flow_wire.WireFallbackReason.HTTP_400)',
@@ -213,8 +214,9 @@ export function readLocalGflowCreditsWire(gflowBin, opts = {}) {
     const pythonBin = opts.pythonPath !== undefined ? opts.pythonPath : resolveSiblingPythonForGflow(gflowBin, fsApi);
     const useDirectWire = Boolean(pythonBin && fsApi.existsSync(pythonBin));
     const hasGflowBin = Boolean(gflowBin && fsApi.existsSync(gflowBin));
-    if (!useDirectWire && !hasGflowBin) {
-      resolve({ ok: false, status: 'missing', reason: 'gflow_not_found', credits: null });
+    const allowCliFallback = Boolean(typeof opts.spawn === 'function' || opts.allowCliFallback === true);
+    if (!useDirectWire && (!hasGflowBin || !allowCliFallback)) {
+      resolve({ ok: false, status: hasGflowBin ? 'unavailable' : 'missing', reason: hasGflowBin ? 'python_wire_unavailable' : 'gflow_not_found', credits: null });
       return;
     }
     let settled = false;

@@ -291,7 +291,9 @@
 
     const renderDetailView = (wrap, tid) => {
       const cfg = getCfg(), isDark = resolveDark(ctx, cfg);
-      const theme = SWISS_THEMES.find((t) => t.id === tid) || SWISS_THEMES[0];
+      const theme = tid === 'classic'
+        ? (SWISS_THEMES.find((t) => t.matches(cfg, isDark)) || SWISS_THEMES[0])
+        : (SWISS_THEMES.find((t) => t.id === tid) || SWISS_THEMES[0]);
       const isAct = theme.matches(cfg, isDark);
       const titleText = tid === 'classic' ? tL('classicName') : tL(theme.nameKey);
       const acts = [];

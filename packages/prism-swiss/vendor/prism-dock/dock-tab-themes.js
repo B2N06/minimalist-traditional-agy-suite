@@ -32,8 +32,8 @@ function render(ct,x){
 const SR='themeId|0||appThemeId|swiss traditional theme xuanmo xuanzhi songci jiaocha host;palette|2|classic|appPalette|swiss obsidian warm host palette xuanmo xuanzhi;darkAuraStyle|2|classic|appDarkAuraStyle|swiss grid square style prism neon;darkAura|2|classic|appDarkAura|swiss square motion activity;lightPreset|2|classic|appLightPreset|xuanzhi songci crystal alabaster light paper;accentTone|2|classic|appAccentTone|burgundy huaqing xueqing ochre mono accent;cornerStyle|2|classic|appCornerStyle|swiss radius corner sharp soft;logoInk|2|classic|appLogoInk|swiss brand logo ink accent'.split(';');
 function getSearchItems(x){
   const s=[tx(x,'tabThemes'),tx(x,'appAstraTitle'),tx(x,'appThemeClassic','Swiss Traditional'),tx(x,'appThemeClassic','Swiss Traditional')],c=gC(x);
-  const ov=String(c.themeOverride||''),st=x?.state||{},lt=(ov==='light'||ov==='dark'?ov:(st.resolvedTheme||st.theme||dEl(x)?.getAttribute?.('data-ag-cs-theme')))==='light';
-  return SR.map((r)=>r.split('|')).filter(([k])=>(k==='astraSynergy'?hasA(x):k==='lightPreset'?lt:(k==='darkAuraStyle'||k==='darkAura')?!lt:!0)).map(([k,i,sub,tk,kw])=>{
+  const ov=String(c.themeOverride||''),st=x?.state||{},lt=(ov==='light'||ov==='dark'?ov:(st.resolvedTheme||st.theme||dEl(x)?.getAttribute?.('data-ag-cs-theme')))==='light',sw=(c.palette||'obsidian')!=='host';
+  return SR.map((r)=>r.split('|')).filter(([k])=>(k==='astraSynergy'?hasA(x):k==='lightPreset'?lt:(k==='darkAuraStyle'||k==='darkAura')?(!lt||sw):!0)).map(([k,i,sub,tk,kw])=>{
     const l=tx(x,tk),si=+i===1?'themes-astra-synergy':(+i===2?'classic-colors':'themes-pack');
     return{id:'themes:'+k,key:k,fieldId:k,tab:'themes',...(sub?{subtab:sub,subTab:sub}:null),sectionId:si,section:si,sectionLabel:s[+i],title:l,label:l,collapsed:!1,keywords:kw.split(' ')};
   });

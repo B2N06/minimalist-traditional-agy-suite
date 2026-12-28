@@ -47,7 +47,7 @@ const ADDON_CHANNEL_SPECS = Object.freeze([
       'ambientIntensity', 'darkAura', 'darkAuraStyle', 'motionLevel',
       'performanceMode', 'ignoreReducedMotion', 'homeLayout', 'promptEnhancer',
       'features', 'hiddenDockTabs', 'contextGuard', 'compactThreshold',
-      'telemetryModule', 'telemetryQuotaMode', 'hostLocalization', 'language',
+      'telemetryModule', 'telemetryQuotaMode', 'hostLocalization', 'language', 'lang',
     ],
     files: [
       'src/runtime/swiss-safe-fallback.js',
@@ -55,6 +55,7 @@ const ADDON_CHANNEL_SPECS = Object.freeze([
       'src/runtime/swiss-kinetic.js',
       'src/runtime/swiss-chat-bg.js',
       'src/runtime/swiss-sidebar-folder-motion.js',
+      'src/runtime/swiss-apple-motion.js',
       'src/runtime/swiss-v243-compat.js',
       'src/runtime/swiss-settings-suite.js',
       'src/runtime/swiss-brand-runtime.js',
@@ -64,7 +65,7 @@ const ADDON_CHANNEL_SPECS = Object.freeze([
     mountGlobal: '__agPrismSwissSuite',
     respectSkippedByLiveCfg: true,
     tracksSkippedNonHost: false,
-    budgetBytes: 128 * 1024,
+    budgetBytes: 160 * 1024,
     probeLines: stdProbe(
       'hasSwissSuite',
       'swissSuiteCodeHash',
@@ -82,7 +83,7 @@ const ADDON_CHANNEL_SPECS = Object.freeze([
       if (cfg?.palette === 'host') return 'off';
       const hidden = String(cfg?.hiddenDockTabs || '').split(',').map((s) => s.trim());
       const aiOn = cfg?.features?.ai === false || hidden.includes('ai') ? 0 : 1;
-      return `on:${String(cfg?.palette || 'obsidian')}:${String(cfg?.themeOverride || 'auto')}:${String(cfg?.lightPreset || 'crystal')}:${String(cfg?.accentTone || 'follow')}:${String(cfg?.motionLevel || 'ultra')}:${cfg?.ignoreReducedMotion ? 1 : 0}:${cfg?.promptEnhancer === 'on' || cfg?.promptEnhancer === true ? 1 : 0}:${aiOn}:${cfg?.contextGuard === 'on' || cfg?.contextGuard === true ? 1 : 0}:${String(cfg?.compactThreshold || '80')}:${String(cfg?.telemetryModule || 'auto')}:${String(cfg?.telemetryQuotaMode || 'both')}:${String(cfg?.hostLocalization || 'auto')}:${resolveChannelLocaleSig(cfg)}`;
+      return `on:${String(cfg?.palette || 'obsidian')}:${String(cfg?.themeOverride || 'auto')}:${String(cfg?.lightPreset || 'crystal')}:${String(cfg?.accentTone || 'follow')}:${String(cfg?.cornerStyle || 'balanced')}:${String(cfg?.ambientIntensity ?? '70')}:${String(cfg?.darkAura || 'balanced')}:${String(cfg?.darkAuraStyle || 'prism')}:${String(cfg?.motionLevel || 'ultra')}:${String(cfg?.performanceMode || 'balanced')}:${cfg?.ignoreReducedMotion ? 1 : 0}:${String(cfg?.homeLayout || 'studio')}:${cfg?.promptEnhancer === 'on' || cfg?.promptEnhancer === true ? 1 : 0}:${aiOn}:${cfg?.contextGuard === 'on' || cfg?.contextGuard === true ? 1 : 0}:${String(cfg?.compactThreshold || '80')}:${String(cfg?.telemetryModule || 'auto')}:${String(cfg?.telemetryQuotaMode || 'both')}:${String(cfg?.hostLocalization || 'auto')}:${resolveChannelLocaleSig(cfg)}`;
     },
   }),
 ]);

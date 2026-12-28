@@ -138,10 +138,9 @@
     const colorItems = [
       sR('palette', 'appPalette', isDark ? 'host obsidian:obs warm' : 'host obsidian:obs'),
       showPalHint ? K.mk(ctx, 'p', { class: 'ctrl-desc', text: tx('appPaletteHostHint', 'Minimalist Traditional-Color Suite active; switch to Host Native to use Antigravity built-in themes'), 'data-testid': 'prism-palette-host-hint' }) : null,
-      isDark
-        ? sR('darkAuraStyle', 'appDarkAuraStyle', 'prism neon', wpOn ? { disabled: true } : null)
-        : sR('lightPreset', 'appLightPreset', 'crystal:crys alabaster:alab'),
-      isDark ? sR('darkAura', 'appDarkAura', 'subtle balanced:bal vivid', wpOn ? { disabled: true } : null) : null,
+      !isDark ? sR('lightPreset', 'appLightPreset', 'crystal:crys alabaster:alab') : null,
+      (isDark || showPalHint) ? sR('darkAuraStyle', 'appDarkAuraStyle', 'prism neon', wpOn ? { disabled: true } : null) : null,
+      (isDark || showPalHint) ? sR('darkAura', 'appDarkAura', 'subtle balanced:bal vivid', wpOn ? { disabled: true } : null) : null,
       sR('accentTone', 'appAccentTone', 'follow cobalt iris amber mono'),
     ];
     const sec1 = K.section(ctx, {
@@ -203,8 +202,8 @@
     + '.pd-detail-body,.pd-classic-detail{display:flex;flex-direction:column;gap:12px;min-width:0}'
     + '.pd-classic-detail .swiss-hero-band{padding:0!important;margin:0!important;border:0!important}'
     + '.pd-classic-detail .dock-group{margin:0!important}'
-    + ':host([data-motion="off"]) .pd-theme-gallery,:host([data-motion="off"]) .pd-theme-gallery *{animation:none!important;transition:none!important}'
-    + '@media (prefers-reduced-motion:reduce){.pd-theme-gallery,.pd-theme-gallery *{animation:none!important;transition:none!important}}';
+    + ':host([data-motion="off"]) :is(.pd-theme-gallery,.pd-theme-card,.pd-theme-active-chev){animation:none!important;transition:none!important}'
+    + '@media (prefers-reduced-motion:reduce){:host(:not([data-ignore-rm="1"])) :is(.pd-theme-gallery,.pd-theme-card,.pd-theme-active-chev){animation:none!important;transition:none!important}}';
 
   const KEYS = 'secTitle|classicName|classicTag|extTag|activeBadge|builtinBadge|previewBadge|enableBtn|enableThisBtn|backAll|colorsSec|shapeSec|swXuanmoName|swXuanmoTag|swXuanzhiName|swXuanzhiTag|swSongciName|swSongciTag|swJiaochaName|swJiaochaTag|swHostName|swHostTag'.split('|');
   const ROWS = {

@@ -20,17 +20,17 @@
   const MAX_ANIM_ROWS = 12;
   const MAX_GHOST_ROWS = 10;
 
-  const SC = 'html[data-ag-cs-style]:not(#_):not([data-ag-cs-palette="host"]):not([data-ag-cs-motion="off"]):not([data-ag-cs-battery-saving="1"]):not([data-ag-swiss-safe-mode="1"])';
+  const SC = 'html[data-ag-cs-style]:not(#_):not([data-ag-cs-palette="host"]):not([data-ag-cs-motion="off"]):not([data-ag-cs-perf-mode="performance"]):not([data-ag-cs-battery-saving="1"]):not([data-ag-swiss-safe-mode="1"])';
   const RM = 'html[data-ag-cs-style]:not([data-ag-cs-palette="host"]):not([data-ag-cs-ignore-rm="1"])';
   const CSS =
     `${SC} :is(${PROJ_BTN},${PLUG_BTN}) svg{transition:transform 280ms ${CHV_EASE}!important}` +
-    `${SC} ${PROJ_BTN}{transition:transform 140ms cubic-bezier(0.22,1,0.36,1)}` +
-    `${SC} ${PROJ_BTN}:active{transform:scale(0.988)}` +
+    `${SC} ${PROJ_BTN}{transition:scale 240ms cubic-bezier(0.22,1,0.36,1)}` +
+    `${SC} ${PROJ_BTN}:not(:disabled):not([aria-disabled="true"]):active{scale:0.986}` +
     `.${GHOST_CLS}{position:absolute;left:0;right:0;pointer-events:none!important;overflow:hidden;z-index:0;contain:layout style}` +
     `.${GHOST_CLS} *{pointer-events:none!important}` +
     '@media (prefers-reduced-motion:reduce){' +
     `${RM} :is(${PROJ_BTN},${PLUG_BTN}) svg,${RM} ${PROJ_BTN}{transition:none!important}` +
-    `${RM} ${PROJ_BTN}:active{transform:none!important}}`;
+    `${RM} ${PROJ_BTN}:active{scale:none!important}}`;
 
   const ACT = new WeakMap();
   const sf = (fn) => { try { return fn(); } catch { return undefined; } };
@@ -150,6 +150,8 @@
     let scrollEl = null;
     let scrollBaseTop = 0;
     let scrollArmed = false;
+    let armRaf1 = 0;
+    let armRaf2 = 0;
     let pendingKey = null;
 
     const getMotionMode = () => {
@@ -158,6 +160,7 @@
       if (ga(h, 'data-ag-cs-palette') === 'host') return 'off';
       if (ga(h, 'data-ag-swiss-safe-mode') === '1') return 'off';
       if (ga(h, 'data-ag-cs-battery-saving') === '1') return 'off';
+      if (ga(h, 'data-ag-cs-perf-mode') === 'performance') return 'off';
       const m = ga(h, 'data-ag-cs-motion') || 'standard';
       if (m === 'off') return 'off';
       if (ga(h, 'data-ag-cs-ignore-rm') !== '1') {
@@ -196,6 +199,8 @@
     const cancelActive = () => {
       generation += 1;
       pendingKey = null;
+      if (armRaf1) { sf(() => win.cancelAnimationFrame?.(armRaf1)); armRaf1 = 0; }
+      if (armRaf2) { sf(() => win.cancelAnimationFrame?.(armRaf2)); armRaf2 = 0; }
       detachScrollCancel();
       for (const a of activeAnims) sf(() => a.cancel());
       activeAnims = [];
@@ -247,7 +252,7 @@
             scrollArmed = true;
           }
         };
-        if (isFn(win.requestAnimationFrame)) win.requestAnimationFrame(() => win.requestAnimationFrame(arm));
+        if (isFn(win.requestAnimationFrame)) armRaf1 = win.requestAnimationFrame(() => { armRaf1 = 0; armRaf2 = win.requestAnimationFrame(() => { armRaf2 = 0; arm(); }); });
         else arm();
       }
       const finish = () => { if (token === generation) cancelActive(); };
@@ -514,7 +519,6 @@
 
     const onCancelEv = () => { if (!destroyed) cancelActive(); };
 
-    ensureStyle();
     win.addEventListener?.('click', onClick, true);
     win.addEventListener?.('keydown', onKeyDown, true);
     win.addEventListener?.('resize', onCancelEv, true);
@@ -530,6 +534,7 @@
       }
       ensureStyle();
     };
+    sync();
 
     const destroy = () => {
       if (destroyed) return;

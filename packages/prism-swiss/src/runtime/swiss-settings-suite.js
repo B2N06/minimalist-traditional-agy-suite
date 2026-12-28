@@ -86,7 +86,7 @@
 
   const SEC = 'html[data-ag-cs-style]:not(#_) #ag-cs-settings-sec[data-ag-swiss-suite="1"]';
   const CARD_ACC = [['cobalt','#35566B','#6B9AB8'],['iris','#5B4B7A','#9F8EC4'],['amber','#87562B','#D49B6A'],['mono','#5E584F','#8C857A']]
-    .map(([k,l,d])=>`.ag-swiss-suite-card[data-sw-ac="${k}"]{--sw-ac:${l}}html[data-ag-cs-theme="dark"] .ag-swiss-suite-card[data-sw-ac="${k}"],:host([data-theme="dark"]) .ag-swiss-suite-card[data-sw-ac="${k}"]{--sw-ac:${d}}`).join('');
+    .map(([k,l,d])=>`.ag-swiss-suite-card[data-sw-ac="${k}"]{--sw-ac:${l}}html[data-ag-cs-theme="dark"] .ag-swiss-suite-card[data-sw-ac="${k}"],:host([data-theme="dark"]) .ag-swiss-suite-card[data-sw-ac="${k}"]{--sw-ac:${d};--sw-on:#141312}`).join('');
   const TONE_DOTS = [['follow','#7A2432'],['cobalt','#35566B'],['iris','#5B4B7A'],['amber','#87562B'],['mono','#5E584F']]
     .map(([k,c])=>`${SEC} .ag-cs-tone-dot[data-tone="${k}"]{background:${c}!important}`).join('');
   const SUITE_CSS = (
@@ -104,7 +104,7 @@
     '$C-sub,.ag-swiss-status{font-size:11px;color:$M}$C-presets,.ag-swiss-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}' +
     '$C-pills,.ag-swiss-row-act{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}' +
     '.ag-swiss-btn{appearance:none;height:26px;padding:0 10px;border-radius:2px;border:1px solid $B;background:var(--ag-cs-pill-bg,transparent);color:$P;font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap}' +
-    '.ag-swiss-btn:hover{border-color:var(--sw-ac)}.ag-swiss-btn[data-active="1"]{background:var(--sw-ac);border-color:var(--sw-ac);color:var(--sw-on);font-weight:600}' +
+    '.ag-swiss-btn:hover{border-color:var(--sw-ac)}.ag-swiss-btn:focus-visible{outline:2px solid var(--sw-ac);outline-offset:1px}.ag-swiss-btn[data-active="1"]{background:var(--sw-ac);border-color:var(--sw-ac);color:var(--sw-on);font-weight:600}' +
     '$C-rows{display:flex;flex-direction:column;border-top:1px solid $B}.ag-swiss-row{gap:10px;padding:8px 0;border-bottom:1px solid $B}.ag-swiss-row:last-child{border-bottom:0;padding-bottom:2px}' +
     '.ag-swiss-row-meta{display:flex;flex-direction:column;gap:2px;min-width:180px;flex:1}.ag-swiss-row-t{font-size:12.5px;font-weight:600;color:$P}.ag-swiss-row-d{font-size:11px;color:$M;line-height:1.4}' +
     '.ag-swiss-badge{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:2px;border:1px solid $B;font-size:11px;font-weight:600;color:#35566B}' +
@@ -200,8 +200,9 @@
     let reg = mp[rk];
     if (!reg) {
       const m = new Map();
+      let inD = 0;
       reg = mp[rk] = { m, prev: win[rk], disp: null };
-      reg.disp = (rid, r) => { const e = m.get(Number(rid)); if (e) { m.delete(Number(rid)); clearTimeout(e.tm); e.ok(r); return; } if (isFn(reg.prev)) reg.prev(rid, r); };
+      reg.disp = (rid, r) => { const e = m.get(Number(rid)); if (e) { m.delete(Number(rid)); clearTimeout(e.tm); e.ok(r); return; } if (inD || !isFn(reg.prev)) return; inD = 1; try { reg.prev(rid, r); } finally { inD = 0; } };
       win[rk] = reg.disp;
     } else if (win[rk] !== reg.disp) { reg.prev = win[rk]; win[rk] = reg.disp; }
     const id = nextRpcId(), tm = setTimeout(() => { if (!reg.m.delete(id)) return; to(); }, ms); tm?.unref?.();
@@ -274,67 +275,35 @@
     return cd;
   }
 
-  function setReversibleText(el, nextText) {
-    if (!el || typeof nextText !== 'string' || !nextText) return;
-    if (!el.hasAttribute?.(ORIG_ATTR)) el.setAttribute?.(ORIG_ATTR, String(el.textContent || ''));
-    if (el.textContent !== nextText) el.textContent = nextText;
+  const setRev=(e,t)=>{if(!e||typeof t!='string'||!t)return;if(!e.hasAttribute?.(ORIG_ATTR))e.setAttribute?.(ORIG_ATTR,''+(e.textContent||''));if(e.textContent!==t)e.textContent=t};
+  const resRev=r=>{try{r?.querySelectorAll?.(`[${ORIG_ATTR}]`)?.forEach?.(n=>{const o=n.getAttribute(ORIG_ATTR);if(o!=null&&n.textContent!==o)n.textContent=o;n.removeAttribute?.(ORIG_ATTR)})}catch{}};
+  const resMark=r=>{try{r?.querySelectorAll?.('[data-swiss-mark="1"]')?.forEach?.(n=>{if(n.closest?.('.ag-cs-settings-brand-mark'))n.remove?.()});r?.querySelectorAll?.('[data-ag-swiss-orig-icon="1"]')?.forEach?.(s=>{s.hidden=!1;s.removeAttribute?.('hidden');s.removeAttribute?.('data-ag-swiss-orig-icon')})}catch{}};
+  function applyHeaderBrand(r,d,l,sw){
+    sw?r.setAttribute('data-ag-swiss-suite','1'):r.removeAttribute('data-ag-swiss-suite');
+    if(!sw)return resMark(r);
+    const br=tx(l,'brand'),h3=qs(r,'h3'),bm=qs(r,'.ag-cs-settings-brand-mark');
+    if(h3)setRev(h3,br);
+    if(bm&&!qs(bm,'[data-swiss-mark="1"]')){const ic=mkBrandIcon(d,20);if(ic){sa(ic,'class','ag-cs-brand-logo-svg');bm.querySelectorAll?.('svg')?.forEach?.(s=>{if(s.getAttribute?.('data-swiss-mark')!=='1'){s.hidden=!0;sa(s,'hidden','');sa(s,'data-ag-swiss-orig-icon','1')}});bm.appendChild(ic)}}
+    const nt=qs(qs(r,'[data-ag-cs-migrate="1"]')||qs(r,'.ag-cs-beta-notice'),'span');if(nt)setRev(nt,tx(l,'dockNotice'));
+    const at=qs(qs(r,'.ag-cs-about-repo-info'),'span');if(at){const m=(''+(at.textContent||'')).match(/(v[0-9][^\s]*)/);setRev(at,m?`${br} ${m[1]}`:br)}
   }
-
-  function restoreReversibleText(rootEl) {
-    if (!rootEl) return;
-    try {
-      rootEl.querySelectorAll?.(`[${ORIG_ATTR}]`)?.forEach?.((n) => {
-        const orig = n.getAttribute(ORIG_ATTR);
-        if (orig !== null && n.textContent !== orig) n.textContent = orig;
-        n.removeAttribute?.(ORIG_ATTR);
-      });
-    } catch {}
-  }
-
-  function applyHeaderBrand(r, d, l, sw) {
-    sw ? r.setAttribute('data-ag-swiss-suite', '1') : r.removeAttribute('data-ag-swiss-suite');
-    if (!sw) return;
-    const br = tx(l, 'brand'), h3 = qs(r, 'h3'), bm = qs(r, '.ag-cs-settings-brand-mark');
-    if (h3) setReversibleText(h3, br);
-    if (bm && !qs(bm, '[data-swiss-mark="1"]')) {
-      const ic = mkBrandIcon(d, 20);
-      if (ic) { sa(ic, 'class', 'ag-cs-brand-logo-svg'); bm.replaceChildren ? bm.replaceChildren(ic) : (bm.textContent = '', bm.appendChild(ic)); }
-    }
-    const nt = qs(qs(r, '[data-ag-cs-migrate="1"]') || qs(r, '.ag-cs-beta-notice'), 'span');
-    if (nt) setReversibleText(nt, tx(l, 'dockNotice'));
-    const at = qs(qs(r, '.ag-cs-about-repo-info'), 'span');
-    if (at) { const m = String(at.textContent || '').match(/(v[0-9][^\s]*)/); setReversibleText(at, m ? `${br} ${m[1]}` : br); }
-  }
-  function applySwissRowCopy(r, d, l, c, sw) {
-    if (!r) return;
-    if (!sw) return restoreReversibleText(r);
-    const ov = String(readCfgVal(c, 'themeOverride', 'auto'));
-    const dk = ov === 'light' ? !1 : ov === 'dark' ? !0 : d?.documentElement?.getAttribute?.('data-ag-cs-theme') !== 'light';
-    for (const [k, sp] of Object.entries(ROW_COPY)) {
-      const rw = qs(r, `[data-ag-cs-row="${k}"]`) || qs(r, `button[data-ag-cs-key="${k}"]`)?.closest?.('.py-2');
-      if (!rw) continue;
-      const te = qs(rw, '[data-k="t"]'), de = qs(rw, '[data-k="d"]'), ds = dk && sp.dDark ? sp.dDark : sp.d;
-      if (te && sp.t) { qs(te, '.ag-swiss-legacy-chip')?.remove?.(); setReversibleText(te, pickPair(sp.t, l)); }
-      if (de && ds) setReversibleText(de, pickPair(ds, l));
-      if (sp.o) for (const b of rw.querySelectorAll?.(`button[data-ag-cs-key="${k}"]`) || []) {
-        const rv = b.getAttribute?.('data-ag-cs-val'); if (rv == null) continue;
-        let pv = rv; try { pv = JSON.parse(rv); } catch {}
-        const op = sp.o[String(pv)]; if (!op) continue;
-        const lb = pickPair(op, l);
-        if (k === 'accentTone') { const s = qs(b, 'span:not(.ag-cs-tone-dot)'); if (s) setReversibleText(s, lb); } else setReversibleText(b, lb);
+  function applySwissRowCopy(r,d,l,c,sw){
+    if(!r)return;if(!sw)return resRev(r);
+    const ov=''+readCfgVal(c,'themeOverride','auto'),dk=ov==='light'?!1:ov==='dark'?!0:d?.documentElement?.getAttribute?.('data-ag-cs-theme')!=='light';
+    for(const[k,sp]of Object.entries(ROW_COPY)){
+      const rw=qs(r,`[data-ag-cs-row="${k}"]`)||qs(r,`button[data-ag-cs-key="${k}"]`)?.closest?.('.py-2');if(!rw)continue;
+      const te=qs(rw,'[data-k="t"]'),de=qs(rw,'[data-k="d"]'),ds=dk&&sp.dDark?sp.dDark:sp.d;
+      if(te&&sp.t){qs(te,'.ag-swiss-legacy-chip')?.remove?.();setRev(te,pickPair(sp.t,l))}
+      if(de&&ds)setRev(de,pickPair(ds,l));
+      if(sp.o)for(const b of rw.querySelectorAll?.(`button[data-ag-cs-key="${k}"]`)||[]){
+        const rv=b.getAttribute?.('data-ag-cs-val');if(rv==null)continue;
+        let pv=rv;try{pv=JSON.parse(rv)}catch{}const op=sp.o[''+pv];if(!op)continue;
+        const lb=pickPair(op,l);
+        if(k==='accentTone'){const s=qs(b,'span:not(.ag-cs-tone-dot)');if(s)setRev(s,lb)}else setRev(b,lb);
       }
     }
   }
-  function markLegacyRows(r, d, l) {
-    const tg = tx(l, 'legacyTag');
-    for (const k of LEGACY_KEYS) {
-      const b = qs(r, `button[data-ag-cs-key="${k}"]`), rw = b?.closest?.('.py-2') || b?.parentElement?.parentElement;
-      if (!rw) continue;
-      rw.setAttribute('data-ag-swiss-legacy-row', '1');
-      const te = qs(rw, '[data-k="t"]');
-      if (te && !qs(rw, '.ag-swiss-legacy-chip')) te.appendChild(mk(d, 'span', 'ag-swiss-legacy-chip', tg));
-    }
-  }
+  const markLegacyRows=(r,d,l)=>{const tg=tx(l,'legacyTag');for(const k of LEGACY_KEYS){const b=qs(r,`button[data-ag-cs-key="${k}"]`),rw=b?.closest?.('.py-2')||b?.parentElement?.parentElement;if(!rw)continue;rw.setAttribute('data-ag-swiss-legacy-row','1');const te=qs(rw,'[data-k="t"]');if(te&&!qs(rw,'.ag-swiss-legacy-chip'))te.appendChild(mk(d,'span','ag-swiss-legacy-chip',tg))}};
   function registerDockSlot(w) {
     if (!w) return;
     const slot = {
@@ -365,7 +334,7 @@
     const l = lO || d.documentElement?.getAttribute?.('data-ag-cs-lang') || w?.__agPrism?.getState?.()?.cfg?.language || 'zh-CN';
     const sw = p !== 'host';
     ensureStyle(d, getDockSr(d)); applyHeaderBrand(s, d, l, sw);
-    if (!sw) restoreReversibleText(s);
+    if (!sw) resRev(s);
     return !0;
   }
   function formatSummary(p, lp, m, ui = {}) {
@@ -423,7 +392,7 @@
       const s = d?.getElementById?.('ag-cs-settings-sec');
       s?.removeAttribute?.('data-ag-swiss-suite'); qs(s, '.ag-cs-preset-row')?.removeAttribute?.('hidden');
       s?.querySelectorAll?.('[data-ag-swiss-legacy-row="1"]')?.forEach?.(n => n.removeAttribute?.('data-ag-swiss-legacy-row'));
-      restoreReversibleText(s);
+      resMark(s); resRev(s);
     } catch {}
     for (const tg of [w, G]) try { if (Array.isArray(tg?.__agPrismDockSlots)) tg.__agPrismDockSlots = tg.__agPrismDockSlots.filter(s => !s || s.id !== DOCK_SLOT_ID); } catch {}
     try { if (w?.__agPrismDock?.getState?.()?.open) w.__agPrismDock.refresh?.({ skipHydrate: !0 }); } catch {}

@@ -50,6 +50,7 @@ import {
 const CORE_ESM_SCAN_SUBDIRS = Object.freeze([
   ['sidecars', 'daemon'],
   ['src', 'daemon'],
+  ['src', 'platform'],
   ['src', 'security'],
   ['src', 'runtime'],
   ['src', 'channels'],

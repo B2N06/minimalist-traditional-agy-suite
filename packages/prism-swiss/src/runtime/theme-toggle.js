@@ -140,9 +140,9 @@
         let t = qs('.ag-prism-theme-toast');
         if (!t) { t = D.createElement('div'); t.className = 'ag-cs-ctx-toast ag-prism-theme-toast'; sA(t, 'data-ag-owned', 1); (D.body || de())?.appendChild?.(t); }
         while (t.firstChild) t.removeChild(t.firstChild);
-        const ls = tx(), isDk = dk(), eco = gC().performanceMode === 'performance' || de()?.getAttribute?.('data-ag-cs-motion') === 'off';
+        const ls = tx(), isDk = dk(), sw = (gC().palette || 'obsidian') !== 'host', eco = sw || gC().performanceMode === 'performance' || de()?.getAttribute?.('data-ag-cs-motion') === 'off';
         const pos = wpPrevOv !== null ? 'top:auto;bottom:24px;left:50%;transform:translateX(-50%);' : 'top:54px;bottom:auto;left:50%;transform:translateX(-50%);';
-        const base = `${pos}border-radius:999px;display:flex;align-items:center;gap:10px;white-space:nowrap;backdrop-filter:${eco ? 'none' : 'blur(16px)'};` +
+        const base = `${pos}border-radius:${sw ? '2px' : '999px'};display:flex;align-items:center;gap:10px;white-space:nowrap;backdrop-filter:${eco ? 'none' : 'blur(16px)'};` +
           (isDk
             ? 'background:rgba(20,22,28,.88);color:#f4f4f6;border:1px solid #ffffff24;box-shadow:inset 0 1px 0 #ffffff1f,0 12px 30px -8px #00000085;'
             : 'background:rgba(255,255,255,.92);color:#18181b;border:1px solid #0f172a1a;box-shadow:inset 0 1px 0 #fffffff5,0 10px 28px -8px #0f172a2e,0 2px 6px #0f172a0f;');
@@ -187,7 +187,8 @@
       const ext = isExt(h);
       const isBr = h.getAttribute?.('data-ag-theme-id') === 'borealis';
       const hadFrz = ext && h.getAttribute?.('data-ag-br-vt-freeze') === '1';
-      const useVt = typeof D.startViewTransition === 'function' && !mR() && gC().performanceMode !== 'performance';
+      const samePol = nv === ov() && ed === dk();
+      const useVt = !samePol && typeof D.startViewTransition === 'function' && !mR() && gC().performanceMode !== 'performance';
       pd = ed; CT(gT);
       if (!ext) h.classList?.add?.(NT);
       else if (useVt && !hadFrz) {
@@ -228,7 +229,7 @@
             const c = (z) => `circle(${z}% at ${xp}% ${yp}%)`;
             vt.ready.then(() => { if (ok()) h.animate({ clipPath: [c(0), c(rp)] }, { duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }); }).catch(() => {});
           }
-          if (vt.finished?.finally) vt.finished.finally(fn); else ST(fn, 400);
+          if (vt.finished?.then) vt.finished.then(fn, fn); else ST(fn, 400);
           gT = ST(fn, 900);
         } else rAF(fn);
       } else { cm(); rAF(fn); }

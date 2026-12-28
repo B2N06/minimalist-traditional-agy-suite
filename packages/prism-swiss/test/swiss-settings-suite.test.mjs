@@ -50,11 +50,20 @@ function makeMiniDom() {
       },
       addEventListener(ev, fn) { if (!listeners.has(ev)) listeners.set(ev, []); listeners.get(ev).push(fn); },
       click() { for (const fn of listeners.get('click') || []) fn({ stopPropagation() {} }); },
+      closest(sel) {
+        let cur = n;
+        while (cur) {
+          if (sel.startsWith('.') && (cur.className || '').split(/\s+/).includes(sel.slice(1))) return cur;
+          cur = cur.parentNode;
+        }
+        return null;
+      },
       querySelectorAll(sel) {
         const out = [];
         const match = (el) => {
           if (sel === 'h3') return el.tagName === 'H3';
           if (sel === 'span') return el.tagName === 'SPAN';
+          if (sel === 'svg') return el.tagName === 'SVG';
           if (sel === 'span:not(.ag-cs-tone-dot)') return el.tagName === 'SPAN' && !(el.className || '').split(/\s+/).includes('ag-cs-tone-dot');
           if (sel.startsWith('.')) return (el.className || '').split(/\s+/).includes(sel.slice(1));
           const am = sel.match(/^\[([a-zA-Z0-9_-]+)(?:="([^"]*)")?\]$/);
@@ -551,4 +560,25 @@ test('5. Swiss Traditional-Color presets completely replace Obsidian Theme Galle
   assert.equal(schema.DEFAULT_CONFIG.telemetryQuotaMode, 'both');
   assert.equal(schema.DEFAULT_CONFIG.themeAutoUpdate, false);
   assert.equal(schema.DEFAULT_CONFIG.showDownloadableContent, false);
+
+  // Round 2 regression: direct dispose() from active Swiss state restores original brand mark & rewritten copy
+  const sec2 = mkNode('section');
+  sec2.id = 'ag-cs-settings-sec';
+  const h3b = mkNode('h3');
+  h3b.textContent = 'Obsidian Prism';
+  const bm = mkNode('span');
+  bm.className = 'ag-cs-settings-brand-mark';
+  const origSvg = mkNode('svg');
+  bm.appendChild(origSvg);
+  sec2.appendChild(bm);
+  sec2.appendChild(h3b);
+  body.appendChild(sec2);
+  suite.sync(sec2, { doc, win, lang: 'zh-CN', effVal: (k) => ({ ...cfg, palette: 'obsidian' }[k]) });
+  assert.equal(h3b.textContent, suite.I18N.brand[0]);
+  assert.equal(origSvg.hidden, true);
+  assert.ok(bm.querySelector('[data-swiss-mark="1"]'));
+  suite.dispose(doc, win);
+  assert.equal(h3b.textContent, 'Obsidian Prism');
+  assert.equal(origSvg.hidden, false);
+  assert.equal(bm.querySelector('[data-swiss-mark="1"]'), null);
 });

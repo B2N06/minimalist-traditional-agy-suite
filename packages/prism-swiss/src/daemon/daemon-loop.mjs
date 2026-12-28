@@ -725,7 +725,7 @@ export class DaemonLoop {
     }
 
     this._scheduleNextPollTimer();
-    void this._tick();
+    void this._tick().catch((err) => this.log(`[!] initial tick failed: ${this.redact(err?.message || err)}`));
     upd.startTimers();
     if (this._enableCompileCacheGuard) {
       const ccDir = this._compileCacheDir || resolveDefaultCompileCacheDir();

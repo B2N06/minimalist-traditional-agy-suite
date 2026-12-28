@@ -9,7 +9,7 @@
   const N = 'IDLE,ALERT_SHOWN,ARCHIVING_OLD,INJECTING_HANDOFF,WAITING_HANDOFF_WRITE,WAITING_IDLE_SETTLE,DISPATCHING_COMPACT,DONE,ABORTED,ERROR'.split(',');
   const S = Object.freeze(Object.fromEntries(N.map(k => [k, k])));
   const HARD = /^(symlink|path_trav|workspace_|invalid_work)/, K = ',,Working,Working,WaitWrite,WaitIdle,Working,Done,,Error'.split(','), P = [1, 1, .3, .5, .7, .9];
-  const HANDOFF_CSS = '@keyframes agHo{from{transform:scaleX(0)}}.ag-ho,.ag-ho-b{border:1px solid var(--s-border-hairline,#D5CEC0);border-radius:2px;backdrop-filter:none!important;box-shadow:none!important;font:12px/1.3 sans-serif}.ag-ho{--d:var(--c-handoff-alert-line,#7A2432);--q:#9A5B25;--b:var(--c-alert-bar,var(--d));--e:var(--s-ease-kinetic,cubic-bezier(.22,1,.36,1));position:fixed;right:18px;bottom:84px;z-index:2147482500;pointer-events:auto!important;display:flex;flex-wrap:wrap;gap:6px;max-width:440px;padding:8px 10px;background:var(--s-surface-card,#FAF8F3);color:var(--s-text-primary,#1E1D1B);font-variant-numeric:tabular-nums}[data-ag-cs-theme="dark"] .ag-ho{--d:var(--c-handoff-alert-line,#B24C5D);--q:#D69358}.ag-ho[data-ho-kind="quota"]{--b:linear-gradient(90deg,var(--q),var(--d))}.ag-ho::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--b);transform-origin:0 0;transform:scaleX(var(--p,1));transition:transform .26s var(--e);animation:agHo .28s var(--e)}.ag-ho-s{font-size:11px;color:var(--s-text-secondary,#5E584F)}.ag-ho-b{background:var(--s-surface-sidebar,#EFEAE0);color:inherit;padding:3px 6px;cursor:pointer}.ag-ho-b[data-primary="1"]{background:var(--d);color:var(--s-accent-on-fill,#FAF8F3);border:0}@media(prefers-reduced-motion:reduce){.ag-ho::before{animation:none;transition:none}}';
+  const HANDOFF_CSS = '@keyframes agHo{from{transform:scaleX(0)}}.ag-ho,.ag-ho-b{border:1px solid var(--s-border-hairline,#D5CEC0);border-radius:2px;backdrop-filter:none!important;box-shadow:none!important;font:12px/1.3 sans-serif}.ag-ho{--d:var(--c-handoff-alert-line,#7A2432);--q:#9A5B25;--b:var(--c-alert-bar,var(--d));--e:var(--s-ease-kinetic,cubic-bezier(.22,1,.36,1));position:fixed;right:18px;bottom:84px;z-index:2147482500;pointer-events:auto!important;display:flex;flex-wrap:wrap;gap:6px;max-width:440px;padding:8px 10px;background:var(--s-surface-card,#FAF8F3);color:var(--s-text-primary,#1E1D1B);font-variant-numeric:tabular-nums}[data-ag-cs-theme="dark"] .ag-ho,html:not([data-ag-cs-theme="light"]) .ag-ho{--d:var(--c-handoff-alert-line,#B24C5D);--q:#D69358}.ag-ho[data-ho-kind="quota"]{--b:linear-gradient(90deg,var(--q),var(--d))}.ag-ho::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--b);transform-origin:0 0;transform:scaleX(var(--p,1));transition:transform .26s var(--e);animation:agHo .28s var(--e)}.ag-ho-s{font-size:11px;color:var(--s-text-secondary,#5E584F)}.ag-ho-b{background:var(--s-surface-sidebar,#EFEAE0);color:inherit;padding:3px 6px;cursor:pointer}.ag-ho-b[data-primary="1"]{background:var(--d);color:var(--s-accent-on-fill,#FAF8F3);border:0}html:is([data-ag-cs-motion="off"],[data-ag-cs-battery-saving="1"]) .ag-ho::before{animation:none;transition:none}@media(prefers-reduced-motion:reduce){.ag-ho::before{animation:none;transition:none}}';
   const ACT = 'data-ag-ho-act', SC = 'session_changed', DE = 'draft_not_empty', SEC = 'secret_detected', MO = 'handoff_only', MC = 'handoff_compact', M15 = 9e5, M3 = 18e4;
   const BT = 'dismiss:Dismiss:0,handoff-only:Only:0,handoff-compact:Compact:0:1,quota-dismiss:Dismiss:1,quota-direct:QuotaDirect:1,quota-escape:Quota:1:1,copy-brief:CopyBrief:2,cancel:cancel:3';
   const cl = n => n < 0 ? 0 : n > 1 ? 1 : n, nf = Number.isFinite, sa = (e, k, v) => e?.setAttribute?.(k, v), sh = () => G.__agPrismContextGuardShield, eo = (x, f) => x?.reason || x?.error || f;
@@ -80,7 +80,9 @@
     };
     const isCp = m => m[0] == 'c' || m[1] == 'x';
     const goE = async (w = '', dry) => {
-      const r = await rp('launchGeminiEscape', wo(w, { quota5hPct: qp(), ...(dry && { dryCheck: !0 }) }));
+      let r;
+      try { r = await rp('launchGeminiEscape', wo(w, { quota5hPct: qp(), ...(dry && { dryCheck: !0 }) })); }
+      catch (e) { r = { ok: !1, reason: String(e?.message || e) }; }
       if (dry || dd) return dd ? dR() : r;
       const m = await cp(q.f = r?.brief || ''), ok = isCp(m);
       q.c = !!(q.f && !ok); q.m = r?.geminiInstalled === !1 ? 'GeminiMissing' : !r?.ok ? 'Error' : ok ? 'QuotaCopied' : q.c ? 'CopyBriefBtn' : 'Done';
@@ -101,7 +103,7 @@
     const dn = r => {
       const qa = q.d != null && r.m === MO ? q.d : null; q.d = null; rs(7, 'completed');
       const s = c.getSess?.(r.c); s && (s.autoSentAtPct = sn?.usedPct ?? (+C.threshold || 80), s.lastAutoSentAtMs = nw());
-      qa !== null && void goE(qa);
+      qa !== null && void goE(qa).catch(() => {});
       return { ok: !0, state: N[7], mode: r.m, cascadeId: r.c, runId: r.id, lessonsUpdated: !!r.lu, archivePath: r.a || null };
     };
     const on = (e, k, f) => e.addEventListener(k, f);
@@ -114,7 +116,7 @@
         rm();
         const mk = (g, l, pr, v) => { const e = D.createElement(g); l && (e.className = l); v && (e.textContent = v); return pr?.appendChild(e) || e; };
         const ow = e => sh()?.markNoTranslate?.(e) || (sa(e, 'data-ag-prism-cg-owned', '1'), e), ID = 'ag-prism-context-guard-handoff';
-        st = ow(mk('style', 0, D.head || p, HANDOFF_CSS)); st.id = ID + '-css';
+        st = D.getElementById?.(ID + '-css') || ow(mk('style', 0, D.head || p, HANDOFF_CSS)); st.id = ID + '-css'; if (st.textContent !== HANDOFF_CSS) st.textContent = HANDOFF_CSS;
         bx = ow(mk('div', 'ag-ho', p)); bx.style && (bx.style.pointerEvents = 'auto');
         hd = mk('strong', 0, bx); sb = mk('span', 'ag-ho-s', bx);
         lb = mk('label', 'ag-ho-s', bx); ck = mk('input', 0, lb); cT = mk('span', 0, lb);
@@ -125,7 +127,7 @@
         bt = BT.split(',').map((x, i) => {
           const [a, k, g, pr] = x.split(':'), el = mk('button', 'ag-ho-b', bx);
           el.type = 'button'; sa(el, ACT, a); pr && sa(el, 'data-primary', '1');
-          on(el, 'click', e => (e?.preventDefault?.(), e?.stopPropagation?.(), void fns[i]()));
+          on(el, 'click', e => { e?.preventDefault?.(); e?.stopPropagation?.(); try { const r = fns[i](); r?.catch?.(() => {}); } catch {} });
           return [el, (k == 'cancel' ? k : 'ho' + k) + 'Btn', +g];
         });
       }
@@ -147,7 +149,7 @@
         if (r.m === MO) return dn(r);
         if (rd?.(r.v, !0)) return end(8, DE);
         sv(6);
-        const z = await Promise.resolve(c.triggerSilentCompact?.(r.c, { expectedEpoch: r.ep, expectedCv: r.v }));
+        const z = await Promise.resolve().then(() => c.triggerSilentCompact?.(r.c, { expectedEpoch: r.ep, expectedCv: r.v })).catch(e => ({ ok: !1, reason: String(e?.message || e) }));
         if (!gd(r)) return;
         z?.ok ? dn(r) : end(9, eo(z, 'compact_failed'));
       };
@@ -158,7 +160,7 @@
       const m = op('PollIntervalMs', 10, 600);
       const pl = async () => {
         if (!gd(r)) return;
-        const z = await rp('pollStatus', wo(r.ws, { runId: r.id, baseline: r.b, expectLessons: r.l, prevObservation: r.o }));
+        const z = await Promise.resolve(rp('pollStatus', wo(r.ws, { runId: r.id, baseline: r.b, expectLessons: r.l, prevObservation: r.o }))).catch(e => ({ ok: !1, reason: String(e?.message || e) }));
         if (!gd(r)) return;
         if (!z?.ok) { const e = eo(z, 'poll_failed'); return HARD.test(e) ? end(9, e) : at(pl, m); }
         z.observation && (r.o = z.observation); r.lu = !!z.lessonsUpdated;
@@ -174,7 +176,7 @@
       if (rd?.(v, !0)) return end(8, DE);
       const r = { q: ++sq, id: `ho-${nw()}-${sq}`, c: cid, ep: ep(), v, m: mode === MO ? MO : MC, l: sL, ws: so.workspaceRoot || '' };
       cu = r; clT(); sv(2);
-      const a = await rp('prepareArchive', wo(r.ws, { runId: r.id }));
+      const a = await Promise.resolve(rp('prepareArchive', wo(r.ws, { runId: r.id }))).catch(e => ({ ok: !1, reason: String(e?.message || e) }));
       if (!gd(r)) return rt(si, wy);
       if (!a?.ok) return end(9, eo(a, 'archive_failed'));
       r.id = a.runId || r.id; r.ws = a.workspaceRoot || r.ws; r.b = a.baseline || null; r.a = a.archivePath || null;
@@ -183,7 +185,7 @@
       sv(3);
       const pr = bp(r.l);
       const j = o.onInjectHandoff
-        ? await o.onInjectHandoff({ prompt: pr, runId: r.id, cascadeId: r.c, mode: r.m, saveLessons: r.l })
+        ? await Promise.resolve().then(() => o.onInjectHandoff({ prompt: pr, runId: r.id, cascadeId: r.c, mode: r.m, saveLessons: r.l })).catch(e => ({ ok: !1, reason: String(e?.message || e) }))
         : (() => {
             const s0 = sh(), w = c.writeComposer?.(pr, { allowEmptyOnly: !0 }, r.v, !0);
             return !w?.ok ? w : (c.clickSendBtn?.(w.editor) ?? s0?.clickSendBtn?.(w.editor, s0?.isClickable)) ? { ok: !0 } : { ok: !1, reason: 'send_failed' };

@@ -822,13 +822,18 @@ export function runSync({
     throw err;
   }
 
-  // Stage 3 & Stage 4: 快速 rename 提交 + 全量复核 + 宿主 config.json SHA-256 守卫（均受回滚保护）
+  // Stage 3 & Stage 4: 快速 rename 提交（package.json / plugin.json 置后，避免触发守护进程半更新重启风暴） + 全量复核 + 宿主 config.json SHA-256 守卫
   const committed = [];
   let hostConfigSha256After;
+  const isDeferredMetaFile = (relPath) => relPath === 'package.json' || relPath === 'plugin.json';
   try {
     let commitIdx = 0;
     for (const plan of plans) {
-      for (const change of plan.changes) {
+      const orderedChanges = [
+        ...plan.changes.filter((c) => !isDeferredMetaFile(c.relPath)),
+        ...plan.changes.filter((c) => isDeferredMetaFile(c.relPath)),
+      ];
+      for (const change of orderedChanges) {
         if (typeof hooks.beforeCommitFile === 'function') {
           hooks.beforeCommitFile(change.relPath, commitIdx, plan.key);
         }
@@ -882,9 +887,15 @@ export function runSync({
           if (computeBufferSha256(origBuf) !== op.beforeSha256) {
             throw new Error(`Corrupted backup snapshot for ${op.planKey}/${op.relPath}`);
           }
+          assertNoSymlinkRelative(op.targetDir, op.relPath);
           atomicWriteFileSync(op.dstAbs, origBuf, op.beforeSha256, rollbackRenameFn);
         } else {
           if (fs.existsSync(op.dstAbs)) {
+            assertNoSymlinkRelative(op.targetDir, op.relPath);
+            const st = fs.lstatSync(op.dstAbs);
+            if (st.isSymbolicLink() || !st.isFile()) {
+              throw new Error(`Refusing to delete non-regular rollback target: ${op.planKey}/${op.relPath}`);
+            }
             clearReadOnlyIfRegular(op.dstAbs);
             retryFsOp(() => fs.unlinkSync(op.dstAbs));
             pruneEmptyParentDirs(op.dstAbs, op.targetDir);
