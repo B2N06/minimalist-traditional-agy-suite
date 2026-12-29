@@ -145,10 +145,12 @@ function validateWorkspaceRoot(rawWs, allowedRoots, fsApi) {
   try { real = fsApi.realpathSync(abs); } catch { return { ok: false, reason: 'workspace_realpath_failed' }; }
   const matched = allowedRoots.find((r) => isInside(r.real, real, false));
   if (!matched) return { ok: false, reason: 'workspace_not_allowed' };
-  const rel = path.relative(matched.real, abs);
+  const anchor = isInside(matched.real, abs, false) ? matched.real : (isInside(matched.abs, abs, false) ? matched.abs : '');
+  if (!anchor) return { ok: false, reason: 'path_traversal' };
+  const rel = path.relative(anchor, abs);
   if (rel && rel !== '.') {
     if (rel.startsWith('..') || path.isAbsolute(rel)) return { ok: false, reason: 'path_traversal' };
-    let cur = matched.real;
+    let cur = anchor;
     for (const seg of rel.split(path.sep).filter(Boolean)) {
       cur = path.join(cur, seg);
       let s;

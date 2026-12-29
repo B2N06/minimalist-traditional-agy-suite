@@ -74,7 +74,7 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then
             MODE="--dry-run"
           fi
-          PINNED_REF="${UPSTREAM_REF:-$CHECK_COMMIT}"
+          PINNED_REF="${CHECK_COMMIT:-$UPSTREAM_REF}"
           ARGS=("$MODE" --json)
           if [ -n "$PINNED_REF" ]; then
             ARGS+=(--ref "$PINNED_REF")
@@ -126,7 +126,7 @@ jobs:
 
           - Safe upstream files synced with 0 hook/branding conflicts.
           - \`node scripts/task.mjs test\` (28 official gates + Swiss suites) passed 100%.
-          - \`dock-legacy-parity.test.mjs\` & \`host-compat-probe.test.mjs\` passed 100%.
+          - \`dock-legacy-parity.test.mjs\`, \`host-compat-probe.test.mjs\` & \`theme-toggle.test.mjs\` passed 100%.
           EOF
           EXISTING=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // ""')
           if [ -n "$EXISTING" ]; then

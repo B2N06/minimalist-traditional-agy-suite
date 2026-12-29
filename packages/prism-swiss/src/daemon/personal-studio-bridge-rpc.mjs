@@ -1,6 +1,7 @@
 // Added 2026-12-16 (minimalist-traditional-agy-suite): Phase 2-4 Personal Studio daemon RPC bridge (0 third-party deps).
 // Routes studio.* actions via existing REPO_BINDING -> repo-update-coordinator.mjs without adding bytes to rpc-dispatcher.mjs.
 import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -18,7 +19,40 @@ export const STUDIO_ACTIONS = Object.freeze({
   PROMPT_GUIDE: 'studio.promptGuide',
   ROUTE_MEDIA: 'studio.routeMedia',
   ALLOCATOR: 'studio.allocator',
+  ALLOCATOR_STATUS: 'studio.allocatorStatus',
+  ASSET_VAULT: 'studio.assetVault',
 });
+const ALLOCATOR_INTERVAL_DAYS = 3;
+const ALLOCATOR_INTERVAL_MS = ALLOCATOR_INTERVAL_DAYS * 24 * 60 * 60 * 1000;
+const STATUS_CACHE_TTL_MS = 10 * 60 * 1000;
+const MAX_VAULT_META_BYTES = 64 * 1024;
+const MAX_VAULT_ITEMS = 20;
+const MAX_VAULT_SCAN = 200;
+
+const normCmp = (p) => (process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p));
+const isInsideDir = (rootReal, targetReal) => {
+  const r = normCmp(rootReal), t = normCmp(targetReal);
+  return t === r || t.startsWith(r.endsWith(path.sep) ? r : r + path.sep);
+};
+
+function hasSymlinkInExistingChain(fsApi, targetPath) {
+  if (!targetPath) return true;
+  const abs = path.resolve(targetPath);
+  const { root } = path.parse(abs);
+  const segs = abs.slice(root.length).split(path.sep).filter(Boolean);
+  let cur = root;
+  for (let i = 0; i < segs.length; i++) {
+    cur = path.join(cur, segs[i]);
+    let st;
+    try { st = fsApi.lstatSync(cur); } catch (e) {
+      if (e?.code === 'ENOENT') return false;
+      return true;
+    }
+    if (st.isSymbolicLink()) return true;
+    if (i < segs.length - 1 && !st.isDirectory()) return true;
+  }
+  return false;
+}
 
 const STAMPS_BY_ARCHETYPE = Object.freeze({
   'creative-lab': [
@@ -144,10 +178,12 @@ function scanRealAllocatorAndHygiene(fsApi, opts = {}) {
   const lsMatch = /:(\d+)(?:\/|$)/.exec(String(env.ANTIGRAVITY_LS_ADDRESS || ''));
   if (lsMatch) protectedPorts.add(Number(lsMatch[1]));
   try {
-    const logPath = pluginsDir ? path.join(pluginsDir, 'obsidian-prism', 'daemon.log') : '';
-    if (logPath) {
-      const st = fsApi.lstatSync(logPath);
-      if (!st.isSymbolicLink() && st.isFile() && st.size > 0) {
+    const prismDir = pluginsDir ? path.join(pluginsDir, 'obsidian-prism') : '';
+    const logPath = prismDir ? path.join(prismDir, 'daemon.log') : '';
+    if (logPath && !hasSymlinkInExistingChain(fsApi, logPath)) {
+      const pst = fsApi.lstatSync(prismDir);
+      const st = pst.isDirectory() && !pst.isSymbolicLink() ? fsApi.lstatSync(logPath) : null;
+      if (st && !st.isSymbolicLink() && st.isFile() && st.size > 0) {
         let txt = '';
         if (typeof fsApi.openSync === 'function' && typeof fsApi.readSync === 'function' && typeof fsApi.closeSync === 'function') {
           const len = Math.min(st.size, 32768);
@@ -170,7 +206,7 @@ function scanRealAllocatorAndHygiene(fsApi, opts = {}) {
   let totalLoopbackDirs = 0;
   let reclaimableCount = 0;
   let reclaimableBytes = 0;
-  const nowMs = Date.now();
+  const nowMs = typeof opts.now === 'function' ? opts.now() : Date.now();
   const dirBytesAndMtime = (dir) => {
     let bytes = 0, latest = 0;
     const stack = [dir];
@@ -221,6 +257,7 @@ function scanRealAllocatorAndHygiene(fsApi, opts = {}) {
     allocator: {
       plan: {
         conflicts,
+        moveToLibrary: toMove,
         summary: {
           keptInGlobalCount: kept.length,
           alreadyInLibraryCount: libDirs.length,
@@ -237,6 +274,164 @@ function scanRealAllocatorAndHygiene(fsApi, opts = {}) {
         reclaimableMB: Math.round((reclaimableBytes / (1024 * 1024)) * 100) / 100,
       },
     },
+  };
+}
+
+function getAllocatorStatePath(opts = {}) {
+  if (typeof opts.allocatorStatePath === 'string' && opts.allocatorStatePath.trim()) return opts.allocatorStatePath.trim();
+  const env = opts.env || process.env;
+  const home = opts.homeDir || env.USERPROFILE || env.HOME || '';
+  const pluginsDir = opts.pluginsDir || (home ? path.join(home, '.gemini', 'config', 'plugins') : '');
+  return pluginsDir ? path.join(pluginsDir, 'personal-studio', 'state', 'allocator-state.json') : '';
+}
+
+function readAllocatorState(fsApi, statePath) {
+  if (!statePath || hasSymlinkInExistingChain(fsApi, statePath)) return null;
+  try {
+    const st = fsApi.lstatSync(statePath);
+    if (st.isSymbolicLink() || !st.isFile() || st.size > MAX_VAULT_META_BYTES) return null;
+    const parsed = JSON.parse(fsApi.readFileSync(statePath, 'utf8'));
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function getAllocatorStateSig(fsApi, statePath) {
+  if (!statePath || hasSymlinkInExistingChain(fsApi, statePath)) return 'missing';
+  try {
+    const st = fsApi.lstatSync(statePath);
+    if (st.isSymbolicLink() || !st.isFile()) return 'missing';
+    return `${Number(st.mtimeMs) || 0}:${Number(st.size) || 0}`;
+  } catch {
+    return 'missing';
+  }
+}
+
+function recordAllocatorCheckTimestamp(fsApi, statePath, nowMs) {
+  if (!statePath || typeof fsApi.writeFileSync !== 'function') return false;
+  if (hasSymlinkInExistingChain(fsApi, statePath)) return false;
+  let tmp = '';
+  try {
+    const dir = path.dirname(statePath);
+    if (hasSymlinkInExistingChain(fsApi, dir)) return false;
+    try {
+      const dst = fsApi.lstatSync(dir);
+      if (dst.isSymbolicLink() || !dst.isDirectory()) return false;
+    } catch (e) {
+      if (e?.code !== 'ENOENT' || typeof fsApi.mkdirSync !== 'function') return false;
+      fsApi.mkdirSync(dir, { recursive: true, mode: 0o700 });
+      if (hasSymlinkInExistingChain(fsApi, dir)) return false;
+      const dst = fsApi.lstatSync(dir);
+      if (dst.isSymbolicLink() || !dst.isDirectory()) return false;
+    }
+    try {
+      const fst = fsApi.lstatSync(statePath);
+      if (fst.isSymbolicLink() || !fst.isFile()) return false;
+    } catch (e) {
+      if (e?.code !== 'ENOENT') return false;
+    }
+    const prev = readAllocatorState(fsApi, statePath) || {};
+    const next = { ...prev, lastCheckedAt: new Date(nowMs).toISOString(), lastCheckedMs: nowMs };
+    const payload = JSON.stringify(next, null, 2) + '\n';
+    tmp = `${statePath}.tmp-${process.pid}-${nowMs}-${crypto.randomBytes(4).toString('hex')}`;
+    fsApi.writeFileSync(tmp, payload, { encoding: 'utf8', flag: 'wx', mode: 0o600 });
+    try {
+      if (typeof fsApi.renameSync === 'function') fsApi.renameSync(tmp, statePath);
+      else {
+        fsApi.writeFileSync(statePath, payload, { encoding: 'utf8', mode: 0o600 });
+        try { fsApi.unlinkSync?.(tmp); } catch {}
+      }
+      tmp = '';
+    } catch {
+      if (tmp) try { fsApi.unlinkSync?.(tmp); } catch {}
+      return false;
+    }
+    return true;
+  } catch {
+    if (tmp) try { fsApi.unlinkSync?.(tmp); } catch {}
+    return false;
+  }
+}
+
+function buildAllocatorCycle(state, scanned, nowMs) {
+  const rawTs = state?.lastCheckedMs ?? state?.lastCheckedAt ?? state?.lastAppliedAt ?? state?.updatedAt ?? null;
+  const parsedMs = typeof rawTs === 'number' && Number.isFinite(rawTs) ? rawTs : (typeof rawTs === 'string' ? Date.parse(rawTs) : NaN);
+  const hasTs = Number.isFinite(parsedMs) && parsedMs > 0;
+  const ageMs = hasTs ? Math.max(0, nowMs - parsedMs) : null;
+  const ageHours = ageMs !== null ? Math.round((ageMs / 3600000) * 10) / 10 : null;
+  const due = !hasTs || ageMs >= ALLOCATOR_INTERVAL_MS;
+  const s = scanned?.allocator?.plan?.summary || {};
+  const h = scanned?.hygiene?.scan || {};
+  const hasActionable = Number(s.moveToLibraryCount || 0) > 0 || Number(h.reclaimableMB || 0) >= 1;
+  return {
+    intervalDays: ALLOCATOR_INTERVAL_DAYS,
+    lastCheckedAt: hasTs ? new Date(parsedMs).toISOString() : null,
+    ageHours,
+    due,
+    reason: !hasTs ? 'never_checked' : (due ? 'overdue' : 'fresh'),
+    hasActionable,
+  };
+}
+
+function scanAssetVault(fsApi, upd, opts = {}, inp = {}) {
+  const roots = resolveAllowedWorkspaceRoots(upd, opts, inp);
+  const items = [];
+  let scannedRoot = '';
+  for (const r of roots) {
+    const base = r?.real || r?.abs;
+    if (!base) continue;
+    const assetsDir = path.join(base, 'assets');
+    const vaultDir = path.join(assetsDir, 'studio-vault');
+    try {
+      const ast = fsApi.lstatSync(assetsDir);
+      if (ast.isSymbolicLink() || !ast.isDirectory()) continue;
+      const vst = fsApi.lstatSync(vaultDir);
+      if (vst.isSymbolicLink() || !vst.isDirectory()) continue;
+      if (typeof fsApi.realpathSync === 'function') {
+        const vReal = fsApi.realpathSync(vaultDir);
+        if (!isInsideDir(base, vReal)) continue;
+      }
+      scannedRoot = base;
+      const ents = fsApi.readdirSync(vaultDir, { withFileTypes: true });
+      let scannedFiles = 0;
+      for (const ent of ents) {
+        if (!ent?.name || !ent.name.endsWith('.meta.json') || ent.isSymbolicLink?.()) continue;
+        if (++scannedFiles > MAX_VAULT_SCAN) break;
+        const full = path.join(vaultDir, ent.name);
+        let st;
+        try { st = fsApi.lstatSync(full); } catch { continue; }
+        if (st.isSymbolicLink() || !st.isFile() || st.size <= 0 || st.size > MAX_VAULT_META_BYTES) continue;
+        if (typeof fsApi.realpathSync === 'function') {
+          let fReal = '';
+          try { fReal = fsApi.realpathSync(full); } catch { continue; }
+          if (!isInsideDir(base, fReal)) continue;
+        }
+        let meta;
+        try { meta = JSON.parse(fsApi.readFileSync(full, 'utf8')); } catch { continue; }
+        if (!meta || typeof meta !== 'object') continue;
+        const createdAt = String(meta.createdAt || meta.timestamp || new Date(st.mtimeMs || 0).toISOString());
+        const sortMs = Date.parse(createdAt) || Number(st.mtimeMs) || 0;
+        items.push({
+          id: String(meta.id || ent.name.replace(/\.meta\.json$/, '')).slice(0, 80),
+          file: ent.name,
+          mediaType: String(meta.mediaType || meta.type || 'asset').slice(0, 24),
+          engine: String(meta.engine || meta.provider || 'unknown').slice(0, 48),
+          model: String(meta.model || '').slice(0, 64),
+          credits: Number.isFinite(Number(meta.credits ?? meta.creditsSpent)) ? Number(meta.credits ?? meta.creditsSpent) : null,
+          prompt: redactSecretText(String(meta.prompt || meta.brief || '').trim()).slice(0, 280),
+          createdAt,
+          sortMs,
+        });
+      }
+      if (items.length) break;
+    } catch {}
+  }
+  items.sort((a, b) => b.sortMs - a.sortMs);
+  return {
+    workspaceRoot: scannedRoot || (roots[0]?.real || ''),
+    total: items.length,
+    items: items.slice(0, MAX_VAULT_ITEMS).map(({ sortMs, ...rest }) => rest),
   };
 }
 
@@ -270,6 +465,8 @@ function buildStructuredPromptGuide(rawPrompt, projectName) {
 export function createPersonalStudioBridgeRpc(opts = {}) {
   const fsApi = opts.fs || fs;
   const spawnFn = typeof opts.spawn === 'function' ? opts.spawn : spawn;
+  const nowFn = typeof opts.now === 'function' ? opts.now : () => Date.now();
+  let statusCache = null;
 
   function handleAction(upd, rawInput = {}) {
     const inp = rawInput?.input && typeof rawInput.input === 'object' && !Array.isArray(rawInput.input)
@@ -279,7 +476,7 @@ export function createPersonalStudioBridgeRpc(opts = {}) {
     if (act === STUDIO_ACTIONS.PROJECT_STAMPS) {
       let telWs = '';
       try {
-        const roots = resolveAllowedWorkspaceRoots(upd, {}, inp);
+        const roots = resolveAllowedWorkspaceRoots(upd, opts, inp);
         if (roots.length > 0 && roots[0].real !== upd?.rootDir) telWs = roots[0].real;
       } catch {}
       const name = String(inp?.projectName || inp?.workspaceRoot || telWs || 'workspace');
@@ -291,14 +488,46 @@ export function createPersonalStudioBridgeRpc(opts = {}) {
     }
     if (act === STUDIO_ACTIONS.ROUTE_MEDIA) {
       const mt = String(inp?.mediaType || '').toLowerCase();
-      const spec = MEDIA_ROUTES[mt];
+      const spec = Object.hasOwn(MEDIA_ROUTES, mt) ? MEDIA_ROUTES[mt] : null;
       if (!spec) return { ok: false, action: act, reason: 'invalid_media_type' };
-      const noSpend = /^(1|true|yes|on)$/i.test(String(process.env.GFLOW_MCP_NO_SPEND || '').trim());
+      const env = opts.env || process.env;
+      const noSpend = /^(1|true|yes|on)$/i.test(String(env.GFLOW_MCP_NO_SPEND || '').trim());
       return { ok: true, action: act, mediaType: mt, label: spec.label, noSpend, options: spec.options };
     }
+    const cacheKeyOf = (statePath) => {
+      const env = opts.env || process.env;
+      const home = opts.homeDir || env.USERPROFILE || env.HOME || '';
+      return `${opts.pluginsDir || home}|${opts.libraryPluginsDir || ''}|${opts.indexedDbDir || env.APPDATA || ''}|${statePath}`;
+    };
     if (act === STUDIO_ACTIONS.ALLOCATOR) {
-      const scanned = scanRealAllocatorAndHygiene(fsApi, opts);
-      return { ok: true, action: act, mode: 'dry-run', ...scanned };
+      const nowMs = nowFn();
+      const statePath = getAllocatorStatePath(opts);
+      const scanned = scanRealAllocatorAndHygiene(fsApi, { ...opts, now: nowFn });
+      let recorded = false;
+      if (inp?.recordCheck === true) recorded = recordAllocatorCheckTimestamp(fsApi, statePath, nowMs);
+      const stObj = recorded ? { lastCheckedMs: nowMs } : readAllocatorState(fsApi, statePath);
+      const cycle = buildAllocatorCycle(stObj, scanned, nowMs);
+      statusCache = { at: nowMs, key: cacheKeyOf(statePath), stateSig: getAllocatorStateSig(fsApi, statePath), stateObj: stObj, scanned };
+      return { ok: true, action: act, mode: 'dry-run', recorded, cycle, ...scanned };
+    }
+    if (act === STUDIO_ACTIONS.ALLOCATOR_STATUS) {
+      const nowMs = nowFn();
+      const statePath = getAllocatorStatePath(opts);
+      const key = cacheKeyOf(statePath);
+      const stateSig = getAllocatorStateSig(fsApi, statePath);
+      if (inp?.force !== true && statusCache && statusCache.key === key && statusCache.stateSig === stateSig && nowMs >= statusCache.at && nowMs - statusCache.at < STATUS_CACHE_TTL_MS) {
+        const cycle = buildAllocatorCycle(statusCache.stateObj, statusCache.scanned, nowMs);
+        return { ok: true, action: act, cached: true, cycle, ...statusCache.scanned };
+      }
+      const scanned = scanRealAllocatorAndHygiene(fsApi, { ...opts, now: nowFn });
+      const stObj = readAllocatorState(fsApi, statePath);
+      const cycle = buildAllocatorCycle(stObj, scanned, nowMs);
+      statusCache = { at: nowMs, key, stateSig, stateObj: stObj, scanned };
+      return { ok: true, action: act, cached: false, cycle, ...scanned };
+    }
+    if (act === STUDIO_ACTIONS.ASSET_VAULT) {
+      const vault = scanAssetVault(fsApi, upd, opts, inp);
+      return { ok: true, action: act, ...vault };
     }
     if (act === STUDIO_ACTIONS.GEMINI_SPLIT) {
       const exeChk = inspectGeminiExe(fsApi, opts);

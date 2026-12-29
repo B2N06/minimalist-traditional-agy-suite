@@ -198,9 +198,17 @@ const TASKS = {
     desc: 'Run scripts/upstream-sync.mjs manifest, diff classification & safe-sync tests',
     runs: [{ cwd: REPO_ROOT, args: ['--test', 'tests/upstream-sync.test.mjs'] }],
   },
+  'test:verify-live': {
+    desc: 'Run scripts/verify-live.mjs read-only CDP health probe unit tests',
+    runs: [{ cwd: REPO_ROOT, args: ['--test', 'tests/verify-live.test.mjs'] }],
+  },
   test: {
-    desc: 'Run full Phase 1-4 verification suites (test:gates + tokens:validate + test:tokens + test:kinetic + test:telemetry + test:handoff + test:escape + test:hook + test:studio-bar + test:settings-suite + test:shortcut + test:fallback + test:studio + test:sync + test:upstream-sync)',
-    sequence: ['test:gates', 'tokens:validate', 'test:tokens', 'test:kinetic', 'test:telemetry', 'test:handoff', 'test:escape', 'test:hook', 'test:studio-bar', 'test:settings-suite', 'test:shortcut', 'test:fallback', 'test:studio', 'test:sync', 'test:upstream-sync'],
+    desc: 'Run full Phase 1-4 verification suites (test:gates + tokens:validate + test:tokens + test:kinetic + test:telemetry + test:handoff + test:escape + test:hook + test:studio-bar + test:settings-suite + test:shortcut + test:fallback + test:studio + test:sync + test:upstream-sync + test:verify-live)',
+    sequence: ['test:gates', 'tokens:validate', 'test:tokens', 'test:kinetic', 'test:telemetry', 'test:handoff', 'test:escape', 'test:hook', 'test:studio-bar', 'test:settings-suite', 'test:shortcut', 'test:fallback', 'test:studio', 'test:sync', 'test:upstream-sync', 'test:verify-live'],
+  },
+  'verify:live': {
+    desc: 'Run read-only live CDP health check against active Antigravity window (0 writes)',
+    runs: [{ cwd: REPO_ROOT, args: ['scripts/verify-live.mjs'], passthrough: true }],
   },
   'upstream:check': {
     desc: 'Check upstream RMvdesi/obsidian-prism for newer commits (read-only)',

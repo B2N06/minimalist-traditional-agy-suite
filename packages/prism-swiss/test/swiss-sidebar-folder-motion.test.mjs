@@ -377,6 +377,11 @@ test('3. Respects motion=off, reduced-motion (+ ignore-rm override), battery-sav
   assert.equal(ctl.getDebugState().mode, 'off');
   env.html.removeAttribute('data-ag-cs-battery-saving');
 
+  env.html.setAttribute('data-ag-swiss-folder-motion', 'off');
+  assert.equal(ctl.getDebugState().mode, 'off', 'Independent folder-motion=off must disable folder motion');
+  env.html.setAttribute('data-ag-swiss-folder-motion', 'on');
+  assert.equal(ctl.getDebugState().mode, 'full');
+
   env.html.setAttribute('data-ag-cs-palette', 'host');
   ctl.sync();
   assert.equal(ctl.getDebugState().mode, 'off');

@@ -592,8 +592,15 @@ test('场景 6: dryRun 100% 零写盘预览、backup-manifest.json 二进制快�
   const cliJson = JSON.parse(cliRun.stdout);
   assert.equal(cliJson.mode, 'dry-run');
   assert.equal(cliJson.diskWrites, 0);
-  assert.equal(cliJson.matched, 2);
-  assert.equal(cliJson.planned.length, 2);
+  if (process.platform === 'win32') {
+    assert.equal(cliJson.supported, true);
+    assert.equal(cliJson.matched, 2);
+    assert.equal(cliJson.planned.length, 2);
+  } else {
+    assert.equal(cliJson.supported, false);
+    assert.equal(cliJson.matched, 0);
+    assert.equal(cliJson.planned.length, 0);
+  }
   assert.equal(sha256File(lnk1), hash1Before);
   assert.equal(sha256File(lnk2), hash2Before);
 

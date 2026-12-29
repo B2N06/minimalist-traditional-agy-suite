@@ -405,3 +405,94 @@ test('6. Vertical right utility rail pins send button far right, mirrors live te
   env.win.__agPulseExternalBridge({ event: 'render', data: {} });
   assert.equal(prevBridgeCalled, 2, 'Destroy must restore original __agPulseExternalBridge');
 });
+
+test('7. Studio Rail ergonomics: fold persistence + Alt+Shift+S, non-destructive stamp append + undo, Asset Vault & 3-day allocator due cycle', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-studio-ergo-'));
+  try {
+    const vaultDir = path.join(tmp, 'assets', 'studio-vault');
+    fs.mkdirSync(vaultDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(vaultDir, 'shot1.meta.json'),
+      JSON.stringify({ id: 'shot1', mediaType: 'image', engine: 'gflow', model: 'nano-banana', credits: 10, prompt: 'Swiss poster with Bearer sk-secret1234567890', createdAt: '2026-12-28T08:00:00Z' }),
+      'utf8'
+    );
+    const stateFile = path.join(tmp, 'state', 'allocator-state.json');
+    const pluginsDir = path.join(tmp, 'plugins');
+    fs.mkdirSync(path.join(pluginsDir, 'obsidian-prism'), { recursive: true });
+    fs.mkdirSync(path.join(pluginsDir, 'extra-vertical-plugin'), { recursive: true });
+
+    const rpc = createPersonalStudioBridgeRpc({
+      pluginsDir,
+      libraryPluginsDir: path.join(tmp, 'library'),
+      indexedDbDir: path.join(tmp, 'idb'),
+      allocatorStatePath: stateFile,
+      allowedRoots: [tmp],
+    });
+    const upd = { allowedWorkspaceRoots: [tmp] };
+
+    // 3-day allocatorStatus detects never_checked + moveToLibraryCount=1 -> due & hasActionable
+    const st1 = rpc.handleAction(upd, { action: STUDIO_ACTIONS.ALLOCATOR_STATUS });
+    assert.equal(st1.ok, true);
+    assert.equal(st1.cycle.due, true);
+    assert.equal(st1.cycle.reason, 'never_checked');
+    assert.equal(st1.cycle.hasActionable, true);
+
+    // Running allocator with recordCheck=true records timestamp and marks cycle fresh
+    const al = rpc.handleAction(upd, { action: STUDIO_ACTIONS.ALLOCATOR, dryRun: true, recordCheck: true });
+    assert.equal(al.ok, true);
+    assert.equal(al.recorded, true);
+    assert.equal(al.cycle.due, false);
+    assert.equal(al.cycle.reason, 'fresh');
+
+    // Asset Vault scans .meta.json and redacts secrets
+    const av = rpc.handleAction(upd, { action: STUDIO_ACTIONS.ASSET_VAULT });
+    assert.equal(av.ok, true);
+    assert.equal(av.total, 1);
+    assert.equal(av.items[0].mediaType, 'image');
+    assert.equal(av.items[0].prompt.includes('sk-secret1234567890'), false);
+
+    // Studio Bar UI: localStorage fold persistence + Alt+Shift+S + non-destructive stamp append & undo
+    const env = makeFakeDom();
+    const store = new Map();
+    const winListeners = new Map();
+    env.win.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) };
+    env.win.addEventListener = (ev, fn) => { if (!winListeners.has(ev)) winListeners.set(ev, []); winListeners.get(ev).push(fn); };
+    env.win.removeEventListener = (ev, fn) => { if (winListeners.has(ev)) winListeners.set(ev, winListeners.get(ev).filter((f) => f !== fn)); };
+
+    const ctl = studioBar.createStudioBarController({
+      doc: env.doc,
+      win: env.win,
+      findEditor: () => env.editor,
+      studioBarMode: 'swiss',
+      allocatorCheckDelayMs: 5,
+      repoBridge: (req) => rpc.handleAction(upd, req),
+    });
+    assert.equal(ctl.mount(), true);
+
+    // Non-destructive stamp append preserves existing draft and enables undo restore
+    env.editor.value = '现有草稿内容';
+    const stampBtn = env.doc.querySelector('[data-sb-stamp]');
+    assert.ok(stampBtn);
+    stampBtn.click();
+    assert.ok(env.editor.value.startsWith('现有草稿内容\n\n'), 'Stamp must append instead of overwriting existing draft');
+    assert.equal(ctl.getDebugState().hasStampUndo, true);
+    env.doc.querySelector('[data-sb-act="restore"]').click();
+    assert.equal(env.editor.value, '现有草稿内容', 'Restore button must undo stamp append');
+
+    // Alt+Shift+S toggles fold and persists to localStorage
+    for (const fn of winListeners.get('keydown') || []) fn({ key: 'S', code: 'KeyS', altKey: true, shiftKey: true, ctrlKey: false, metaKey: false, preventDefault() {}, stopPropagation() {} });
+    assert.equal(ctl.getDebugState().collapsed, true);
+    assert.equal(store.get('ag-prism-swiss-rail-fold'), '1');
+
+    // Open Asset Vault & Allocator cards cleanly
+    await ctl.openAssetVault();
+    assert.equal(ctl.getDebugState().cardOpen, true);
+    await ctl.openAllocatorCard(1);
+    assert.equal(ctl.getDebugState().cardOpen, true);
+
+    ctl.destroy();
+    assert.equal((winListeners.get('keydown') || []).length, 0, 'Destroy must remove Alt+Shift+S listener');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

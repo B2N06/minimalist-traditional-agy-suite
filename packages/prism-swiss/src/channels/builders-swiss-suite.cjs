@@ -50,25 +50,23 @@ const SWISS_SUITE_CONFIG_KEYS = Object.freeze([
   'telemetryModule',
   'telemetryQuotaMode',
   'hostLocalization',
+  'themePrefs',
   'language',
   'lang',
 ]);
 
 const SWISS_SUITE_CLEANUP_SNIPPET = `
-      try { ((typeof window !== 'undefined' && window.__agPrismSwissSuitePending) || globalThis.__agPrismSwissSuitePending)?.(); } catch {}
-      try { ((typeof window !== 'undefined' && window.__agPrismSwissSuite) || globalThis.__agPrismSwissSuite)?.destroy?.(); } catch {}
-      try { ((typeof window !== 'undefined' && window.__agPrismSwissStudioBarActive) || globalThis.__agPrismSwissStudioBarActive)?.destroy?.(); } catch {}
-      try { ((typeof window !== 'undefined' && window.__agPrismContextGuard) || globalThis.__agPrismContextGuard)?.handoff?.()?.destroy?.(); } catch {}
-      try { ((typeof window !== 'undefined' && window.__agPrismSwissBrandRuntime) || globalThis.__agPrismSwissBrandRuntime)?.dispose?.(document, typeof window !== 'undefined' ? window : globalThis); } catch {}
-      try { ((typeof window !== 'undefined' && window.__agPrismSwissDockOverrides) || globalThis.__agPrismSwissDockOverrides)?.dispose?.(typeof window !== 'undefined' ? window : globalThis); } catch {}
-      try { ((typeof window !== 'undefined' && window.__agPrismSwissSettingsSuite) || globalThis.__agPrismSwissSettingsSuite)?.dispose?.(document, typeof window !== 'undefined' ? window : globalThis); } catch {}
-      try { ((typeof window !== 'undefined' && window.__agPrismSwissV243Compat) || globalThis.__agPrismSwissV243Compat)?.dispose?.(document); } catch {}
-      try { ((typeof window !== 'undefined' && window.__agPrismSwissChatBg) || globalThis.__agPrismSwissChatBg)?.dispose?.(document, typeof window !== 'undefined' ? window : globalThis); } catch {}
-      try { ((typeof window !== 'undefined' && window.__agPrismSwissAppleMotion) || globalThis.__agPrismSwissAppleMotion)?.dispose?.(document, typeof window !== 'undefined' ? window : globalThis); } catch {}
-      try { ((typeof window !== 'undefined' && window.__agPrismSwissFolderMotion) || globalThis.__agPrismSwissFolderMotion)?.dispose?.(document, typeof window !== 'undefined' ? window : globalThis); } catch {}
-      try { ((typeof window !== 'undefined' && window.__agPrismSwissKinetic) || globalThis.__agPrismSwissKinetic)?.dispose?.(document, typeof window !== 'undefined' ? window : globalThis); } catch {}
-      try { ((typeof window !== 'undefined' && window.__agPrismSwissTokens) || globalThis.__agPrismSwissTokens)?.dispose?.(document, typeof window !== 'undefined' ? window : globalThis); } catch {}
-      try { ((typeof window !== 'undefined' && window.__agPrismSwissSafeFallback) || globalThis.__agPrismSwissSafeFallback)?.dispose?.(document, typeof window !== 'undefined' ? window : globalThis); } catch {}
+      const gw = (k) => (typeof window !== 'undefined' && window[k]) || globalThis[k];
+      const wRef = typeof window !== 'undefined' ? window : globalThis;
+      try { gw('__agPrismSwissSuitePending')?.(); } catch {}
+      try { gw('__agPrismSwissSuite')?.destroy?.(); } catch {}
+      try { gw('__agPrismSwissStudioBarActive')?.destroy?.(); } catch {}
+      try { gw('__agPrismContextGuard')?.handoff?.()?.destroy?.(); } catch {}
+      for (const k of ['__agPrismSwissBrandRuntime', '__agPrismSwissSettingsSuite', '__agPrismSwissChatBg', '__agPrismSwissAppleMotion', '__agPrismSwissFolderMotion', '__agPrismSwissKinetic', '__agPrismSwissTokens', '__agPrismSwissSafeFallback']) {
+        try { gw(k)?.dispose?.(document, wRef); } catch {}
+      }
+      try { gw('__agPrismSwissDockOverrides')?.dispose?.(wRef); } catch {}
+      try { gw('__agPrismSwissV243Compat')?.dispose?.(document); } catch {}
       for (const id of [
         'ag-prism-swiss-tokens', 'ag-prism-swiss-safe-css', 'ag-prism-swiss-kinetic', 'ag-swiss-bg-css', 'ag-prism-swiss-folder-motion-css', 'ag-prism-swiss-apple-motion-css',
         'ag-prism-swiss-v243-css', 'ag-prism-swiss-settings-css', 'ag-prism-swiss-studio-bar-css',
@@ -93,6 +91,7 @@ const SWISS_SUITE_CLEANUP_SNIPPET = `
       } catch {}
       try {
         const dockHost = document.querySelector?.('[data-testid="ag-prism-dock-host"]');
+        dockHost?.removeAttribute?.('data-swiss-spring-feel');
         const sr = dockHost && (dockHost.shadowRoot || dockHost);
         if (sr) {
           for (const sid of ['ag-prism-swiss-dock-css', 'ag-prism-swiss-apple-dock-css', 'ag-prism-swiss-settings-css']) {
@@ -104,7 +103,7 @@ const SWISS_SUITE_CLEANUP_SNIPPET = `
       try {
         const de = document.documentElement;
         if (de) {
-          for (const a of ['data-ag-swiss-kinetic', 'data-ag-swiss-safe-mode', 'data-ag-swiss-safe-reason', 'data-ag-swiss-rail']) {
+          for (const a of ['data-ag-swiss-kinetic', 'data-ag-swiss-safe-mode', 'data-ag-swiss-safe-reason', 'data-ag-swiss-rail', 'data-ag-swiss-spring-feel', 'data-ag-swiss-folder-motion']) {
             de.removeAttribute?.(a);
           }
         }
@@ -152,6 +151,16 @@ function pickSwissSuiteCfg(cfg) {
     telemetryModule: String(cfg.telemetryModule || 'auto'),
     telemetryQuotaMode: String(cfg.telemetryQuotaMode || 'both'),
     hostLocalization: String(cfg.hostLocalization || 'auto'),
+    themePrefs: cfg.themePrefs && typeof cfg.themePrefs === 'object' && !Array.isArray(cfg.themePrefs)
+      ? {
+          ...cfg.themePrefs,
+          swiss: {
+            ...(cfg.themePrefs.swiss && typeof cfg.themePrefs.swiss === 'object' && !Array.isArray(cfg.themePrefs.swiss) ? cfg.themePrefs.swiss : null),
+            springFeel: /^(snappy|smooth|bouncy|off)$/.test(String(cfg.themePrefs.swiss?.springFeel || '')) ? String(cfg.themePrefs.swiss.springFeel) : 'snappy',
+            folderMotion: cfg.themePrefs.swiss?.folderMotion === false || cfg.themePrefs.swiss?.folderMotion === 'off' ? false : true,
+          },
+        }
+      : { swiss: { springFeel: 'snappy', folderMotion: true } },
     language: String(cfg.language || cfg.lang || 'auto'),
     lang: String(cfg.language || cfg.lang || 'auto'),
   };
@@ -204,6 +213,35 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
       let appleMotionCtl = null;
       let standaloneBar = null;
       let lastCfg = syncOpts;
+      const ensureRail = (cfgRef) => {
+        if (destroyed) return;
+        const c = cfgRef || lastCfg;
+        if (c.palette === 'host') return;
+        try {
+          const peOn = c.promptEnhancer === 'on' || c.promptEnhancer === true;
+          const aiHidden = String(c.hiddenDockTabs || '').split(',').map((s) => s.trim()).includes('ai');
+          const peEffective = peOn && c.features?.ai !== false && !aiHidden;
+          const peActive = Boolean(rootWin.__agPrismPromptEnhancer?.getDebugState?.()?.active);
+          if (standaloneBar?.getDebugState?.()?.destroyed) standaloneBar = null;
+          if (!peEffective) {
+            if (standaloneBar) { standaloneBar.destroy?.(); standaloneBar = null; }
+          } else if (peActive) {
+            if (standaloneBar) { standaloneBar.destroy?.(); standaloneBar = null; }
+            rootWin.__agPrismPromptEnhancer?.sync?.();
+          } else {
+            if (!standaloneBar && typeof rootWin.__agPrismSwissStudioBar?.createStudioBarController === 'function') {
+              standaloneBar = rootWin.__agPrismSwissStudioBar.createStudioBarController({ doc, win: rootWin, studioBarMode: 'swiss' });
+              if (standaloneBar.mount?.()) void standaloneBar.syncProjectStamps?.();
+            } else if (standaloneBar) {
+              if (!standaloneBar.getDebugState?.()?.mounted) {
+                if (standaloneBar.mount?.()) void standaloneBar.syncProjectStamps?.();
+              } else {
+                standaloneBar.syncSendWrap?.();
+              }
+            }
+          }
+        } catch {}
+      };
       const syncAll = (nextCfg) => {
         if (destroyed) return;
         const cfg = Object.assign({}, lastCfg, nextCfg && typeof nextCfg === 'object' ? nextCfg : {});
@@ -212,6 +250,13 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
           destroyAll();
           return;
         }
+        try {
+          const swP = cfg.themePrefs && typeof cfg.themePrefs === 'object' && cfg.themePrefs.swiss && typeof cfg.themePrefs.swiss === 'object' ? cfg.themePrefs.swiss : {};
+          const sfVal = /^(snappy|smooth|bouncy|off)$/.test(String(swP.springFeel || '')) ? String(swP.springFeel) : 'snappy';
+          const fmVal = swP.folderMotion === false || swP.folderMotion === 'off' ? 'off' : 'on';
+          doc.documentElement?.setAttribute?.('data-ag-swiss-spring-feel', sfVal);
+          doc.documentElement?.setAttribute?.('data-ag-swiss-folder-motion', fmVal);
+        } catch {}
         try {
           if (!tokensCtl) tokensCtl = rootWin.__agPrismSwissTokens?.mountSwissTokens?.({ doc, win: rootWin }) || null;
           else tokensCtl.sync?.();
@@ -235,35 +280,6 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
         } catch {}
         try { rootWin.__agPrismSwissV243Compat?.sync?.(doc); } catch {}
         try { rootWin.__agPrismSwissBrandRuntime?.syncRuntime?.(doc, rootWin, cfg); } catch {}
-        const ensureRail = (cfgRef) => {
-          if (destroyed) return;
-          const c = cfgRef || lastCfg;
-          if (c.palette === 'host') return;
-          try {
-            const peOn = c.promptEnhancer === 'on' || c.promptEnhancer === true;
-            const aiHidden = String(c.hiddenDockTabs || '').split(',').map((s) => s.trim()).includes('ai');
-            const peEffective = peOn && c.features?.ai !== false && !aiHidden;
-            const peActive = Boolean(rootWin.__agPrismPromptEnhancer?.getDebugState?.()?.active);
-            if (standaloneBar?.getDebugState?.()?.destroyed) standaloneBar = null;
-            if (!peEffective) {
-              if (standaloneBar) { standaloneBar.destroy?.(); standaloneBar = null; }
-            } else if (peActive) {
-              if (standaloneBar) { standaloneBar.destroy?.(); standaloneBar = null; }
-              rootWin.__agPrismPromptEnhancer?.sync?.();
-            } else {
-              if (!standaloneBar && typeof rootWin.__agPrismSwissStudioBar?.createStudioBarController === 'function') {
-                standaloneBar = rootWin.__agPrismSwissStudioBar.createStudioBarController({ doc, win: rootWin, studioBarMode: 'swiss' });
-                if (standaloneBar.mount?.()) void standaloneBar.syncProjectStamps?.();
-              } else if (standaloneBar) {
-                if (!standaloneBar.getDebugState?.()?.mounted) {
-                  if (standaloneBar.mount?.()) void standaloneBar.syncProjectStamps?.();
-                } else {
-                  standaloneBar.syncSendWrap?.();
-                }
-              }
-            }
-          } catch {}
-        };
         ensureRail(cfg);
       };
       const destroyAll = () => {
@@ -290,11 +306,13 @@ ${CHANNEL_MAIN_FRAME_HOST_GUARD}
         tokensCtl = null;
         try { fallbackCtl?.destroy?.(); } catch {}
         fallbackCtl = null;
+        try { doc.documentElement?.removeAttribute?.('data-ag-swiss-spring-feel'); doc.documentElement?.removeAttribute?.('data-ag-swiss-folder-motion'); } catch {}
+        try { doc.querySelector?.('[data-testid="ag-prism-dock-host"]')?.removeAttribute?.('data-swiss-spring-feel'); } catch {}
       };
       const mounted = {
         __prismCodeHash: targetHash,
         sync: syncAll,
-        ensureRail: () => { if (!destroyed && lastCfg.palette !== 'host') syncAll(lastCfg); },
+        ensureRail: () => ensureRail(lastCfg),
         destroy: destroyAll,
         getStatus: () => ({ status: destroyed ? 'destroyed' : 'active', palette: lastCfg.palette }),
         getDebugState: () => ({

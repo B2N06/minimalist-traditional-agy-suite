@@ -40,7 +40,7 @@
 
 1. **视觉、交互动效与中文体验（`prism-swiss`）**
    - 75 项三层 Design Tokens（[`assets/design-tokens.json`](assets/design-tokens.json)），通过 `Ch32 (swissSuite)` 独立运行时注入，并在运行期覆盖 Dock/壁纸词典与 Specimen 预览（`palette=host` 或卸载时无损还原），不破坏上游核心 CSS 基线与 28 项官方门禁。
-   - **Apple HIG 阻尼弹簧动效（`swiss-apple-motion.js`）** + **侧边栏文件夹非线性展开/收纳（`swiss-sidebar-folder-motion.js`）** + **聊天界面瑞士实色方块背景（`swiss-chat-bg.js`）**：事件驱动合成层动画，零空转 `rAF`，完整兼容 React 虚拟列表与 Antigravity 2.43.1 Onyx 表面。
+   - **Apple HIG 阻尼弹簧动效（`swiss-apple-motion.js`）** + **侧边栏文件夹非线性展开/收纳（`swiss-sidebar-folder-motion.js`）** + **聊天界面瑞士实色方块背景（`swiss-chat-bg.js`）**：支持独立调节弹簧手感（清脆 / 柔和 / 灵动 / 关闭）与侧栏文件夹动效开关；事件驱动合成层动画，零空转 `rAF`，完整兼容 React 虚拟列表与 Antigravity 2.43.1 Onyx 表面。
    - 全部核心遥测以静态极简刻度条默认渲染，无水瓶 Canvas 与空转动画。
 2. **三源额度与零浏览器 Google Flow 直连积分**
    - 同步显示当前对话上下文占用、Gemini 5h / 每周配额池与 Google Flow 实时积分。
@@ -48,12 +48,12 @@
 3. **上下文警戒 → 半自动 Handoff → `/compact` 闭环**
    - 达到上下文阈值后在输入栏呈现 `2px` 勃艮第红细线提示，经用户确认后按序生成脱敏 `HANDOFF.md` 与执行 `/compact`。
    - 新会话启动时由 `SessionStart` 钩子自动检测 72 小时内的有效 `HANDOFF.md`，脱敏后无缝续接上下文。
-4. **3 天周期零拷贝插件分配与缓存瘦身**
-   - 自动识别各注册项目类型（创意实验 / 视频制作 / 网站建设 / 仓库维护 / 日常任务），将通用核心插件保留在全局、垂直插件收纳至中央库并通过官方 `.agents/plugins.json` 按需挂载。
-   - 安全清理超过 24 小时的孤儿 `127.0.0.1_*` IndexedDB 临时端口缓存，全流程支持 `--dry-run`、快照备份与一键回滚，并锁定宿主 `config.json` SHA-256 零篡改。
-5. **Gemini 双端联动与提示词导读**
-   - 桌面端一键分屏唤起本机 `Gemini.exe`（默认半自动防误发、敏感信息自动脱敏）。
-   - 网页端复用单条固定会话，输出双栏瑞士卡片（优化后提示词 + 领域核心概念导读）。
+4. **3 天周期零拷贝插件分配、缓存瘦身与自动巡检提醒**
+   - 自动识别各注册项目类型（创意实验 / 视频制作 / 网站建设 / 仓库维护 / 日常任务 / 科研实验），将通用核心插件保留在全局、垂直插件收纳至中央库并通过官方 `.agents/plugins.json` 按需挂载。
+   - 内置轻量 3 天周期巡检状态提醒（超过 72 小时且有待收纳插件或 `>= 1 MB` 孤儿缓存时，在设置卡与右侧工具栏静默显示赭石色角标；零擅自迁移），并支持安全清理孤儿 `127.0.0.1_*` IndexedDB 缓存、快照备份与一键回滚，锁定宿主 `config.json` SHA-256 零篡改。
+5. **右侧瑞士 Studio 工具栏、Gemini 双端联动与提示词导读**
+   - 右侧竖向工具栏支持折叠记忆与 `Alt+Shift+S` 一键展开/收起，快捷印章采用非破坏性追加并支持一键还原草稿；直达创作资产溯源匣与 3 天巡检卡片。
+   - 桌面端一键分屏唤起本机 `Gemini.exe`（默认半自动防误发、敏感信息自动脱敏）；网页端复用单条固定会话，输出双栏瑞士卡片（优化后提示词 + 领域核心概念导读）。
 6. **四类媒体双入口路由与创作资产溯源匣**
    - 针对 **图片 / 视频 / PPT / 音乐** 四类创作，默认每次弹窗/卡片询问选择 **Google Flow（`gflow-cli` MCP）** 或 **模型内置能力**，并内置 `--no-spend` 与 `--max-credits` 积分消费门禁。
    - 所有生成物自动写入项目 `assets/studio-vault/` 并记录脱敏 `.meta.json` 溯源元数据（模型、提示词、消耗积分、SHA-256），支持复用提示词、Flow 图生视频（`--initial-frame`）与超分续作。
@@ -80,6 +80,9 @@ cd minimalist-traditional-agy-suite
 
 # 5. 如需回滚至最近一次同步前快照
 & "$env:APPDATA\Antigravity\bin\agy-node.cmd" scripts/task.mjs sync:rollback
+
+# 6. 一键实机只读 CDP 健康体检（核验 Ch32 全模块挂载、弹簧动效、Dock 覆盖与宿主 config.json SHA-256）
+& "$env:APPDATA\Antigravity\bin\agy-node.cmd" scripts/task.mjs verify:live
 ```
 
 ### 启用实时 Google Flow 媒体生成与直连积分（可选）

@@ -47,7 +47,7 @@ const ADDON_CHANNEL_SPECS = Object.freeze([
       'ambientIntensity', 'darkAura', 'darkAuraStyle', 'motionLevel',
       'performanceMode', 'ignoreReducedMotion', 'homeLayout', 'promptEnhancer',
       'features', 'hiddenDockTabs', 'contextGuard', 'compactThreshold',
-      'telemetryModule', 'telemetryQuotaMode', 'hostLocalization', 'language', 'lang',
+      'telemetryModule', 'telemetryQuotaMode', 'hostLocalization', 'themePrefs', 'language', 'lang',
     ],
     files: [
       'src/runtime/swiss-safe-fallback.js',
@@ -85,7 +85,10 @@ const ADDON_CHANNEL_SPECS = Object.freeze([
       if (cfg?.palette === 'host') return 'off';
       const hidden = String(cfg?.hiddenDockTabs || '').split(',').map((s) => s.trim());
       const aiOn = cfg?.features?.ai === false || hidden.includes('ai') ? 0 : 1;
-      return `on:${String(cfg?.palette || 'obsidian')}:${String(cfg?.themeOverride || 'auto')}:${String(cfg?.lightPreset || 'crystal')}:${String(cfg?.accentTone || 'follow')}:${String(cfg?.cornerStyle || 'balanced')}:${String(cfg?.ambientIntensity ?? '70')}:${String(cfg?.darkAura || 'balanced')}:${String(cfg?.darkAuraStyle || 'prism')}:${String(cfg?.motionLevel || 'ultra')}:${String(cfg?.performanceMode || 'balanced')}:${cfg?.ignoreReducedMotion ? 1 : 0}:${String(cfg?.homeLayout || 'studio')}:${cfg?.promptEnhancer === 'on' || cfg?.promptEnhancer === true ? 1 : 0}:${aiOn}:${cfg?.contextGuard === 'on' || cfg?.contextGuard === true ? 1 : 0}:${String(cfg?.compactThreshold || '80')}:${String(cfg?.telemetryModule || 'auto')}:${String(cfg?.telemetryQuotaMode || 'both')}:${String(cfg?.hostLocalization || 'auto')}:${resolveChannelLocaleSig(cfg)}`;
+      const swP = cfg?.themePrefs?.swiss && typeof cfg.themePrefs.swiss === 'object' ? cfg.themePrefs.swiss : {};
+      const sf = /^(snappy|smooth|bouncy|off)$/.test(String(swP.springFeel || '')) ? String(swP.springFeel) : 'snappy';
+      const fm = swP.folderMotion === false || swP.folderMotion === 'off' ? 'off' : 'on';
+      return `on:${String(cfg?.palette || 'obsidian')}:${String(cfg?.themeOverride || 'auto')}:${String(cfg?.lightPreset || 'crystal')}:${String(cfg?.accentTone || 'follow')}:${String(cfg?.cornerStyle || 'balanced')}:${String(cfg?.ambientIntensity ?? '70')}:${String(cfg?.darkAura || 'balanced')}:${String(cfg?.darkAuraStyle || 'prism')}:${String(cfg?.motionLevel || 'ultra')}:${String(cfg?.performanceMode || 'balanced')}:${cfg?.ignoreReducedMotion ? 1 : 0}:${String(cfg?.homeLayout || 'studio')}:${cfg?.promptEnhancer === 'on' || cfg?.promptEnhancer === true ? 1 : 0}:${aiOn}:${cfg?.contextGuard === 'on' || cfg?.contextGuard === true ? 1 : 0}:${String(cfg?.compactThreshold || '80')}:${String(cfg?.telemetryModule || 'auto')}:${String(cfg?.telemetryQuotaMode || 'both')}:${String(cfg?.hostLocalization || 'auto')}:${sf}:${fm}:${resolveChannelLocaleSig(cfg)}`;
     },
   }),
 ]);

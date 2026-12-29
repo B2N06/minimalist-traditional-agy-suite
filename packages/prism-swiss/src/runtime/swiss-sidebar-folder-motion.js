@@ -20,7 +20,7 @@
   const MAX_ANIM_ROWS = 12;
   const MAX_GHOST_ROWS = 10;
 
-  const SC = 'html[data-ag-cs-style]:not(#_):not([data-ag-cs-palette="host"]):not([data-ag-cs-motion="off"]):not([data-ag-cs-perf-mode="performance"]):not([data-ag-cs-battery-saving="1"]):not([data-ag-swiss-safe-mode="1"])';
+  const SC = 'html[data-ag-cs-style]:not(#_):not([data-ag-cs-palette="host"]):not([data-ag-cs-motion="off"]):not([data-ag-swiss-folder-motion="off"]):not([data-ag-cs-perf-mode="performance"]):not([data-ag-cs-battery-saving="1"]):not([data-ag-swiss-safe-mode="1"])';
   const RM = 'html[data-ag-cs-style]:not([data-ag-cs-palette="host"]):not([data-ag-cs-ignore-rm="1"])';
   const CSS =
     `${SC} :is(${PROJ_BTN},${PLUG_BTN}) svg{transition:transform 280ms ${CHV_EASE}!important}` +
@@ -158,6 +158,7 @@
       const h = doc.documentElement;
       if (!h) return 'off';
       if (ga(h, 'data-ag-cs-palette') === 'host') return 'off';
+      if (ga(h, 'data-ag-swiss-folder-motion') === 'off') return 'off';
       if (ga(h, 'data-ag-swiss-safe-mode') === '1') return 'off';
       if (ga(h, 'data-ag-cs-battery-saving') === '1') return 'off';
       if (ga(h, 'data-ag-cs-perf-mode') === 'performance') return 'off';
@@ -286,8 +287,8 @@
         const hdr = isHeaderItem(item.el);
         if (hdr) inDirectChildren = false;
         if (inDirectChildren) childRowsBefore.push(item);
-        belowByEl.set(item.el, item.top);
         const idKey = itemIdentity(item.el);
+        belowByEl.set(item.el, { top: item.top, idKey });
         if (idKey && !belowByKey.has(idKey)) belowByKey.set(idKey, item.top);
       }
 
@@ -330,9 +331,10 @@
           const hdr = isHeaderItem(item.el);
           if (hdr) collectingNewChildren = false;
 
-          let prevTop = belowByEl.get(item.el);
+          const idKey = itemIdentity(item.el);
+          const elRec = belowByEl.get(item.el);
+          let prevTop = elRec && (!idKey || !elRec.idKey || elRec.idKey === idKey) ? elRec.top : undefined;
           if (prevTop === undefined) {
-            const idKey = itemIdentity(item.el);
             if (idKey && belowByKey.has(idKey)) prevTop = belowByKey.get(idKey);
           }
 
@@ -482,7 +484,8 @@
 
     const onClick = (ev) => {
       if (destroyed || doc.hidden || !ev || ev.defaultPrevented || ev.button > 0) return;
-      const target = ev.target;
+      const raw = ev.target;
+      const target = raw?.nodeType === 3 ? raw.parentElement : raw;
       if (!target?.closest) return;
       const projBtn = target.closest(PROJ_BTN);
       const plugBtn = !projBtn ? target.closest(PLUG_BTN) : null;
@@ -491,7 +494,7 @@
 
       if (pendingKey && pendingKey.btn === btn && Date.now() - pendingKey.ts < 350) {
         const curExp = ga(btn, 'aria-expanded') === 'true';
-        if (curExp !== pendingKey.wasExpanded) { pendingKey = null; return; }
+        if (curExp !== pendingKey.wasExpanded || (pendingKey.key === 'Enter' && Date.now() - pendingKey.ts < 80)) { pendingKey = null; return; }
       }
       pendingKey = null;
       const mode = getMotionMode();
@@ -503,7 +506,8 @@
       if (destroyed || doc.hidden || !ev || ev.defaultPrevented || ev.repeat || ev.isComposing || ev.keyCode === 229) return;
       if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
       if (ev.key !== 'Enter' && ev.key !== ' ' && ev.code !== 'Space') return;
-      const target = ev.target;
+      const raw = ev.target;
+      const target = raw?.nodeType === 3 ? raw.parentElement : raw;
       if (!target?.closest) return;
       const projBtn = target.closest(PROJ_BTN);
       const plugBtn = !projBtn ? target.closest(PLUG_BTN) : null;
@@ -514,7 +518,7 @@
       if (mode === 'off') { cancelActive(); return; }
       const wasExpanded = ga(btn, 'aria-expanded') === 'true';
       triggerForBtn(projBtn, plugBtn, mode);
-      pendingKey = { btn, wasExpanded, ts: Date.now() };
+      pendingKey = { btn, wasExpanded, ts: Date.now(), key: ev.key };
     };
 
     const onCancelEv = () => { if (!destroyed) cancelActive(); };

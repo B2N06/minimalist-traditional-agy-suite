@@ -15,6 +15,7 @@
   const ORIG_ATTR = 'data-ag-swiss-orig-txt';
   const LEGACY_KEYS = F(['homeRipple', 'homeGlow', 'convRipple', 'mascot']);
   const COMPACT_THRESHOLDS = F(['75', '80', '85', '90']);
+  const SPRING_FEELS = F(['snappy', 'smooth', 'bouncy', 'off']);
   const SWISS_MARK = F([
     [0.5, 0.5, 23, 23, '#F7F4ED', 4, '#D5CEC0', 1],
     [4, 4, 7.2, 12.4, '#1E1D1B'],
@@ -57,8 +58,16 @@
     rowHandoffDesc: e11('达到警戒线后弹出 2px 勃艮第红提示，确认后生成脱敏交接文档并压缩', '達到警戒線後彈出 2px 勃艮第紅提示，確認後產生脫敏交接並壓縮', 'Shows 2px burgundy guard at threshold for redacted HANDOFF.md & /compact'),
     rowStudio: e11('个人 Studio 输入栏（Gemini 双端 + 媒体路由）', '個人 Studio 輸入欄（Gemini 雙端 + 媒體路由）', 'Personal Studio Bar (Gemini + Media)'),
     rowStudioDesc: e11('输入栏常驻 Gemini 分屏、网页提示词导读、Flow/内置四类媒体路由与资产溯源匣', '輸入欄常駐 Gemini 分屏、提示詞導讀、Flow/內置媒體路由與資產溯源匣', 'Composer bar for Gemini split, prompt guide, Flow/built-in media & asset vault'),
+    rowSpring: e11('Apple 弹簧手感与侧栏文件夹动效', 'Apple 彈簧手感與側欄資料夾動效', 'Apple Spring Feel & Folder Motion'),
+    rowSpringDesc: e11('独立调节全控件阻尼弹簧手感（清脆/柔和/灵动/关闭）与侧栏文件夹非线性展开', '獨立調節全控制項阻尼彈簧手感（清脆/柔和/靈動/關閉）與側欄資料夾非線性展開', 'Tune damped spring feel (Snappy/Smooth/Bouncy/Off) & sidebar folder motion independently'),
+    sfSnappy: e11('清脆', '清脆', 'Snappy'),
+    sfSmooth: e11('柔和', '柔和', 'Smooth'),
+    sfBouncy: e11('灵动', '靈動', 'Bouncy'),
+    sfOff: e11('关闭', '關閉', 'Off'),
+    btnFolderMotion: e11('文件夹动效', '資料夾動效', 'Folder Motion'),
     rowI18n: e11('中文界面汉化', '中文介面漢化', 'Host Localization'),
     rowAlloc: e11('3 天周期插件零拷贝分配与缓存瘦身', '3 天週期插件零拷貝分配與快取瘦身', '3-Day Plugin Allocator & Cache Hygiene'),
+    allocDueBadge: e11('待巡检', '待巡檢', 'Check Due'),
     btnOn: e11('已开启', '已開啟', 'On'),
     btnOff: e11('已关闭', '已關閉', 'Off'),
     btnRefreshFlow: e11('刷新 Flow 积分', '重新整理 Flow 積分', 'Refresh Flow'),
@@ -106,7 +115,7 @@
     `$E :is(.ag-cs-subtab-btn:is([aria-selected="true"],.is-active),.ag-cs-seg-btn:is([aria-pressed="true"],[data-active="1"],.is-active)){background:$Sa,#B24C5D)!;color:var(--s-accent-on-fill,#FAF8F3)!;border-color:$Sa,#B24C5D)!}` +
     `$E .ag-cs-beta-notice{background:var(--s-surface-sidebar,#1C1A18)!;border:1px solid $Sh,#2C2926)!;border-left:2px solid $Sa,#B24C5D)!;$R;color:var(--s-text-secondary,#A39C90)!;$N}` +
     '$C-card{--sw-ac:var(--c-accent-line,#7A2432);--sw-on:var(--s-accent-on-fill,#FAF8F3);display:flex;flex-direction:column;gap:10px;padding:12px 14px;margin:4px 0 10px;border:1px solid $B;border-top:2px solid var(--sw-ac);border-radius:2px;background:var(--card,#FAF8F3);font-variant-numeric:tabular-nums}' +
-    'html[data-ag-cs-theme="dark"] $C-card,:host([data-theme="dark"]) $C-card{--sw-ac:var(--c-accent-line,#CE6A7B);--sw-on:#FAF8F3;background:#1C1A18;border-color:#2E2A26;border-top-color:var(--sw-ac)}' +
+    'html[data-ag-cs-theme="dark"] $C-card,:host([data-theme="dark"]) $C-card{--sw-ac:var(--c-accent-line,#B24C5D);--sw-on:#FAF8F3;background:#1C1A18;border-color:#2E2A26;border-top-color:var(--sw-ac)}' +
     CARD_ACC +
     '$C-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px solid $B}' +
     '$C-brand{display:inline-flex;align-items:center;gap:7px;min-width:0}$C-title{font-size:13.5px;font-weight:700;letter-spacing:.02em;color:$P}' +
@@ -117,10 +126,12 @@
     '$C-rows{display:flex;flex-direction:column;border-top:1px solid $B}.ag-swiss-row{gap:10px;padding:8px 0;border-bottom:1px solid $B}.ag-swiss-row:last-child{border-bottom:0;padding-bottom:2px}' +
     '.ag-swiss-row-meta{display:flex;flex-direction:column;gap:2px;min-width:180px;flex:1}.ag-swiss-row-t{font-size:12.5px;font-weight:600;color:$P}.ag-swiss-row-d{font-size:11px;color:$M;line-height:1.4}' +
     '.ag-swiss-badge{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:2px;border:1px solid $B;font-size:11px;font-weight:600;color:#35566B}' +
+    '.ag-swiss-badge[data-warn="1"]{color:#87562B;border-color:#87562B}' +
     'html[data-ag-cs-theme="dark"] .ag-swiss-badge,:host([data-theme="dark"]) .ag-swiss-badge{color:#8AB6D3;border-color:#2E2A26}' +
+    'html[data-ag-cs-theme="dark"] .ag-swiss-badge[data-warn="1"],:host([data-theme="dark"]) .ag-swiss-badge[data-warn="1"]{color:#D49B6A;border-color:#D49B6A}' +
     '.ag-swiss-status{line-height:1.45;padding:4px 0 0}[data-ag-swiss-legacy-row="1"]{opacity:.62}.ag-swiss-legacy-chip{display:inline-block;margin-left:6px;padding:0 5px;font-size:10px;border:1px solid $B;border-radius:2px;color:$M}' +
     '$E .ag-cs-tone-dot{$N;border-radius:1px!}'
-  ).replace(/\$S[cvha]|\$[ENBFPMRC]/g, (m) => ({ $E: SEC, $C: '.ag-swiss-suite', $N: 'box-shadow:none!', $F: 'backdrop-filter:none!', $R: 'border-radius:2px!', $B: 'var(--ag-cs-border-1,#D5CEC0)', $P: 'var(--foreground)', $M: 'var(--muted-foreground)', $Sc: 'var(--s-surface-card', $Sv: 'var(--s-surface-canvas', $Sh: 'var(--s-border-hairline', $Sa: 'var(--s-accent-line' }[m])).replace(/!/g, '!important') + TONE_DOTS;
+  ).replace(/\$S[cvha]|\$[ENBFPMRC]/g, (m) => ({ $E: SEC, $C: '.ag-swiss-suite', $N: 'box-shadow:none!', $F: 'backdrop-filter:none!', $R: 'border-radius:2px!', $B: 'var(--hairline,var(--ag-cs-border-1,#D5CEC0))', $P: 'var(--ink-primary,var(--foreground))', $M: 'var(--ink-muted,var(--muted-foreground))', $Sc: 'var(--s-surface-card', $Sv: 'var(--s-surface-canvas', $Sh: 'var(--s-border-hairline', $Sa: 'var(--s-accent-line' }[m])).replace(/!/g, '!important') + TONE_DOTS;
 
   const normLocaleIdx = (l) => {
     const r = String(l || '').trim().toLowerCase().replace(/_/g, '-');
@@ -153,7 +164,7 @@
   }
 
   return F({
-    STYLE_ID, SUITE_CARD_ATTR, DOCK_SLOT_ID, ORIG_ATTR, LEGACY_KEYS, COMPACT_THRESHOLDS,
+    STYLE_ID, SUITE_CARD_ATTR, DOCK_SLOT_ID, ORIG_ATTR, LEGACY_KEYS, COMPACT_THRESHOLDS, SPRING_FEELS,
     PERSONAL_PRESETS, LOCALES, I18N, ROW_COPY, SUITE_CSS, normLocaleIdx, tx, pickPair, mkBrandIcon,
   });
 });

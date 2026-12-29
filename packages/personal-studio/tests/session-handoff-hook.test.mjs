@@ -220,13 +220,26 @@ test('4. Real Windows cmd /c smoke test: %APPDATA% expansion, relative script ex
   const hooksCfg = JSON.parse(fs.readFileSync(HOOKS_JSON_PATH, 'utf8'));
   const cmdStr = Object.values(hooksCfg)[0].SessionStart[0].command;
   const ws = makeTempDir();
+  let fakeAppData = null;
   try {
     fs.writeFileSync(path.join(ws, 'HANDOFF.md'), VALID_UNFINISHED_HANDOFF, 'utf8');
+    let spawnEnv = process.env;
+    if (process.platform === 'win32') {
+      const realBin = path.join(process.env.APPDATA || '', 'Antigravity', 'bin', 'agy-node.cmd');
+      if (!fs.existsSync(realBin)) {
+        fakeAppData = makeTempDir('ps-appdata-');
+        const shimDir = path.join(fakeAppData, 'Antigravity', 'bin');
+        fs.mkdirSync(shimDir, { recursive: true });
+        fs.writeFileSync(path.join(shimDir, 'agy-node.cmd'), `@echo off\r\n"${process.execPath}" %*\r\n`, 'utf8');
+        spawnEnv = { ...process.env, APPDATA: fakeAppData };
+      }
+    }
 
     const runViaShell = (stdinText) =>
       process.platform === 'win32'
         ? spawnSync('cmd.exe', ['/d', '/c', cmdStr], {
             cwd: PKG_ROOT,
+            env: spawnEnv,
             input: stdinText,
             encoding: 'utf8',
             windowsHide: true,
@@ -235,6 +248,7 @@ test('4. Real Windows cmd /c smoke test: %APPDATA% expansion, relative script ex
           })
         : spawnSync(process.execPath, ['src/hooks/session-handoff-detect.mjs'], {
             cwd: PKG_ROOT,
+            env: spawnEnv,
             input: stdinText,
             encoding: 'utf8',
             timeout: 10000,
@@ -267,6 +281,7 @@ test('4. Real Windows cmd /c smoke test: %APPDATA% expansion, relative script ex
     }
   } finally {
     fs.rmSync(ws, { recursive: true, force: true });
+    if (fakeAppData) fs.rmSync(fakeAppData, { recursive: true, force: true });
   }
 });
 

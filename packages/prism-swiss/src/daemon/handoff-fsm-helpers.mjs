@@ -70,7 +70,8 @@ export function inspectGeminiExe(fsApi, opts = {}) {
   if (!st?.isFile()) return { installed: false, exePath: '', reason: 'gemini_not_file' };
   try {
     const real = fsApi.realpathSync(abs);
-    return path.basename(real).toLowerCase() === 'gemini.exe'
+    const same = process.platform === 'win32' ? real.toLowerCase() === abs.toLowerCase() : real === abs;
+    return same && path.basename(real).toLowerCase() === 'gemini.exe'
       ? { installed: true, exePath: real, reason: 'ok' }
       : { installed: false, exePath: '', reason: 'invalid_gemini_exe' };
   } catch {
@@ -79,7 +80,7 @@ export function inspectGeminiExe(fsApi, opts = {}) {
 }
 
 export function buildEscapeBrief(root, hSnap, nowAt, rawInput = {}) {
-  const wsName = path.basename(root) || root;
+  const wsName = redactSecretText(path.basename(root) || root);
   const rawPct = rawInput?.quota5hPct ?? rawInput?.remainingPct;
   const pctNum = rawPct === null || rawPct === undefined || rawPct === '' ? NaN : Number(rawPct);
   const pctLine = Number.isFinite(pctNum) ? `${Math.max(0, Math.min(100, Math.round(pctNum)))}%` : 'unknown';

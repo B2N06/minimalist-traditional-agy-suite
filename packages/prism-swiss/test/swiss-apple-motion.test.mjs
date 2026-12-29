@@ -606,5 +606,24 @@ test('7. Round 1 regressions: skip swiss-drawer/.dock-rail, Space on <a>, conten
   assert.equal(ctl.getDebugState().dockHooked, true);
   assert.equal(ctl.getDebugState().dockStyleMounted, true);
 
+  // Independent spring-feel control: snappy -> smooth -> bouncy -> off (+ Dock host sync)
+  assert.equal(ctl.getDebugState().feel, 'snappy');
+  assert.equal(hiddenDock.getAttribute('data-swiss-spring-feel'), 'snappy');
+  env.docEl.setAttribute('data-ag-swiss-spring-feel', 'smooth');
+  ctl.sync();
+  assert.equal(ctl.getDebugState().feel, 'smooth');
+  assert.equal(ctl.getDebugState().mode, 'subtle');
+  assert.equal(hiddenDock.getAttribute('data-swiss-spring-feel'), 'smooth');
+  env.docEl.setAttribute('data-ag-swiss-spring-feel', 'bouncy');
+  ctl.sync();
+  assert.equal(ctl.getDebugState().feel, 'bouncy');
+  assert.equal(ctl.getDebugState().mode, 'bouncy');
+  assert.equal(hiddenDock.getAttribute('data-swiss-spring-feel'), 'bouncy');
+  env.docEl.setAttribute('data-ag-swiss-spring-feel', 'off');
+  ctl.sync();
+  assert.equal(ctl.getDebugState().mode, 'off');
+  assert.equal(ctl.getDebugState().dockStyleMounted, false, 'spring-feel=off removes Dock spring CSS');
+
   ctl.destroy();
+  assert.equal(hiddenDock.getAttribute('data-swiss-spring-feel'), null, 'destroy removes data-swiss-spring-feel from Dock host');
 });

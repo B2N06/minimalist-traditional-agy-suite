@@ -46,17 +46,17 @@
       dockTitle: 'Swiss Traditional Dock', dockTriggerTooltip: 'Toggle Swiss Dock',
       appThemeId: 'Traditional Themes', appThemeClassic: 'Swiss Traditional', appGrpAtmosphere: 'Traditional Colors & Grid',
       appPalette: 'Palette Base', appDarkAuraStyle: 'Swiss Grid Style', appDarkAura: 'Square Motion',
-      appAccentTone: 'Traditional Accent', appAmbient: 'Grid Opacity', appCornerStyle: 'Corner Geometry',
-      appLogoInk: 'Brand Mark Ink', appHomeGlow: 'Legacy Edge Glow', appHomeRipple: 'Legacy Home Ripple',
-      appConvRipple: 'Legacy Chat Aura', wpCuratedWorlds: 'Swiss Traditional Wallpapers',
+      appLightPreset: 'Light Paper Surface', appAccentTone: 'Traditional Accent', appAmbient: 'Grid Opacity',
+      appCornerStyle: 'Corner Geometry', appLogoInk: 'Brand Mark Ink', appHomeGlow: 'Legacy Edge Glow',
+      appHomeRipple: 'Legacy Home Ripple', appConvRipple: 'Legacy Chat Aura', wpCuratedWorlds: 'Swiss Traditional Wallpapers',
       wpWorldCaustics: 'Xuan Ink Burgundy', wpWorldBlinds: 'Xuan Paper Cinnabar', wpWorldMica: 'Song Celadon',
       wpWorldFacets: 'Songyan Ochre', wpWorldMeridian: 'Huaqing Meridian', sysAboutTitle: 'About Swiss Suite',
-      sysFirstRunHint: 'Click top-right icon or Alt+Shift+P', 'ao.host': 'Host Native', 'ao.obs': 'Xuan Ink',
+      sysUninstallBtn: 'Uninstall Swiss Suite', sysFirstRunHint: 'Click top-right icon or Alt+Shift+P', 'ao.host': 'Host Native', 'ao.obs': 'Xuan Ink',
       'ao.warm': 'Warm Ink', 'ao.prism': 'Grid', 'ao.neon': '4-Color', 'ao.vivid': 'Lively',
       'ao.crys': 'Xuan Paper', 'ao.alab': 'Song Celadon', 'ao.follow': 'Burgundy', 'ao.cobalt': 'Huaqing',
       'ao.iris': 'Xueqing', 'ao.amber': 'Ochre', 'ao.mono': 'Ink Mono',
       appPaletteHostHint: 'Swiss Traditional active; use Host Native for built-in themes',
-      appScenePreset: 'Swiss Scene Presets', appPresetUltra: 'Archival Motion', appPresetFocus: 'Focus Paper',
+      appScenePreset: 'Swiss Scene Presets', appPresetUltra: 'Archival Motion', appPresetFocus: 'Focus Paper', appPresetEco: 'Quiet Eco',
     }),
   });
 
@@ -83,7 +83,7 @@
   const STATE = new WeakMap();
   const getSt = (w) => {
     let s = STATE.get(w);
-    if (!s) { s = { dicts: new Map(), specs: new Map() }; STATE.set(w, s); }
+    if (!s) { s = { dicts: new Map(), specs: new Map(), refreshQueued: false }; STATE.set(w, s); }
     return s;
   };
 
@@ -128,7 +128,8 @@
       const wrappedFn = function renderAppearanceSpecimenSwiss(ctx, opts = {}) {
         const el = origFn.call(this, ctx, opts);
         try {
-          if (el?.style && String(opts?.palette || 'obsidian') !== 'host') {
+          const specEl = el?.querySelector?.('[data-testid="prism-appearance-specimen"],.swiss-specimen') || el;
+          if (specEl?.style && String(opts?.palette || 'obsidian') !== 'host') {
             const isL = opts?.resolvedTheme === 'light';
             const gs = String(opts?.glowStyle || 'prism');
             const acc = ACC_MAP[String(opts?.accentTone || 'follow')] || ACC_MAP.follow;
@@ -136,12 +137,12 @@
             const rimGrad = gs === 'neon'
               ? 'linear-gradient(90deg,#7A2432 0%,#35566B 34%,#3B5E4B 67%,#87562B 100%)'
               : `linear-gradient(90deg,transparent,${col} 24%,${col} 76%,transparent)`;
-            el.style.setProperty?.('--spec-accent', col);
-            el.style.setProperty?.('--spec-accent-glow', acc.g);
-            el.style.setProperty?.('--spec-rim-gradient', rimGrad);
+            specEl.style.setProperty?.('--spec-accent', col);
+            specEl.style.setProperty?.('--spec-accent-glow', acc.g);
+            specEl.style.setProperty?.('--spec-rim-gradient', rimGrad);
             if (opts?.visualAccents) {
-              el.style.setProperty?.('--spec-bubble-bg', isL ? `color-mix(in srgb,${col} 10%,#fbf9f4)` : `color-mix(in srgb,${col} 16%,#2e313d)`);
-              el.style.setProperty?.('--spec-bubble-border', isL ? `color-mix(in srgb,${col} 26%,transparent)` : `color-mix(in srgb,${col} 34%,transparent)`);
+              specEl.style.setProperty?.('--spec-bubble-bg', isL ? `color-mix(in srgb,${col} 10%,#fbf9f4)` : `color-mix(in srgb,${col} 16%,#2e313d)`);
+              specEl.style.setProperty?.('--spec-bubble-border', isL ? `color-mix(in srgb,${col} 26%,transparent)` : `color-mix(in srgb,${col} 34%,transparent)`);
             }
           }
         } catch {}
@@ -181,8 +182,12 @@
       if (t.__agPrismWallpaperSettingsI18n?.WALLPAPER_I18N) changed = patchDict(st, t.__agPrismWallpaperSettingsI18n.WALLPAPER_I18N, WP_SET_I18N, on) || changed;
       if (t.__agPrismDockSpecimen) changed = patchSpecimen(st, t, on) || changed;
     }
-    if (changed) {
-      try { if (w.__agPrismDock?.getState?.()?.open) w.__agPrismDock.refresh?.({ skipHydrate: true }); } catch {}
+    if (changed && !st.refreshQueued) {
+      st.refreshQueued = true;
+      Promise.resolve().then(() => {
+        st.refreshQueued = false;
+        try { w.__agPrismDock?.refresh?.({ skipHydrate: true }); } catch {}
+      });
     }
     return changed;
   }

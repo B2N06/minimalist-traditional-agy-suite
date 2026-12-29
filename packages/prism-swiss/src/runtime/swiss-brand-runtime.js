@@ -75,17 +75,26 @@
     const patchBatch = (p) => {
       try { win?.__agPrismSetting?.(JSON.stringify({ action: 'patch-batch', entries: p })); } catch {}
     };
+    let inApply = false;
     const applyAll = (cNow) => {
-      const pNow = String(cNow.palette || doc.documentElement?.getAttribute?.('data-ag-cs-palette') || 'obsidian');
-      const sw = pNow !== 'host';
-      const lNow = cNow.language || cNow.lang || doc.documentElement?.getAttribute?.('data-ag-cs-lang') || lang;
-      try { win?.__agPrismSwissV243Compat?.sync?.(doc); } catch {}
-      try { (win?.__agPrismSwissDockOverrides || G.__agPrismSwissDockOverrides)?.sync?.(win, sw); } catch {}
-      stampDockIcons(doc, win, sw);
-      const sec = doc.getElementById?.('ag-cs-settings-sec');
-      if (sec && suite?.sync) suite.sync(sec, { doc, win, lang: lNow, effVal: (k) => cNow[k], saveSettingsBatch: patchBatch });
-      if (sw && !doc.getElementById?.('ag-prism-swiss-studio-bar') && qs(doc, '[data-testid="agent-input-box"],[data-testid="composer-editor"],.surface-composer')) {
-        try { win?.__agPrismSwissSuite?.ensureRail?.(); } catch {}
+      if (inApply) return;
+      inApply = true;
+      try {
+        const pNow = String(cNow.palette || doc.documentElement?.getAttribute?.('data-ag-cs-palette') || 'obsidian');
+        const sw = pNow !== 'host';
+        const lNow = cNow.language || cNow.lang || doc.documentElement?.getAttribute?.('data-ag-cs-lang') || lang;
+        try { win?.__agPrismSwissV243Compat?.sync?.(doc); } catch {}
+        try { (win?.__agPrismSwissDockOverrides || G.__agPrismSwissDockOverrides)?.sync?.(win, sw); } catch {}
+        stampDockIcons(doc, win, sw);
+        const sec = doc.getElementById?.('ag-cs-settings-sec');
+        if (sec && suite?.sync) suite.sync(sec, { doc, win, lang: lNow, effVal: (k) => cNow[k], saveSettingsBatch: patchBatch });
+        const peOn = cNow.promptEnhancer === 'on' || cNow.promptEnhancer === true;
+        const aiHidden = String(cNow.hiddenDockTabs || '').split(',').map((s) => s.trim()).includes('ai');
+        if (sw && peOn && cNow.features?.ai !== false && !aiHidden && !doc.getElementById?.('ag-prism-swiss-studio-bar') && qs(doc, '[data-testid="agent-input-box"],[data-testid="composer-editor"],.surface-composer')) {
+          try { win?.__agPrismSwissSuite?.ensureRail?.(); } catch {}
+        }
+      } finally {
+        inApply = false;
       }
     };
     if (!isSwiss) {
