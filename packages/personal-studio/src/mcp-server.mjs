@@ -267,11 +267,11 @@ export function readLocalGflowCreditsWire(gflowBin, opts = {}) {
       const j = parseGflowJsonOutput(out);
       if (j) {
         const c = toStrictNum(j?.credits ?? j?.balance ?? j?.availableCredits);
-        if (j?.ok === true && c !== null) {
+        if (j?.ok === true && c !== null && c >= 0) {
           finish({ ok: true, status: 'ok', credits: c, sku: j?.sku || null, profile: j?.profile || null, reason: j?.reason || 'gflow_wire_ok' });
           return;
         }
-        if (c !== null && j?.ok !== false) {
+        if (c !== null && c >= 0 && j?.ok !== false) {
           finish({ ok: true, status: 'ok', credits: c, sku: j?.sku || null, profile: j?.profile || null, reason: 'gflow_cli_ok' });
           return;
         }

@@ -195,16 +195,20 @@
         alBadge.removeAttribute('data-warn'); alBadge.hidden = !0; alBadge.setAttribute('hidden', '');
       }
     };
-    if (w?.__agPrismRepoBridge || G.__agPrismRepoBridge || w?.__agPrismRepoCall || G.__agPrismRepoCall) {
+    if (w?.__agPrismRepoBridge || G.__agPrismRepoBridge || w?.__agPrismRepoCall || G.__agPrismRepoCall || w?.__agPrismRepo || G.__agPrismRepo) {
       const hit = ALLOC_CACHE.get(w);
-      if (hit && Date.now() - hit.at < ALLOC_CACHE_TTL_MS) {
+      if (hit?.pending) {
+        hit.waiters.push(paintAllocBadge);
+      } else if (hit && Date.now() - hit.at < ALLOC_CACHE_TTL_MS) {
         if (hit.res?.ok) paintAllocBadge(hit.res);
-      } else if (!hit?.pending) {
-        const ent = { at: Date.now(), pending: !0, res: null };
+      } else {
+        const ent = { at: Date.now(), pending: !0, res: null, waiters: [paintAllocBadge] };
         ALLOC_CACHE.set(w, ent);
         callStudioAction(w, 'studio.allocatorStatus', {}, r => {
+          if (ALLOC_CACHE.get(w) !== ent) return;
           ent.pending = !1; ent.at = Date.now(); ent.res = r;
-          if (r?.ok) paintAllocBadge(r);
+          const ws = ent.waiters.splice(0);
+          if (r?.ok) for (const fn of ws) fn(r);
         });
       }
     }
@@ -313,7 +317,7 @@
     return !0;
   }
   function dispose(dO, wO) {
-    const d = dO || (typeof document < 'u' ? document : null), w = wO || (typeof window < 'u' ? window : G);
+    const d = dO || (typeof document < 'u' ? document : null), w = wO || d?.defaultView || (typeof window < 'u' ? window : G);
     try { if (w) ALLOC_CACHE.delete(w); } catch {}
     try {
       const mp = w && RPC_MAPS.get(w);

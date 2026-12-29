@@ -1162,6 +1162,8 @@ test('PR #19: isMainEntry handles Windows Junction / symlinked CLI entrypoints i
     const fsAtomicSrc = fs.readFileSync(path.resolve(daemonDir, '..', '..', 'src', 'utils', 'fs-atomic.cjs'), 'utf8');
     assert.ok(fsAtomicSrc.includes('assertNotSymlinkSync'), 'assertNotSymlinkSync security boundary must remain intact in src/utils/fs-atomic.cjs');
   } finally {
+    // Unlink junction/symlink before rmSync (Windows Node 24 rmSync traverses NTFS junctions into daemonDir).
+    try { fs.unlinkSync(linkDir); } catch {}
     fs.rmSync(tmpBase, { recursive: true, force: true });
   }
 });

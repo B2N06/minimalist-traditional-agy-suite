@@ -275,7 +275,7 @@ test('1. Hygiene, Laws (0 BOM/LF/ASCII/0 innerHTML/0 rAF/0 :has/0 blur) & Ch32 b
   assert.ok(appleMotion.HOST_CSS.includes('scale:0.962'), 'HOST_CSS uses standalone scale (not transform) on generic buttons');
   assert.ok(appleMotion.HOST_CSS.includes('translate var(--ap-s) var(--ap-sn)'), 'HOST_CSS animates Tailwind v4 translate on native Settings switch thumb');
   assert.ok(appleMotion.DOCK_CSS.includes('.prism-dock:not(.is-resizing)'), 'DOCK_CSS preserves Dock drag-resize instant response');
-  assert.ok(appleMotion.DOCK_CSS.includes('width 260ms var(--ap-sm)!important'), 'DOCK_CSS uses smooth non-overshooting easing for Dock width');
+  assert.ok(appleMotion.DOCK_CSS.includes('width 210ms var(--ap-sm)!important'), 'DOCK_CSS uses smooth non-overshooting easing for Dock width');
   assert.ok(appleMotion.DOCK_CSS.includes('grid-template-rows 260ms var(--ap-sm)'), 'DOCK_CSS uses smooth non-overshooting easing for ws-subparams');
   assert.ok(appleMotion.DOCK_CSS.includes('.rail-btn svg{transition:scale'), 'DOCK_CSS springs rail icon SVG without distorting outer rail-btn box');
   assert.ok(appleMotion.DOCK_CSS.includes('width:17px'), 'DOCK_CSS uses inward width expansion for iOS switch thumb without track overflow');
@@ -443,15 +443,30 @@ test('4. Popover/Dialog entrance MutationObserver skips streaming viewport & ded
 
   // Full Settings modal shell is skipped to preserve position:fixed portals & avoid double-bounce
   const settingsShell = env.mkNode('div', { className: 'settings-modal-container', attrs: { role: 'dialog' }, rect: { width: 820, height: 600 } });
+  const nestedDlg = env.mkNode('div', { attrs: { role: 'dialog' }, rect: { width: 520, height: 380 } });
+  settingsShell.appendChild(nestedDlg);
   env.body.appendChild(settingsShell);
-  assert.equal(env.anims.length, 1, 'settings-modal-container must not be scaled/translated by popIn');
+  assert.equal(env.anims.length, 1, 'settings-modal-container and its nested dialog subtree must not be animated by popIn on mount');
+
+  // Studio Rail must NOT run layout-reflow width/padding transitions (GPU morph handled in swiss-studio-bar.js)
+  assert.equal(appleMotion.HOST_CSS.includes('.ag-sb{transition:width'), false);
+  assert.ok(appleMotion.HOST_CSS.includes('.ag-sb{transition:border-color'));
+  // Right-side Prism Dock close transform completes inside dock-shell 220ms hide timer & opens via @starting-style glide
+  assert.ok(appleMotion.DOCK_CSS.includes('transition:transform 210ms var(--ap-sm),translate 240ms var(--ap-sm),opacity 180ms var(--ap-sm)'));
+  assert.ok(appleMotion.DOCK_CSS.includes('@starting-style{'));
+  // Studio Rail right-anchored flyout card slides horizontally from right edge instead of jumping upward
+  const sbCard = env.mkNode('div', { className: 'ag-sb-c', attrs: { role: 'dialog' }, rect: { width: 420, height: 320 } });
+  env.body.appendChild(sbCard);
+  assert.equal(env.anims.length, 2);
+  assert.equal(env.anims[1].frames[0].translate, '12px 0');
+  assert.equal(env.anims[1].opts.easing, appleMotion.SPRING_SMOOTH);
 
   // Compact dialog sheet uses smooth spring
   const dlg = env.mkNode('div', { className: 'agy-dialog', rect: { width: 520, height: 380 } });
   env.body.appendChild(dlg);
-  assert.equal(env.anims.length, 2);
-  assert.equal(env.anims[1].frames[0].scale, '0.96');
-  assert.equal(env.anims[1].opts.easing, appleMotion.SPRING_SMOOTH);
+  assert.equal(env.anims.length, 3);
+  assert.equal(env.anims[2].frames[0].scale, '0.96');
+  assert.equal(env.anims[2].opts.easing, appleMotion.SPRING_SMOOTH);
   assert.equal(ctl.getDebugState().lastKind, 'dialog');
 
   ctl.destroy();

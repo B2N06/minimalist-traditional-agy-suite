@@ -451,6 +451,20 @@ test('7. Studio Rail ergonomics: fold persistence + Alt+Shift+S, non-destructive
     assert.equal(av.items[0].mediaType, 'image');
     assert.equal(av.items[0].prompt.includes('sk-secret1234567890'), false);
 
+    // Explicit workspaceRoot prioritizes the requested allowed root over earlier roots
+    const ws2 = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-studio-ergo2-'));
+    try {
+      const vault2 = path.join(ws2, 'assets', 'studio-vault');
+      fs.mkdirSync(vault2, { recursive: true });
+      fs.writeFileSync(path.join(vault2, 'shot2.meta.json'), JSON.stringify({ id: 'shot2', mediaType: 'video', engine: 'gflow', prompt: 'second workspace' }), 'utf8');
+      const rpc2 = createPersonalStudioBridgeRpc({ pluginsDir, libraryPluginsDir: path.join(tmp, 'library'), indexedDbDir: path.join(tmp, 'idb'), allocatorStatePath: stateFile, allowedRoots: [tmp, ws2] });
+      const av2 = rpc2.handleAction({ allowedWorkspaceRoots: [tmp, ws2] }, { action: STUDIO_ACTIONS.ASSET_VAULT, workspaceRoot: ws2 });
+      assert.equal(av2.ok, true);
+      assert.equal(av2.items[0].id, 'shot2');
+    } finally {
+      fs.rmSync(ws2, { recursive: true, force: true });
+    }
+
     // Studio Bar UI: localStorage fold persistence + Alt+Shift+S + non-destructive stamp append & undo
     const env = makeFakeDom();
     const store = new Map();
@@ -479,10 +493,24 @@ test('7. Studio Rail ergonomics: fold persistence + Alt+Shift+S, non-destructive
     env.doc.querySelector('[data-sb-act="restore"]').click();
     assert.equal(env.editor.value, '现有草稿内容', 'Restore button must undo stamp append');
 
-    // Alt+Shift+S toggles fold and persists to localStorage
+    // Empty-draft stamp insert also enables one-click undo back to empty
+    env.editor.value = '';
+    stampBtn.click();
+    assert.ok(env.editor.value.length > 0);
+    assert.equal(ctl.getDebugState().hasStampUndo, true, 'Empty-draft stamp insert must expose undo');
+    env.doc.querySelector('[data-sb-act="restore"]').click();
+    assert.equal(env.editor.value, '', 'Undo after empty-draft stamp insert must clear draft');
+
+    // Alt+Shift+S toggles fold, persists to localStorage & runs GPU compositor morph (no horizontal overflow)
+    assert.ok(studioBar.STUDIO_CSS.includes('overflow-x:hidden;overflow-y:auto'));
+    const barEl = env.doc.getElementById('ag-prism-swiss-studio-bar');
+    const foldAnims = [];
+    barEl.animate = (kf, opts) => { foldAnims.push({ kf, opts }); return { cancel() {}, finished: Promise.resolve() }; };
     for (const fn of winListeners.get('keydown') || []) fn({ key: 'S', code: 'KeyS', altKey: true, shiftKey: true, ctrlKey: false, metaKey: false, preventDefault() {}, stopPropagation() {} });
     assert.equal(ctl.getDebugState().collapsed, true);
     assert.equal(store.get('ag-prism-swiss-rail-fold'), '1');
+    assert.equal(foldAnims.length, 1, 'Folding Studio Rail must run right-anchored GPU compositor WAAPI morph');
+    assert.equal(foldAnims[0].kf[0].translate, '-4px 0');
 
     // Open Asset Vault & Allocator cards cleanly
     await ctl.openAssetVault();

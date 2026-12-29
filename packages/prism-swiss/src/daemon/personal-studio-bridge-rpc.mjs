@@ -376,9 +376,14 @@ function buildAllocatorCycle(state, scanned, nowMs) {
 
 function scanAssetVault(fsApi, upd, opts = {}, inp = {}) {
   const roots = resolveAllowedWorkspaceRoots(upd, opts, inp);
+  const reqRaw = typeof inp?.workspaceRoot === 'string' ? inp.workspaceRoot.trim() : '';
+  const reqKey = reqRaw && path.isAbsolute(reqRaw) && !/[\0\r\n]/.test(reqRaw) ? normCmp(reqRaw) : '';
+  const orderedRoots = reqKey
+    ? [...roots].sort((a, b) => Number(normCmp(b.real || b.abs) === reqKey) - Number(normCmp(a.real || a.abs) === reqKey))
+    : roots;
   const items = [];
   let scannedRoot = '';
-  for (const r of roots) {
+  for (const r of orderedRoots) {
     const base = r?.real || r?.abs;
     if (!base) continue;
     const assetsDir = path.join(base, 'assets');

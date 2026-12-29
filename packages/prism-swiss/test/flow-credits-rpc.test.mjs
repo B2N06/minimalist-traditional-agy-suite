@@ -649,4 +649,8 @@ test('6. Orbit R1 hardening: short negative TTL, reset() epoch guard & disabled 
     executionContextId: 1,
   });
   assert.equal(evalExpr.includes('"flowCredits"'), false, 'Disabled telemetry must not attach fake warming flowCredits');
+
+  // Whitespace string in host planStatus must not coerce to 0 valid credits
+  const baseFail = { ok: false, status: 'unavailable', credits: null };
+  assert.equal(mergeHostPlanFlowCredits(baseFail, { planStatus: { availableFlowCredits: '   ' } }), baseFail);
 });

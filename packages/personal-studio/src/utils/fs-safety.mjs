@@ -19,7 +19,7 @@ export function isInsideDir(rootDir, targetPath) {
 }
 
 export function toStrictNum(v) {
-  if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
+  if (v === null || v === undefined || typeof v === 'boolean' || (typeof v === 'string' && !v.trim())) return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 }

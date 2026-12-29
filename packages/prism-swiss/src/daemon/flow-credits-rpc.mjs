@@ -500,7 +500,7 @@ export function mergeHostPlanFlowCredits(flowSnap, hostMetrics = null) {
   if (flowSnap?.ok && Number.isFinite(flowSnap.credits)) return flowSnap;
   const plan = hostMetrics?.userStatus?.planStatus || hostMetrics?.planStatus || null;
   const raw = plan?.availableFlowCredits ?? plan?.availableCredits;
-  if (raw === null || raw === undefined || raw === '' || typeof raw === 'boolean') return flowSnap;
+  if (raw === null || raw === undefined || typeof raw === 'boolean' || (typeof raw === 'string' && !raw.trim())) return flowSnap;
   const n = Number(raw);
   if (!Number.isFinite(n) || n < 0) return flowSnap;
   return {

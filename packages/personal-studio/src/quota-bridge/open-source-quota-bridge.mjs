@@ -193,7 +193,7 @@ export async function readUnifiedQuotaSnapshot(opts = {}) {
     sku: flowSnap?.sku || null,
     reason: flowSnap?.reason || 'not_configured',
   };
-  if (flowSnap?.ok && effectiveFlow.credits !== null) {
+  if (flowSnap?.ok && effectiveFlow.credits !== null && effectiveFlow.credits >= 0) {
     effectiveFlow = {
       source: 'ffroliva/gflow-cli',
       status: 'ok',

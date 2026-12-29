@@ -605,3 +605,43 @@ test('5. Swiss Traditional-Color presets completely replace Obsidian Theme Galle
   assert.equal(origSvg.hidden, false);
   assert.equal(bm.querySelector('[data-swiss-mark="1"]'), null);
 });
+
+test('6. Allocator status badge fans out pending RPC to rebuilt card & dispose cleans doc.defaultView', async () => {
+  const { doc, win, body, mkNode } = makeMiniDom();
+  let resolveRpc = null;
+  let calls = 0;
+  win.__agPrismRepoBridge = (req) => {
+    if (req.action === 'studio.allocatorStatus') {
+      calls += 1;
+      return new Promise((r) => { resolveRpc = r; });
+    }
+    return Promise.resolve({ ok: false });
+  };
+
+  const makeSec = () => {
+    const sec = mkNode('section');
+    sec.id = 'ag-cs-settings-sec';
+    const topDeck = mkNode('div');
+    topDeck.className = 'ag-cs-settings-topdeck';
+    sec.appendChild(topDeck);
+    return sec;
+  };
+  const sec = makeSec();
+  body.appendChild(sec);
+
+  suite.sync(sec, { doc, win, lang: 'zh-CN', effVal: (k) => ({ palette: 'obsidian', compactThreshold: '80' }[k]) });
+  // Rebuild card while studio.allocatorStatus RPC is still pending
+  suite.sync(sec, { doc, win, lang: 'zh-CN', effVal: (k) => ({ palette: 'obsidian', compactThreshold: '85' }[k]) });
+  assert.equal(calls, 1, 'Pending allocatorStatus RPC must be deduplicated');
+
+  const liveBadge = sec.querySelector('[data-ag-swiss-alloc-badge="1"]');
+  assert.ok(liveBadge);
+  liveBadge.isConnected = true;
+  resolveRpc({ ok: true, cycle: { due: true, hasActionable: true }, hygiene: { scan: { reclaimableMB: 12.5 } } });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(liveBadge.getAttribute('data-warn'), '1', 'Rebuilt live badge must receive pending RPC completion');
+  assert.ok(liveBadge.textContent.includes('12.5 MB'));
+
+  // dispose(doc) without explicit win cleans doc.defaultView cache
+  suite.dispose(doc);
+});

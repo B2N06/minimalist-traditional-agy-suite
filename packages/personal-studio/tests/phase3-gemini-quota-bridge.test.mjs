@@ -189,3 +189,16 @@ test('3. Pinned single-session Gemini Web prompt enhancer + dual-column concept 
     fs.rmSync(base, { recursive: true, force: true });
   }
 });
+
+test('4. Quota bridge rejects whitespace credits strings and negative Flow credit values', async () => {
+  const norm = normalizeAntigravityPanelStatus({ userStatus: { planStatus: { availableFlowCredits: '   ', availablePromptCredits: '  ' } } }, null);
+  assert.equal(norm.flowCredits.available, null);
+  assert.equal(norm.promptCredits.available, null);
+
+  const neg = await readUnifiedQuotaSnapshot({
+    flowSnapshot: { ok: true, status: 'ok', credits: -5 },
+    userStatus: { userStatus: { planStatus: { availableFlowCredits: 120, planInfo: { planName: 'Pro' } } } },
+  });
+  assert.equal(neg.flowCredits.credits, 120);
+  assert.equal(neg.flowCredits.source, 'n2ns/antigravity-panel-schema');
+});
