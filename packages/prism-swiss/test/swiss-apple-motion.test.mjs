@@ -34,6 +34,8 @@ function makeEnv(initialAttrs = {}) {
     if (tm) return el.tagName === tm[1].toUpperCase() && (tm[3] === undefined ? el.hasAttribute(tm[2]) : el.getAttribute(tm[2]) === tm[3]);
     const tnot = /^([a-zA-Z0-9_-]+):not\(\[type="checkbox"\]\):not\(\[type="radio"\]\)$/.exec(s);
     if (tnot) return el.tagName === tnot[1].toUpperCase() && el.type !== 'checkbox' && el.type !== 'radio';
+    const anot = /^\[([a-zA-Z0-9_-]+)="([^"]*)"\]:not\(\.([a-zA-Z0-9_-]+)\)$/.exec(s);
+    if (anot) return el.getAttribute(anot[1]) === anot[2] && !el.classList.contains(anot[3]);
     return el.tagName === s.toUpperCase();
   }
 
@@ -271,7 +273,11 @@ test('1. Hygiene, Laws (0 BOM/LF/ASCII/0 innerHTML/0 rAF/0 :has/0 blur) & Ch32 b
   assert.ok(appleMotion.HOST_CSS.includes('linear('), 'HOST_CSS includes SwiftUI linear() spring curve');
   assert.ok(appleMotion.DOCK_CSS.includes('linear('), 'DOCK_CSS includes SwiftUI linear() spring curve');
   assert.ok(appleMotion.HOST_CSS.includes('scale:0.962'), 'HOST_CSS uses standalone scale (not transform) on generic buttons');
+  assert.ok(appleMotion.HOST_CSS.includes('translate var(--ap-s) var(--ap-sn)'), 'HOST_CSS animates Tailwind v4 translate on native Settings switch thumb');
   assert.ok(appleMotion.DOCK_CSS.includes('.prism-dock:not(.is-resizing)'), 'DOCK_CSS preserves Dock drag-resize instant response');
+  assert.ok(appleMotion.DOCK_CSS.includes('width 260ms var(--ap-sm)!important'), 'DOCK_CSS uses smooth non-overshooting easing for Dock width');
+  assert.ok(appleMotion.DOCK_CSS.includes('grid-template-rows 260ms var(--ap-sm)'), 'DOCK_CSS uses smooth non-overshooting easing for ws-subparams');
+  assert.ok(appleMotion.DOCK_CSS.includes('.rail-btn svg{transition:scale'), 'DOCK_CSS springs rail icon SVG without distorting outer rail-btn box');
   assert.ok(appleMotion.DOCK_CSS.includes('width:17px'), 'DOCK_CSS uses inward width expansion for iOS switch thumb without track overflow');
   assert.equal(appleMotion.HOST_CSS.includes('translate:2px 0'), false, 'HOST_CSS must not clip/trap stacking context on virtualized/menu rows');
 
@@ -370,7 +376,7 @@ test('3. Switch thumb squish, checkbox pop, segmented FLIP glide & <details> rev
   assert.equal(env.anims.length, 2);
   assert.equal(env.anims[1].frames[0].scale, '0.84');
 
-  // Toggle-group FLIP glide
+  // Toggle-group & Settings sidebar: in-place damped spring (zero cross-slot translate flying glitch)
   const tg = env.mkNode('div', { attrs: { 'data-slot': 'toggle-group' } });
   const b1 = env.mkNode('button', { attrs: { 'data-pressed': '' }, rect: { left: 10, top: 10, width: 80, height: 30 } });
   const b2 = env.mkNode('button', { rect: { left: 100, top: 10, width: 80, height: 30 } });
@@ -382,7 +388,21 @@ test('3. Switch thumb squish, checkbox pop, segmented FLIP glide & <details> rev
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(env.anims.length, 3);
   assert.equal(env.anims[2].node, b2);
-  assert.ok(env.anims[2].frames[0].translate.startsWith('-22px'));
+  assert.equal(env.anims[2].frames[0].translate, undefined, 'Toggle-group button must not translate across neighbors');
+  assert.equal(env.anims[2].frames[0].scale, '0.96');
+
+  const sSide = env.mkNode('div', { attrs: { 'data-testid': 'settings-sidebar' } });
+  const nav1 = env.mkNode('button', { attrs: { 'data-testid': 'settings-nav-item-general', 'aria-current': 'page' }, rect: { left: 0, top: 0, width: 200, height: 34 } });
+  const nav2 = env.mkNode('button', { attrs: { 'data-testid': 'settings-nav-item-models' }, rect: { left: 0, top: 40, width: 200, height: 34 } });
+  sSide.appendChild(nav1);
+  sSide.appendChild(nav2);
+  env.body.appendChild(sSide);
+  env.win.emit('click', { button: 0, target: nav2 });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(env.anims.length, 4);
+  assert.equal(env.anims[3].node, nav2);
+  assert.equal(env.anims[3].frames[0].translate, undefined, 'Settings sidebar nav item must not slide over neighboring rows');
+  assert.equal(env.anims[3].frames[0].scale, '0.982');
 
   // Native <details> open reveal
   const det = env.mkNode('details', { open: true });
@@ -392,8 +412,8 @@ test('3. Switch thumb squish, checkbox pop, segmented FLIP glide & <details> rev
   det.appendChild(content);
   env.body.appendChild(det);
   env.doc.emit('toggle', { target: det });
-  assert.equal(env.anims.length, 4);
-  assert.equal(env.anims[3].node, content);
+  assert.equal(env.anims.length, 5);
+  assert.equal(env.anims[4].node, content);
   assert.equal(ctl.getDebugState().disclosureCount, 1);
 
   ctl.destroy();
@@ -421,8 +441,13 @@ test('4. Popover/Dialog entrance MutationObserver skips streaming viewport & ded
   env.body.appendChild(menu);
   assert.equal(env.anims.length, 1);
 
-  // Dialog sheet uses smooth spring
-  const dlg = env.mkNode('div', { className: 'settings-modal-container', rect: { width: 820, height: 600 } });
+  // Full Settings modal shell is skipped to preserve position:fixed portals & avoid double-bounce
+  const settingsShell = env.mkNode('div', { className: 'settings-modal-container', attrs: { role: 'dialog' }, rect: { width: 820, height: 600 } });
+  env.body.appendChild(settingsShell);
+  assert.equal(env.anims.length, 1, 'settings-modal-container must not be scaled/translated by popIn');
+
+  // Compact dialog sheet uses smooth spring
+  const dlg = env.mkNode('div', { className: 'agy-dialog', rect: { width: 520, height: 380 } });
   env.body.appendChild(dlg);
   assert.equal(env.anims.length, 2);
   assert.equal(env.anims[1].frames[0].scale, '0.96');
@@ -440,18 +465,31 @@ test('5. Prism Dock Shadow DOM hooking, motion/reduced-motion/host gates & clean
   // Late-mounted Prism Dock host triggers Shadow DOM style + spring listener attach
   const dockHost = env.mkNode('div', { attrs: { 'data-testid': 'ag-prism-dock-host' } });
   const sr = env.makeShadowRoot(dockHost);
-  const dockBtn = env.mkNode('button', { className: 'rail-btn', rect: { width: 44, height: 44 } });
+  const dockBtn = env.mkNode('button', { className: 'head-btn', rect: { width: 26, height: 26 } });
+  const railBtn = env.mkNode('button', { className: 'rail-btn', rect: { width: 48, height: 44 } });
+  const segBtn = env.mkNode('button', { className: 'seg-btn', rect: { width: 80, height: 28 } });
+  const subtabBtn = env.mkNode('button', { className: 'dock-subtab-btn', rect: { width: 90, height: 34 } });
+  const foldSum = env.mkNode('summary', { className: 'prism-fold-summary', rect: { width: 340, height: 40 } });
   sr.appendChild(dockBtn);
+  sr.appendChild(railBtn);
+  sr.appendChild(segBtn);
+  sr.appendChild(subtabBtn);
+  sr.appendChild(foldSum);
   env.body.appendChild(dockHost);
 
   assert.equal(ctl.getDebugState().dockHooked, true);
   assert.equal(ctl.getDebugState().dockStyleMounted, true);
 
-  // Click inside Dock Shadow DOM springs cleanly
+  // Regular Dock button springs cleanly; FLIP-owned Dock controls never scale outer box
   sr.emit('pointerdown', { button: 0, target: dockBtn, clientX: 12, clientY: 12 });
   sr.emit('pointerup', { button: 0, target: dockBtn, clientX: 12, clientY: 12 });
   assert.equal(env.anims.length, 1);
   assert.equal(env.anims[0].node, dockBtn);
+  for (const flipEl of [railBtn, segBtn, subtabBtn, foldSum]) {
+    sr.emit('pointerdown', { button: 0, target: flipEl, clientX: 12, clientY: 12 });
+    sr.emit('pointerup', { button: 0, target: flipEl, clientX: 12, clientY: 12 });
+  }
+  assert.equal(env.anims.length, 1, 'Dock FLIP-managed rail/seg/subtab/fold-summary must skip outer-box WAAPI scale');
 
   // battery-saving="1" removes Dock style and blocks springs
   env.docEl.setAttribute('data-ag-cs-battery-saving', '1');
