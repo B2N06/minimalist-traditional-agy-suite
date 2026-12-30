@@ -142,6 +142,7 @@ test('2. Antigravity 2.43.1 Onyx >body bindings, switch contrast, Dock specifici
   assert.ok(v243.V243_CSS.includes('[role="switch"]:is([aria-checked="false"],[data-unchecked])>:is(span,[data-slot="switch-thumb"])'));
   assert.ok(v243.V243_CSS.includes('[data-testid="input-cancel-button"]::before'));
   assert.ok(v243.V243_CSS.includes('[role="listbox"]'));
+  assert.ok(v243.V243_CSS.includes(':is(.agy-overlay,[data-select-popup])>[role="listbox"]{border:0!important'));
   assert.ok(v243.V243_CSS.includes(':focus-visible{outline:2px solid var(--s-accent-line)!important'));
   assert.ok(v243.V243_CSS.includes('--primary:var(--s-accent-line)!important'));
 

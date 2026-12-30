@@ -461,6 +461,25 @@ test('4. Popover/Dialog entrance MutationObserver skips streaming viewport & ded
   assert.equal(env.anims[1].frames[0].translate, '12px 0');
   assert.equal(env.anims[1].opts.easing, appleMotion.SPRING_SMOOTH);
 
+  // Base UI Select/Menu portals (.animate-slideIn / [data-select-popup] / [data-base-ui-portal]) own their transition and must NOT be double-animated by popIn or ag-cs-lens-in
+  assert.ok(appleMotion.HOST_CSS.includes(':is(.agy-overlay.animate-slideIn,[data-select-popup]){animation:none!important}'));
+  const portal = env.mkNode('div', { attrs: { 'data-base-ui-portal': '' }, rect: { width: 1700, height: 0 } });
+  const selectPopup = env.mkNode('div', { className: 'agy-overlay animate-slideIn', attrs: { 'data-select-popup': '', 'data-starting-style': '' }, rect: { width: 186, height: 243 } });
+  const innerListbox = env.mkNode('div', { attrs: { role: 'listbox' }, rect: { width: 168, height: 232 } });
+  selectPopup.appendChild(innerListbox);
+  portal.appendChild(selectPopup);
+  env.body.appendChild(portal);
+  assert.equal(env.anims.length, 2, 'Base UI select popup and inner [role="listbox"] must not receive competing popIn WAAPI spring');
+
+  // Dropdown/Select triggers (.agy-select-trigger / combobox / aria-haspopup=listbox|menu) must not run WAAPI bouncy rebound; html carries data-no-press-spring while mounted
+  assert.equal(env.docEl.getAttribute('data-no-press-spring'), '1', 'Mounted Swiss motion suppresses upstream motion-engine 504ms duplicate btn-press spring');
+  const selectTrig = env.mkNode('button', { className: 'agy-select-trigger', attrs: { role: 'combobox', 'aria-haspopup': 'listbox' }, rect: { width: 140, height: 30 } });
+  env.body.appendChild(selectTrig);
+  env.win.emit('pointerdown', { button: 0, target: selectTrig, clientX: 20, clientY: 15 });
+  env.win.emit('pointerup', { button: 0, target: selectTrig, clientX: 20, clientY: 15 });
+  env.win.emit('keydown', { key: 'Enter', target: selectTrig });
+  assert.equal(env.anims.length, 2, 'Select combobox trigger must not fire WAAPI bouncy spring on open');
+
   // Compact dialog sheet uses smooth spring
   const dlg = env.mkNode('div', { className: 'agy-dialog', rect: { width: 520, height: 380 } });
   env.body.appendChild(dlg);
@@ -470,6 +489,7 @@ test('4. Popover/Dialog entrance MutationObserver skips streaming viewport & ded
   assert.equal(ctl.getDebugState().lastKind, 'dialog');
 
   ctl.destroy();
+  assert.equal(env.docEl.getAttribute('data-no-press-spring'), null, 'destroy removes data-no-press-spring from documentElement');
 });
 
 test('5. Prism Dock Shadow DOM hooking, motion/reduced-motion/host gates & clean teardown', () => {
@@ -535,16 +555,18 @@ test('5. Prism Dock Shadow DOM hooking, motion/reduced-motion/host gates & clean
   env.docEl.removeAttribute('data-ag-cs-perf-mode');
   assert.equal(ctl.getDebugState().dockStyleMounted, true);
 
-  // palette="host" yields completely (removes both host & Dock styles)
+  // palette="host" yields completely (removes both host & Dock styles and data-no-press-spring)
   env.docEl.setAttribute('data-ag-cs-palette', 'host');
   assert.equal(ctl.getDebugState().styleMounted, false);
   assert.equal(ctl.getDebugState().dockStyleMounted, false);
   assert.equal(ctl.getDebugState().dockHooked, false);
+  assert.equal(env.docEl.getAttribute('data-no-press-spring'), null);
 
   // Switching back restores everything
   env.docEl.setAttribute('data-ag-cs-palette', 'obsidian');
   assert.equal(ctl.getDebugState().styleMounted, true);
   assert.equal(ctl.getDebugState().dockStyleMounted, true);
+  assert.equal(env.docEl.getAttribute('data-no-press-spring'), '1');
 
   // destroy() removes styles, listeners & observers cleanly
   ctl.destroy();
